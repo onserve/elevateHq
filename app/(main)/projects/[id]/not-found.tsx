@@ -9,7 +9,7 @@ export default function NotFound() {
         <AlertCircle className="h-16 w-16 text-muted-foreground mx-auto opacity-50" />
         <h1 className="text-2xl lg:text-4xl font-bold text-foreground">Project Not Found</h1>
         <p className="text-muted-foreground max-w-md">
-          The project you're looking for doesn't exist or has been deleted.
+          The project you&apos;re looking for doesn&apos;t exist or has been deleted.
         </p>
         <div className="pt-4">
           <Link href="/projects">

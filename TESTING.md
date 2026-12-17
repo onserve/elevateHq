@@ -128,4 +128,5 @@ On failure, traces are kept in `test-results/` (`pnpm exec playwright show-trace
 ## Lint and types
 
 - `pnpm lint` runs ESLint on the whole repository with `eslint.config.mjs` (`next lint` no longer exists in Next.js 16). `pnpm lint:fix` applies safe fixes.
+- Lint debt: `lintDebt` in `eslint.config.mjs` lists existing files whose old errors only warn, rule by rule (task T007). It must only shrink: delete a file's entry when you fix it, and never add one. New files get the full rules.
 - `pnpm typecheck` generates Next.js route types (`next typegen`) and runs `tsc --noEmit`, including the tests.
