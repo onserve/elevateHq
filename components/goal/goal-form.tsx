@@ -6,6 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Goal, GoalRequest } from '@/lib/api/service/goal-service';
 import { useCreateGoal, useUpdateGoal } from '@/lib/query/use-goals';
 import { useProjectOptions } from '@/lib/query/use-projects';
+import { useFeatures } from '@/components/providers/features-provider';
 import { getErrorMessage, isValidationError } from '@/lib/hooks/use-api-error';
 
 import {
@@ -51,7 +52,10 @@ interface GoalFormProps {
 export function GoalForm({ goalData, onSuccess, onCancel }: GoalFormProps) {
   const createMutation = useCreateGoal();
   const updateMutation = useUpdateGoal();
-  const { data: projectOptions } = useProjectOptions();
+  // Projects are parked behind a flag: when it is off the project picker is hidden and its
+  // options aren't fetched. A goal's existing project link is kept (sent back unchanged).
+  const { projects } = useFeatures();
+  const { data: projectOptions } = useProjectOptions({ enabled: projects });
 
   const isEdit = !!goalData;
 
@@ -164,45 +168,47 @@ export function GoalForm({ goalData, onSuccess, onCancel }: GoalFormProps) {
           />
         </div>
 
-        <div className="grid grid-cols-1 gap-4">
-          <FormField
-            control={form.control}
-            name="projectId"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Link to Project</FormLabel>
-                <Select
-                  onValueChange={(value) => field.onChange(value === 'none' ? null : value)}
-                  value={field.value ? String(field.value) : 'none'}
-                >
-                  <FormControl>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Optional" />
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent>
-                    <SelectItem value="none">None (Clear Selection)</SelectItem>
+        {projects && (
+          <div className="grid grid-cols-1 gap-4">
+            <FormField
+              control={form.control}
+              name="projectId"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Link to Project</FormLabel>
+                  <Select
+                    onValueChange={(value) => field.onChange(value === 'none' ? null : value)}
+                    value={field.value ? String(field.value) : 'none'}
+                  >
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Optional" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="none">None (Clear Selection)</SelectItem>
 
-                    {/* Fallback item from goalData if it exists and is selected but not matching list */}
-                    {goalData?.projectId &&
-                      !projectOptions?.some(p => String(p.id) === String(goalData.projectId)) && (
-                        <SelectItem value={String(goalData.projectId)}>
-                          {goalData.projectName || 'Selected Project'}
+                      {/* Fallback item from goalData if it exists and is selected but not matching list */}
+                      {goalData?.projectId &&
+                        !projectOptions?.some(p => String(p.id) === String(goalData.projectId)) && (
+                          <SelectItem value={String(goalData.projectId)}>
+                            {goalData.projectName || 'Selected Project'}
+                          </SelectItem>
+                        )}
+
+                      {projectOptions?.map((p) => (
+                        <SelectItem key={p.id} value={String(p.id)}>
+                          {p.name}
                         </SelectItem>
-                      )}
-
-                    {projectOptions?.map((p) => (
-                      <SelectItem key={p.id} value={String(p.id)}>
-                        {p.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-        </div>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+        )}
 
         <div className="grid grid-cols-3 gap-4">
           <FormField

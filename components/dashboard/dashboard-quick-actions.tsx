@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation';
 import { Plus, Upload, TrendingUp, Target } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ProjectForm } from '@/components/project/project-form';
+import { useFeatures } from '@/components/providers/features-provider';
+import { cn } from '@/lib/utils';
 
 interface Action {
   id: string;
@@ -36,10 +38,13 @@ function ActionTile({ action }: { action: Action }) {
 export function DashboardQuickActions() {
   const router = useRouter();
   const [projectDialogOpen, setProjectDialogOpen] = useState(false);
+  // Projects are parked behind a flag: no New Project action when it is off.
+  const { projects } = useFeatures();
 
-  const actions: Action[] = [
+  const allActions: (Action & { feature?: 'projects' })[] = [
     {
       id: 'new-project',
+      feature: 'projects',
       label: 'New Project',
       description: 'Start tracking',
       icon: Plus,
@@ -67,28 +72,31 @@ export function DashboardQuickActions() {
       onClick: () => router.push('/goals'),
     },
   ];
+  const actions = allActions.filter((action) => !action.feature || projects);
 
   return (
     <>
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+      <div className={cn('grid grid-cols-2 gap-3', projects ? 'md:grid-cols-4' : 'md:grid-cols-3')}>
         {actions.map((action) => (
           <ActionTile key={action.id} action={action} />
         ))}
       </div>
 
       {/* New Project Dialog */}
-      <Dialog open={projectDialogOpen} onOpenChange={setProjectDialogOpen}>
-        <DialogContent className="sm:max-w-[550px]">
-          <DialogHeader>
-            <DialogTitle>Create Project</DialogTitle>
-          </DialogHeader>
-          <ProjectForm
-            initial={null}
-            onSuccess={() => setProjectDialogOpen(false)}
-            onCancel={() => setProjectDialogOpen(false)}
-          />
-        </DialogContent>
-      </Dialog>
+      {projects && (
+        <Dialog open={projectDialogOpen} onOpenChange={setProjectDialogOpen}>
+          <DialogContent className="sm:max-w-[550px]">
+            <DialogHeader>
+              <DialogTitle>Create Project</DialogTitle>
+            </DialogHeader>
+            <ProjectForm
+              initial={null}
+              onSuccess={() => setProjectDialogOpen(false)}
+              onCancel={() => setProjectDialogOpen(false)}
+            />
+          </DialogContent>
+        </Dialog>
+      )}
     </>
   );
 }

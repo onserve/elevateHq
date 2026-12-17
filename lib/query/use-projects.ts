@@ -25,11 +25,16 @@ export function useProjects(params?: PageRequest, initialData?: PaginatedRespons
   });
 }
 
-export function useProjectOptions() {
+/**
+ * Project picker options. Pass `enabled: false` when the `projects` feature flag is off,
+ * so the request isn't made.
+ */
+export function useProjectOptions(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: ['projects', 'options'],
     queryFn: () => getProjectOptions(),
     staleTime: 5 * 60 * 1000,
+    enabled: options?.enabled ?? true,
   });
 }
 
