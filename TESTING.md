@@ -7,7 +7,7 @@
 | Lint | ESLint (`eslint.config.mjs`) | | `pnpm lint` |
 | Types | `next typegen` + `tsc --noEmit` | | `pnpm typecheck` |
 
-CI (`.github/workflows/ci.yml`) runs all of them on every pull request to `main`: install with the frozen lockfile, lint, typecheck, test, build, then the browser smoke tests. pnpm is the package manager; don't add a `package-lock.json`. CI takes the pnpm version from `packageManager` and the Node version from `engines.node` in `package.json`.
+CI (`.github/workflows/ci.yml`) runs all of them on every pull request to `main`: install with the frozen lockfile, lint, typecheck, test, build, then the browser smoke tests. pnpm is the package manager; don't add a `package-lock.json`. You need Node 22.22.2 or later on the 22 line (jsdom 31 and MSW 3 require it) and pnpm 10.33 (`packageManager` in `package.json`). CI uses the newest Node 22 and reads the pnpm version from `packageManager`.
 
 ## Unit and component tests
 
