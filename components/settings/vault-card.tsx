@@ -72,7 +72,7 @@ export function VaultCard() {
             </div>
           ) : profiles.length === 0 ? (
             <div className="rounded-xl border border-dashed border-border p-8 text-center text-xs text-muted-foreground">
-              No vault keys added yet. Click "+ Add Key" to add passwords for encrypted PDFs.
+              No vault keys added yet. Click &quot;+ Add Key&quot; to add passwords for encrypted PDFs.
             </div>
           ) : (
             profiles.map((item) => (
