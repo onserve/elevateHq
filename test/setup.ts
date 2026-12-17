@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
-import { afterAll, afterEach, beforeAll, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, vi } from 'vitest';
 import { TEST_API_BASE_URL } from './api';
 import { server } from './msw/server';
 import { setTestSession } from './session';
@@ -51,11 +51,30 @@ Object.defineProperty(window, 'matchMedia', {
 
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 
+// A request with no MSW handler fails at the network level, and the API
+// client turns that into a retried "Network error: fetch failed" (or a
+// service swallows it). Record such requests and fail the test by name.
+// Registered per test because afterEach removes all listeners.
+let unhandledRequests: string[] = [];
+beforeEach(() => {
+  unhandledRequests = [];
+  server.events.on('request:unhandled', ({ request }) => {
+    unhandledRequests.push(`${request.method} ${request.url}`);
+  });
+});
+
 afterEach(() => {
   cleanup();
   server.resetHandlers();
   server.events.removeAllListeners();
   setTestSession(null);
+
+  if (unhandledRequests.length > 0) {
+    throw new Error(
+      `Request(s) with no MSW handler: ${unhandledRequests.join(', ')}. ` +
+        'Add a handler in test/msw/handlers/ or server.use() one in the test.',
+    );
+  }
 });
 
 afterAll(() => server.close());

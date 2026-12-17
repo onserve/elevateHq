@@ -10,7 +10,7 @@ import type { Session } from 'next-auth';
 import type { ReactElement, ReactNode } from 'react';
 import { SessionProvider } from '@/components/providers/session-provider';
 import { ThemeProvider } from '@/components/providers/theme-provider';
-import { setTestSession } from './session';
+import { getTestSession, setTestSession } from './session';
 
 /**
  * A QueryClient for one test: no retries (an error shows at once) and no
@@ -28,8 +28,9 @@ export function createTestQueryClient(): QueryClient {
 
 export interface ProviderOptions {
   /**
-   * The signed-in session, e.g. `testSession()`. Default `null` (signed out).
-   * Used by `useSession()` and by the mocked server-side `auth()`.
+   * The signed-in session, e.g. `testSession()`, or `null` for signed out.
+   * Used by `useSession()` and by the mocked server-side `auth()`. Left out:
+   * the session already set with `setTestSession()` (signed out if none).
    */
   session?: Session | null;
   /** Pass one to inspect or pre-fill the cache. Default: a new test client. */
@@ -38,7 +39,9 @@ export interface ProviderOptions {
   theme?: 'light' | 'dark';
 }
 
-function setUp({ session = null, queryClient = createTestQueryClient(), theme = 'light' }: ProviderOptions) {
+function setUp(options: ProviderOptions) {
+  const session = 'session' in options ? (options.session ?? null) : getTestSession();
+  const { queryClient = createTestQueryClient(), theme = 'light' } = options;
   setTestSession(session);
 
   function Providers({ children }: { children: ReactNode }) {
@@ -54,6 +57,15 @@ function setUp({ session = null, queryClient = createTestQueryClient(), theme = 
   return { Providers, queryClient };
 }
 
+/** The options meant for Testing Library, without ours. */
+function withoutProviderOptions<T extends ProviderOptions>(options: T): Omit<T, keyof ProviderOptions> {
+  const rest = { ...options };
+  delete rest.session;
+  delete rest.queryClient;
+  delete rest.theme;
+  return rest;
+}
+
 /**
  * Renders a component inside the app's providers (theme, session, React
  * Query), like app/layout.tsx does. Returns Testing Library's result plus the
@@ -63,10 +75,9 @@ export function renderWithProviders(
   ui: ReactElement,
   options: ProviderOptions & Omit<RenderOptions, 'wrapper' | 'queries'> = {},
 ) {
-  const { session, queryClient: client, theme, ...renderOptions } = options;
-  const { Providers, queryClient } = setUp({ session, queryClient: client, theme });
+  const { Providers, queryClient } = setUp(options);
   const user = userEvent.setup();
-  return { user, queryClient, ...render(ui, { wrapper: Providers, ...renderOptions }) };
+  return { user, queryClient, ...render(ui, { wrapper: Providers, ...withoutProviderOptions(options) }) };
 }
 
 /** Like `renderWithProviders`, for a hook (e.g. the ones in lib/query). */
@@ -74,7 +85,6 @@ export function renderHookWithProviders<Result, Props>(
   hook: (props: Props) => Result,
   options: ProviderOptions & Omit<RenderHookOptions<Props>, 'wrapper' | 'queries'> = {},
 ) {
-  const { session, queryClient: client, theme, ...hookOptions } = options;
-  const { Providers, queryClient } = setUp({ session, queryClient: client, theme });
-  return { queryClient, ...renderHook(hook, { wrapper: Providers, ...hookOptions }) };
+  const { Providers, queryClient } = setUp(options);
+  return { queryClient, ...renderHook(hook, { wrapper: Providers, ...withoutProviderOptions(options) }) };
 }

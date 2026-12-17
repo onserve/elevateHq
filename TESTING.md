@@ -7,7 +7,7 @@
 | Lint | ESLint (`eslint.config.mjs`) | | `pnpm lint` |
 | Types | `next typegen` + `tsc --noEmit` | | `pnpm typecheck` |
 
-CI (`.github/workflows/ci.yml`) runs all of them on every pull request to `main`: install with the frozen lockfile, lint, typecheck, test, build, then the browser smoke tests. pnpm is the package manager; don't add a `package-lock.json`.
+CI (`.github/workflows/ci.yml`) runs all of them on every pull request to `main`: install with the frozen lockfile, lint, typecheck, test, build, then the browser smoke tests. pnpm is the package manager; don't add a `package-lock.json`. CI takes the pnpm version from `packageManager` and the Node version from `engines.node` in `package.json`.
 
 ## Unit and component tests
 
@@ -21,7 +21,7 @@ Put a test next to what it tests: `lib/query/use-goals.ts` → `lib/query/use-go
 
 | File | What it gives you |
 |---|---|
-| `test/setup.ts` | Runs before every test file: jest-dom matchers, MSW started, `auth()` and `next/cache` mocked, `matchMedia` for jsdom. |
+| `test/setup.ts` | Runs before every test file: jest-dom matchers, MSW started, `auth()` and `next/cache` mocked, `matchMedia` for jsdom. Before each test, mocks go back to their original implementation (`mockReset`), so a `mockImplementation()` never leaks into the next test. |
 | `test/render.tsx` | `renderWithProviders`, `renderHookWithProviders`, `createTestQueryClient`. |
 | `test/session.ts` | `testSession()`, `setTestSession()`, `TEST_ACCESS_TOKEN`. |
 | `test/api.ts` | `apiUrl('/path')`: the backend URL MSW listens on (`http://api.test/api/v1`). |
@@ -33,7 +33,7 @@ Examples to copy: `lib/auth/sign-in-errors.test.ts` (a pure function), `lib/quer
 
 The hooks in `lib/query` call the server functions in `lib/api/service`, which call `serverApi` (`lib/api/server-api-client.ts`), which `fetch`es the backend with the session's access token. In a test all of that runs in the test process, and MSW answers the `fetch`. Nothing reaches a real backend.
 
-Any request without a handler fails the test with `[MSW] Error: intercepted a request without a matching request handler`. One catch: a few service functions (`vault-service`, parts of `integration-service`) catch every error and return built-in fallback data, so a missing handler there only shows up as that MSW error in the output. Read it.
+A request without a handler fails the test, naming it: `Request(s) with no MSW handler: GET http://api.test/api/v1/...`. This also catches the service functions that swallow errors and return built-in fallback data (`vault-service`, parts of `integration-service`).
 
 ### Adding an MSW handler
 
@@ -84,7 +84,7 @@ Tests start signed out. `@/lib/auth/auth` is mocked for every test, so `auth()` 
   const { result } = renderHookWithProviders(() => useGoalDetails('goal-1'), { session: testSession() });
   ```
 
-- **Variations:** `testSession({ user: { id: 'user-2', roles: ['admin'] } })`, or an expired session: `testSession({ error: 'RefreshAccessTokenError' })`. Signed out: `session: null` (the default).
+- **Variations:** `testSession({ user: { id: 'user-2', roles: ['admin'] } })`. A session whose access token could not be refreshed: `testSession({ error: 'RefreshAccessTokenError' })`; like the real one, it has no access token, so `serverApi` redirects to `/` without calling the backend. Signed out: `session: null`. Leave `session` out to keep the session already set with `setTestSession()` (signed out if none).
 - **Server Components and server functions** called directly: `setTestSession(testSession())` before calling them.
 - **Pages** (`app/**/page.tsx`) are async Server Components. Call the function with its props, then render what it returns:
 
@@ -109,7 +109,34 @@ Tests start signed out. `@/lib/auth/auth` is mocked for every test, so `auth()` 
   }));
   ```
 
-`renderWithProviders` uses a fresh QueryClient per test with retries off, so an error shows at once. Options a hook sets itself (such as `retry: 1`) still apply. Pass your own `queryClient` to pre-fill or inspect the cache.
+`renderWithProviders` uses a fresh QueryClient per test with React Query's retries off. Options a hook sets itself (such as `retry: 1`) still apply. Pass your own `queryClient` to pre-fill or inspect the cache.
+
+### Testing backend errors
+
+A 4xx from the backend shows at once. A 5xx or a network error does not: `serverApi` retries it three times and waits 1 s, 2 s and 4 s in between, so the test would take about 7 s. Fake those timers and move them forward:
+
+```ts
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+it('reports a server error', async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  server.use(http.get(apiUrl('/goals/:goalId'), () => apiError(500, 'Database unavailable')));
+
+  const { result } = renderHookWithProviders(() => useGoalDetails('goal-1'), { session: testSession() });
+
+  await vi.waitFor(
+    async () => {
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(result.current.isError).toBe(true);
+    },
+    { timeout: 2_000 },
+  );
+});
+```
+
+The 5xx test in `lib/query/use-goals.test.tsx` uses this and runs in well under a second.
 
 ## Browser smoke tests (Playwright)
 
@@ -121,7 +148,7 @@ pnpm e2e                                # pnpm e2e --ui to debug
 
 `pnpm e2e` starts the production build with `next start` on port **3102** and runs `e2e/*.spec.ts` in Chromium. It fails if something already listens on 3102, so it never tests the wrong server. Never run it on 3000.
 
-The server gets **dummy** auth values (`playwright.config.ts`), which take precedence over `.env.local`. Nobody can sign in with them, so browser tests cover signed-out behaviour only: public pages render, protected routes redirect. Test signed-in screens with Vitest, a test session and MSW.
+The server gets **dummy** values (`playwright.config.ts`): `AUTH_URL` (the 3102 address), `AUTH_SECRET`, `AUTH_TRUST_HOST`, `KEYCLOAK_ISSUER`, `KEYCLOAK_CLIENT_ID`, `KEYCLOAK_CLIENT_SECRET`, `API_BASE_URL` and `NEXT_TELEMETRY_DISABLED`. For these keys a value in `.env.local` is ignored, and Auth.js reads `AUTH_URL` and `AUTH_SECRET` before `NEXTAUTH_URL` and `NEXTAUTH_SECRET`, so a copied `.env.local` can't send redirects to another server. Any other key in `.env.local` still loads. Nobody can sign in with these values, so browser tests cover signed-out behaviour only: public pages render, protected routes redirect (to `/`). Test signed-in screens with Vitest, a test session and MSW.
 
 On failure, traces are kept in `test-results/` (`pnpm exec playwright show-trace <path>`); in CI the report is uploaded as the `playwright-report` artifact.
 

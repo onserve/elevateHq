@@ -2,7 +2,7 @@ import { waitFor } from '@testing-library/react';
 import { http } from 'msw/http';
 import { getURLFromRedirectError } from 'next/dist/client/components/redirect';
 import { isRedirectError, type RedirectError } from 'next/dist/client/components/redirect-error';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/api/server-api-client';
 import { apiUrl } from '@/test/api';
 import { goalFixtures } from '@/test/msw/handlers/goals';
@@ -53,6 +53,34 @@ describe('useGoalDetails', () => {
     });
   });
 
+  describe('when the backend fails', () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('retries a server error three times, then reports it as an ApiError', async () => {
+      // serverApi waits 1 s, 2 s and 4 s between retries: fake those timers.
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      const requests = recordRequests();
+      server.use(http.get(apiUrl('/goals/:goalId'), () => apiError(500, 'Database unavailable')));
+
+      const { result } = renderHookWithProviders(() => useGoalDetails('goal-1'), {
+        session: testSession(),
+      });
+
+      await vi.waitFor(
+        async () => {
+          await vi.advanceTimersByTimeAsync(1_000);
+          expect(result.current.isError).toBe(true);
+        },
+        { timeout: 2_000 },
+      );
+      expect(result.current.error).toBeInstanceOf(ApiError);
+      expect(result.current.error).toMatchObject({ status: 500, message: 'Database unavailable' });
+      expect(requests).toHaveLength(4);
+    });
+  });
+
   it('does not call the backend until there is a goal id', async () => {
     const requests = recordRequests();
 
@@ -71,6 +99,22 @@ describe('useGoalDetails', () => {
     const requests = recordRequests();
 
     const { result } = renderHookWithProviders(() => useGoalDetails('goal-1'), { session: null });
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    const error = result.current.error;
+    expect(isRedirectError(error)).toBe(true);
+    expect(getURLFromRedirectError(error as RedirectError)).toBe('/');
+    expect(requests).toEqual([]);
+  });
+});
+
+describe('useGoalDetails with a session that could not be refreshed', () => {
+  it('sends the user to / without calling the backend', async () => {
+    const requests = recordRequests();
+
+    const { result } = renderHookWithProviders(() => useGoalDetails('goal-1'), {
+      session: testSession({ error: 'RefreshAccessTokenError' }),
+    });
 
     await waitFor(() => expect(result.current.isError).toBe(true));
     const error = result.current.error;
