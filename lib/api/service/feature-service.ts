@@ -2,6 +2,7 @@
 // Server only: imported by Server Components (layouts and pages), never by Client Components.
 // Client Components read the flags with useFeatures() from components/providers/features-provider.
 
+import 'server-only';
 import { cache } from 'react';
 import { notFound, unstable_rethrow } from 'next/navigation';
 import { connection } from 'next/server';

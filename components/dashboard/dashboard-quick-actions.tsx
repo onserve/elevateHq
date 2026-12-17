@@ -76,7 +76,13 @@ export function DashboardQuickActions() {
 
   return (
     <>
-      <div className={cn('grid grid-cols-2 gap-3', projects ? 'md:grid-cols-4' : 'md:grid-cols-3')}>
+      <div
+        className={cn(
+          'grid gap-3',
+          // Four tiles: 2 x 2, then one row. Three (projects off): one column, then one row.
+          projects ? 'grid-cols-2 md:grid-cols-4' : 'grid-cols-1 sm:grid-cols-3',
+        )}
+      >
         {actions.map((action) => (
           <ActionTile key={action.id} action={action} />
         ))}

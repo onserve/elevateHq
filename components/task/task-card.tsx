@@ -3,6 +3,7 @@
 import { Calendar, Clock, Trash2, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Task } from '@/lib/api/service/task-service';
+import { useFeatures } from '@/components/providers/features-provider';
 
 interface TaskCardProps {
   task: Task;
@@ -12,6 +13,9 @@ interface TaskCardProps {
 }
 
 export function TaskCard({ task, onClick, onDelete, isLoading }: TaskCardProps) {
+  // Projects are parked behind a flag: don't show a task's project name when it is off.
+  const { projects } = useFeatures();
+
   const getPriorityColor = (priority: string) => {
     switch (priority) {
       case 'LOW':
@@ -47,7 +51,7 @@ export function TaskCard({ task, onClick, onDelete, isLoading }: TaskCardProps) 
           <h3 className="font-semibold text-foreground line-clamp-1">{task.title}</h3>
 
           <div className="flex flex-wrap items-center gap-3 mt-2 text-sm">
-            {task.projectName && (
+            {projects && task.projectName && (
               <span className="font-medium text-accent/80">{task.projectName}</span>
             )}
 

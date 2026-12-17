@@ -5,6 +5,7 @@ import { ProjectOverviewTab } from './tabs/project-overview-tab';
 import { ProjectTasksTab } from './tabs/project-tasks-tab';
 import { ProjectFinanceTab } from './tabs/project-finance-tab';
 import { ProjectGoalsTab } from './tabs/project-goals-tab';
+import { useFeatures } from '@/components/providers/features-provider';
 
 interface ProjectDetailTabsProps {
   activeTab: 'overview' | 'tasks' | 'finance' | 'goals';
@@ -17,7 +18,10 @@ export function ProjectDetailTabs({
   onTabChange,
   project,
 }: ProjectDetailTabsProps) {
-  const tabs: Array<{
+  // Tasks are parked behind a flag: no Tasks tab when it is off.
+  const { tasks } = useFeatures();
+
+  const allTabs: Array<{
     id: 'overview' | 'tasks' | 'finance' | 'goals';
     label: string;
   }> = [
@@ -26,6 +30,7 @@ export function ProjectDetailTabs({
     { id: 'finance', label: 'Finance' },
     { id: 'goals', label: 'Goals' },
   ];
+  const tabs = allTabs.filter((tab) => tasks || tab.id !== 'tasks');
 
   return (
     <div className="space-y-6">
@@ -52,7 +57,7 @@ export function ProjectDetailTabs({
       {/* Tab Content */}
       <div>
         {activeTab === 'overview' && <ProjectOverviewTab project={project} />}
-        {activeTab === 'tasks' && <ProjectTasksTab project={project} />}
+        {tasks && activeTab === 'tasks' && <ProjectTasksTab project={project} />}
         {activeTab === 'finance' && <ProjectFinanceTab project={project} />}
         {activeTab === 'goals' && <ProjectGoalsTab project={project} />}
       </div>
