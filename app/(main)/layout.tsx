@@ -7,6 +7,8 @@ import { DashboardHeader } from '@/components/dashboard/header';
 import { MobileNav } from '@/components/dashboard/mobile-nav';
 import { AiAssistantFloat } from '@/components/agent/ai-assistant-float';
 import { FeedbackWidget } from '@/components/feedback/feedback-widget';
+import { FeaturesProvider } from '@/components/providers/features-provider';
+import { getFeatures } from '@/lib/api/service/feature-service';
 
 interface DashboardLayoutProps {
   children: React.ReactNode;
@@ -71,55 +73,61 @@ export default async function DashboardLayout({ children }: DashboardLayoutProps
   // Then pass to components:
   // <DashboardHeader session={session} notifications={notifications} />
 
+  // Feature flags for parked features (Projects, Tasks). Read once here: this layout
+  // doesn't re-render on client-side navigation. If the request fails they are all off.
+  const features = await getFeatures();
+
   // ═══════════════════════════════════════════════════════
   // STEP 4: Render the layout
   // ═══════════════════════════════════════════════════════
   return (
-    <DashboardShell>
-      {/* 
+    <FeaturesProvider features={features}>
+      <DashboardShell>
+        {/* 
         Desktop Sidebar
         - Hidden on mobile (hidden lg:flex)
         - Fixed position sidebar
         - Contains navigation and user menu
         - Server Component with Client islands
       */}
-      <DashboardSidebar session={session} />
+        <DashboardSidebar session={session} />
 
-      {/* 
+        {/* 
         Main Content Area
         - Takes remaining space (flex-1)
         - Contains header and page content
       */}
-      <div className="flex-1 flex flex-col h-screen overflow-hidden">
-        {/* 
+        <div className="flex-1 flex flex-col h-screen overflow-hidden">
+          {/* 
           Header
           - Shows on both mobile and desktop (different layouts)
           - Contains search, theme toggle, notifications
           - Server Component with Client islands
         */}
-        <DashboardHeader session={session} />
+          <DashboardHeader session={session} />
 
-        {/* 
+          {/* 
           Page Content
           - This is where the page component renders
           - Each page is also a Server Component by default
           - Can have its own loading.tsx and error.tsx
         */}
-        <main className="flex-1 overflow-y-auto">{children}</main>
-      </div>
+          <main className="flex-1 overflow-y-auto">{children}</main>
+        </div>
 
-      {/* 
+        {/* 
         Mobile Navigation
         - Only visible on mobile (bottom nav bar)
         - Client Component for interactivity
       */}
-      <MobileNav />
+        <MobileNav />
 
-      {/* Global AI Assistant Float */}
-      <AiAssistantFloat />
+        {/* Global AI Assistant Float */}
+        <AiAssistantFloat />
 
-      {/* Global Feedback & Updates Widget */}
-      <FeedbackWidget />
-    </DashboardShell>
+        {/* Global Feedback & Updates Widget */}
+        <FeedbackWidget />
+      </DashboardShell>
+    </FeaturesProvider>
   );
 }

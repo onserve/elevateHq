@@ -1,4 +1,5 @@
 import { getTasks } from '@/lib/api/service/task-service';
+import { requireFeature } from '@/lib/api/service/feature-service';
 import { TaskList } from '@/components/task/task-list';
 
 export default async function TasksPage({
@@ -6,6 +7,9 @@ export default async function TasksPage({
 }: {
   searchParams: Promise<{ page?: string; size?: string; sort?: string; status?: string; priority?: string }>;
 }) {
+  // Parked feature: not-found when the `tasks` flag is off, before any API call.
+  await requireFeature('tasks');
+
   const params = await searchParams;
   // 1. Parse query parameters from the URL
   const page = params.page ? parseInt(params.page) : 0;
