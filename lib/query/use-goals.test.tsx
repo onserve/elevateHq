@@ -7,8 +7,9 @@ import { ApiError } from '@/lib/api/server-api-client';
 import { apiUrl } from '@/test/api';
 import { goalFixtures } from '@/test/msw/handlers/goals';
 import { apiError } from '@/test/msw/responses';
+import { recordRequests } from '@/test/msw/requests';
 import { server } from '@/test/msw/server';
-import { renderHookWithProviders } from '@/test/render';
+import { expectQueryNotFetched, renderHookWithProviders } from '@/test/render';
 import { testSession } from '@/test/session';
 import { useGoalDetails } from './use-goals';
 
@@ -84,12 +85,11 @@ describe('useGoalDetails', () => {
   it('does not call the backend until there is a goal id', async () => {
     const requests = recordRequests();
 
-    const { result } = renderHookWithProviders(() => useGoalDetails(undefined), {
+    const { result, queryClient } = renderHookWithProviders(() => useGoalDetails(undefined), {
       session: testSession(),
     });
 
-    // Give a query that wrongly started the time to send its request.
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    expectQueryNotFetched(queryClient, ['goals', undefined]);
     expect(result.current.fetchStatus).toBe('idle');
     expect(result.current.data).toBeUndefined();
     expect(requests).toEqual([]);
@@ -123,12 +123,3 @@ describe('useGoalDetails with a session that could not be refreshed', () => {
     expect(requests).toEqual([]);
   });
 });
-
-/** URLs of the backend requests sent from now until the end of the test. */
-function recordRequests(): string[] {
-  const urls: string[] = [];
-  server.events.on('request:start', ({ request }) => {
-    urls.push(request.url);
-  });
-  return urls;
-}

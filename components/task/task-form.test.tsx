@@ -9,12 +9,16 @@ import { taskFixtures } from '@/test/msw/handlers/tasks';
 import { recordRequests } from '@/test/msw/requests';
 import { apiOk, requireAuth } from '@/test/msw/responses';
 import { server } from '@/test/msw/server';
-import { renderWithProviders } from '@/test/render';
+import { expectQueryNotFetched, renderWithProviders, waitForQueries } from '@/test/render';
 import { testSession } from '@/test/session';
 import { TaskForm } from './task-form';
 
-/** The form is only reachable with the tasks flag on; the project picker follows the projects flag. */
-function renderForm(features: Features, task = taskFixtures[0]) {
+/**
+ * The form is only reachable with the tasks flag on; the project picker follows the projects flag.
+ * The task's projectName differs from the option's name on purpose: the picker shows the option's
+ * name only once the project options have loaded (until then, the task's own name).
+ */
+function renderForm(features: Features, task = { ...taskFixtures[0], projectName: 'Name saved on the task' }) {
   if (features.projects) server.use(...projectHandlers);
   const requests = recordRequests();
   const view = renderWithProviders(
@@ -28,13 +32,14 @@ function renderForm(features: Features, task = taskFixtures[0]) {
 
 describe('TaskForm with only tasks on (Projects parked)', () => {
   it('has no project picker and does not load project options', async () => {
-    const { requests } = renderForm({ projects: false, tasks: true });
+    const { requests, queryClient } = renderForm({ projects: false, tasks: true });
 
+    expectQueryNotFetched(queryClient, ['projects', 'options']);
     // The goal picker still loads its options.
-    await waitFor(() => expect(requests).toContain('GET /goals/options'));
+    await waitForQueries(queryClient, ['goals', 'options']);
+    expect(requests).toEqual(['GET /goals/options']);
     expect(screen.getByText('Goal')).toBeInTheDocument();
     expect(screen.queryByText('Project')).not.toBeInTheDocument();
-    expect(requests.filter((request) => request.startsWith('GET /projects'))).toEqual([]);
   });
 
   it("keeps the task's existing project when it is saved", async () => {
@@ -56,11 +61,13 @@ describe('TaskForm with only tasks on (Projects parked)', () => {
 });
 
 describe('TaskForm with both flags on', () => {
-  it('shows the project picker with the task\'s project, as before', async () => {
-    const { requests } = renderForm({ projects: true, tasks: true });
+  it("shows the project picker with the task's project from the loaded options, as before", async () => {
+    const { requests, queryClient } = renderForm({ projects: true, tasks: true });
 
     expect(screen.getByText('Project')).toBeInTheDocument();
-    await waitFor(() => expect(requests).toContain('GET /projects/options'));
-    expect(await screen.findByRole('combobox', { name: 'Project' })).toHaveTextContent('Kitchen renovation');
+    const picker = await screen.findByRole('combobox', { name: 'Project' });
+    await waitFor(() => expect(picker).toHaveTextContent('Kitchen renovation'));
+    await waitForQueries(queryClient);
+    expect([...requests].sort()).toEqual(['GET /goals/options', 'GET /projects/options']);
   });
 });

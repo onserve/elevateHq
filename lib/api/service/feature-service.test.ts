@@ -1,6 +1,12 @@
+// @vitest-environment node
+// Server-only code, so the node environment: in jsdom (which has a window) Next.js picks the
+// browser version of unstable_rethrow, which does not rethrow a DynamicServerError.
 import { delay } from 'msw';
 import { http, HttpResponse } from 'msw/http';
+import { DynamicServerError } from 'next/dist/client/components/hooks-server-context';
+import { connection } from 'next/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { serverApi } from '@/lib/api/server-api-client';
 import { apiUrl } from '@/test/api';
 import { featuresHandler } from '@/test/msw/handlers/features';
 import { recordRequests } from '@/test/msw/requests';
@@ -19,6 +25,39 @@ describe('getFeatures', () => {
 
     expect(await getFeatures()).toEqual(ALL_OFF);
     expect(requests).toEqual(['GET /features']);
+  });
+
+  it('waits for a real request (connection()) before asking the backend', async () => {
+    setTestSession(testSession());
+    const calls: string[] = [];
+    vi.mocked(connection).mockImplementation(async () => {
+      calls.push('connection');
+    });
+    server.events.on('request:start', () => {
+      calls.push('request');
+    });
+
+    await getFeatures();
+
+    expect(calls).toEqual(['connection', 'request']);
+  });
+
+  it('lets a connection() rejection through (prerendering stops there), without asking the backend', async () => {
+    setTestSession(testSession());
+    const requests = recordRequests();
+    const bailOut = new Error('During prerendering, connection() rejects');
+    vi.mocked(connection).mockRejectedValue(bailOut);
+
+    await expect(getFeatures()).rejects.toBe(bailOut);
+    expect(requests).toEqual([]);
+  });
+
+  it("rethrows Next.js's own control flow (a DynamicServerError) instead of turning features off", async () => {
+    setTestSession(testSession());
+    const dynamicUsage = new DynamicServerError('Route used headers()');
+    vi.spyOn(serverApi, 'get').mockRejectedValue(dynamicUsage);
+
+    await expect(getFeatures()).rejects.toBe(dynamicUsage);
   });
 
   it('turns on only the features the backend turns on', async () => {
