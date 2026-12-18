@@ -173,11 +173,12 @@ The backend (onserve) describes its API in `openapi/openapi.json`, generated fro
 
 ```bash
 pnpm api:sync    # copies ../onserve/openapi/openapi.json; another checkout: OPENAPI_SPEC=path/to/openapi.json pnpm api:sync
+                 # prints the onserve commit and the sha256 of the copy: put both in the pull request
 pnpm api:types   # regenerates lib/api/schema.d.ts
 pnpm typecheck   # shows every service, component and MSW fixture the change breaks
 ```
 
-Commit both files. CI runs `pnpm api:check` (`api:types`, then `git diff --exit-code`), so a `schema.d.ts` that doesn't match `openapi.json` fails the build. The names in the types are the backend's: schema names (`GoalResponse`, `GoalListView`) and `operationId`s (the controller method names, such as `getGoalById`). In the backend, `openapi/README.md` says how to regenerate its side.
+Commit both files. CI runs `pnpm api:check` (`api:types`, then checks that git sees no change to `schema.d.ts` or `openapi.json`, deleted or untracked included), so a `schema.d.ts` that doesn't match `openapi.json` fails the build. CI can't compare the copy with onserve itself (that repository is private): the onserve commit and sha256 that `api:sync` prints go in the pull request body, and the reviewer checks them against the backend PR. The names in the types are the backend's: schema names (`GoalResponse`, `GoalListView`) and `operationId`s (the controller method names, such as `getGoalById`). In the backend, `openapi/README.md` says how to regenerate its side.
 
 **The pattern** (see `lib/api/service/goal-service.ts`, the worked example). Name each type after the operation or schema it comes from, and export the aliases the components use:
 
@@ -207,11 +208,13 @@ http.get<PathParams<'getGoalById'>, never, MockBody<'getGoalById'>>(
 );
 ```
 
+Always build handler responses with `apiOk`, `apiError` or `HttpResponse.json`: a plain `Response` or `Response.json(...)` skips the body type check.
+
 `test/msw/handlers/contract.test.ts` fails when a handler mocks an endpoint that isn't in `lib/api/openapi.json`, so mocks of removed or renamed endpoints don't linger.
 
 Things to know:
 
 - A response field is optional (`field?: T`) unless the backend marks it required (`@Schema(requiredMode = REQUIRED)` on the DTO; ask for it in the backend task when a field is always sent). Nullability isn't described: treat optional fields as possibly missing or `null`.
-- `ApiData<'op'>` is for wrapped responses; for the few unwrapped ones (`getFeatures`, `getCurrentUser`, `chat`) it is the whole body.
+- `ApiData<'op'>` is the `data` of wrapped responses, and `void` for a 204 without a body (`deleteGoal`). For the unwrapped ones it is the whole body: `GET /features`, `GET /users/me` and `/users/{id}`, `POST /agent/chat`, `PUT /projects/{id}`, `PUT /tasks/{id}`, `GET /projects/options`, and `DELETE /documents/{id}` (a `{ success, message }` map).
 - A `'use server'` file may only export async functions at runtime; `export type` is fine (types are erased).
 - Other service files still have hand-written types. Each task converts the services it touches to this pattern.

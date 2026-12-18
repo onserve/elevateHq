@@ -1,0 +1,3 @@
+# The API contract: copied from onserve byte for byte, and generated from it.
+lib/api/openapi.json text eol=lf
+lib/api/schema.d.ts text eol=lf
