@@ -42,20 +42,23 @@ vi.mock('next/server', async (importOriginal) => ({
 }));
 
 // jsdom has no matchMedia; next-themes and responsive components call it.
-Object.defineProperty(window, 'matchMedia', {
-  writable: true,
-  configurable: true,
-  value: (query: string): MediaQueryList => ({
-    matches: false,
-    media: query,
-    onchange: null,
-    addListener: () => {},
-    removeListener: () => {},
-    addEventListener: () => {},
-    removeEventListener: () => {},
-    dispatchEvent: () => false,
-  }),
-});
+// (Server-only test files run in the node environment, without a window.)
+if (typeof window !== 'undefined') {
+  Object.defineProperty(window, 'matchMedia', {
+    writable: true,
+    configurable: true,
+    value: (query: string): MediaQueryList => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    }),
+  });
+}
 
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 
@@ -64,14 +67,51 @@ beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 // service swallows it). Record such requests and fail the test by name.
 // Registered per test because afterEach removes all listeners.
 let unhandledRequests: string[] = [];
+
+// Requests a test started and MSW hasn't finished answering (or the client hasn't aborted).
+// A test that ends while one is in flight (a client component's query still loading) would
+// otherwise have it land in the next test: in its recordRequests() list, or as its failure.
+// So afterEach waits for these to finish before it resets anything.
+const inFlight = new Map<string, string>();
+
+function settle(requestId: string) {
+  inFlight.delete(requestId);
+}
+
 beforeEach(() => {
   unhandledRequests = [];
+  inFlight.clear();
   server.events.on('request:unhandled', ({ request }) => {
     unhandledRequests.push(`${request.method} ${request.url}`);
   });
+  server.events.on('request:start', ({ request, requestId }) => {
+    inFlight.set(requestId, `${request.method} ${request.url}`);
+    // An aborted request (a timeout, e.g. a handler that waits forever) never ends in MSW.
+    if (request.signal.aborted) settle(requestId);
+    request.signal.addEventListener('abort', () => settle(requestId), { once: true });
+  });
+  server.events.on('request:end', ({ requestId }) => settle(requestId));
 });
 
-afterEach(() => {
+/** Waits until no request is in flight, letting pending work (a query's fetch) start first. */
+async function waitForRequestsToSettle(timeoutMs = 2_000) {
+  const deadline = Date.now() + timeoutMs;
+  let quietTicks = 0;
+  // Two quiet macrotasks in a row: a fetch scheduled by a just-finished request had its chance.
+  while (quietTicks < 2) {
+    await new Promise((resolve) => setImmediate(resolve));
+    quietTicks = inFlight.size === 0 ? quietTicks + 1 : 0;
+    if (Date.now() > deadline) {
+      throw new Error(
+        `Request(s) still in flight when the test ended: ${[...inFlight.values()].join(', ')}. ` +
+          'Wait for them in the test (e.g. for the query to finish).',
+      );
+    }
+  }
+}
+
+afterEach(async () => {
+  await waitForRequestsToSettle();
   cleanup();
   server.resetHandlers();
   server.events.removeAllListeners();

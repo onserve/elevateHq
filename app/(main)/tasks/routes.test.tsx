@@ -7,7 +7,7 @@ import { taskHandlers } from '@/test/msw/handlers/tasks';
 import { recordRequests } from '@/test/msw/requests';
 import { server } from '@/test/msw/server';
 import { accessFallbackStatus } from '@/test/not-found';
-import { renderWithProviders } from '@/test/render';
+import { renderWithProviders, waitForQueries } from '@/test/render';
 import { setTestSession, testSession } from '@/test/session';
 import TasksLayout from './layout';
 import TasksPage from './page';
@@ -19,7 +19,8 @@ import TasksPage from './page';
 
 function signInWith(features: Features) {
   setTestSession(testSession());
-  server.use(featuresHandler(features), ...taskHandlers);
+  // With the flag off there are no task handlers: a request for a task fails the test.
+  server.use(featuresHandler(features), ...(features.tasks ? taskHandlers : []));
 }
 
 const tasksPage = () => TasksPage({ searchParams: Promise.resolve({}) });
@@ -60,24 +61,27 @@ describe('Tasks route with the tasks flag on', () => {
     const features = { projects: true, tasks: true };
     signInWith(features);
 
-    renderPage(await tasksPage(), features);
+    const { queryClient } = renderPage(await tasksPage(), features);
 
     expect(screen.getByRole('heading', { name: 'Tasks' })).toBeInTheDocument();
     expect(screen.getByText('Manage tasks across all projects')).toBeInTheDocument();
     expect(await screen.findByText('Pay the carpenter')).toBeInTheDocument();
     expect(screen.getByText('Kitchen renovation')).toBeInTheDocument();
+    // The list renders the server's page at once and refetches it in the browser.
+    await waitForQueries(queryClient, ['tasks']);
   });
 
   it('lists the tasks without mentioning projects when only tasks are on', async () => {
     const features = { projects: false, tasks: true };
     signInWith(features);
 
-    renderPage(await tasksPage(), features);
+    const { queryClient } = renderPage(await tasksPage(), features);
 
     expect(screen.getByText('Manage your tasks')).toBeInTheDocument();
     expect(await screen.findByText('Pay the carpenter')).toBeInTheDocument();
     // The task belongs to a project, but its name isn't shown while Projects is parked.
     expect(screen.queryByText('Kitchen renovation')).not.toBeInTheDocument();
     expect(screen.queryByText(/project/i)).not.toBeInTheDocument();
+    await waitForQueries(queryClient, ['tasks']);
   });
 });

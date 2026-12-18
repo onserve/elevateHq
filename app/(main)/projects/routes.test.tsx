@@ -7,7 +7,7 @@ import { projectHandlers } from '@/test/msw/handlers/projects';
 import { recordRequests } from '@/test/msw/requests';
 import { server } from '@/test/msw/server';
 import { accessFallbackStatus } from '@/test/not-found';
-import { renderWithProviders } from '@/test/render';
+import { renderWithProviders, waitForQueries } from '@/test/render';
 import { setTestSession, testSession } from '@/test/session';
 import ProjectDetailPage from './[id]/page';
 import ProjectsLayout from './layout';
@@ -20,7 +20,8 @@ import ProjectsPage from './page';
 
 function signInWith(features: Features) {
   setTestSession(testSession());
-  server.use(featuresHandler(features), ...projectHandlers);
+  // With the flag off there are no project handlers: a request for a project fails the test.
+  server.use(featuresHandler(features), ...(features.projects ? projectHandlers : []));
 }
 
 const listPage = () => ProjectsPage({ searchParams: Promise.resolve({}) });
@@ -63,41 +64,46 @@ describe('Projects routes with the projects flag on', () => {
     const features = { projects: true, tasks: true };
     signInWith(features);
 
-    renderPage(await listPage(), features);
+    const { queryClient } = renderPage(await listPage(), features);
 
     expect(screen.getByRole('heading', { name: 'Projects' })).toBeInTheDocument();
     expect(await screen.findByText('Kitchen renovation')).toBeInTheDocument();
     expect(screen.getByText(/3 Tasks/)).toBeInTheDocument();
+    // The list renders the server's page at once and refetches it in the browser.
+    await waitForQueries(queryClient, ['projects']);
   });
 
   it('list the projects without task counts when only projects are on', async () => {
     const features = { projects: true, tasks: false };
     signInWith(features);
 
-    renderPage(await listPage(), features);
+    const { queryClient } = renderPage(await listPage(), features);
 
     expect(await screen.findByText('Kitchen renovation')).toBeInTheDocument();
     expect(screen.queryByText(/Tasks$/)).not.toBeInTheDocument();
+    await waitForQueries(queryClient, ['projects']);
   });
 
   it('show a project, with Add Task and the Tasks tab only when tasks are on too', async () => {
     const both = { projects: true, tasks: true };
     signInWith(both);
-    const { unmount } = renderPage(await detailPage('project-1'), both);
+    const first = renderPage(await detailPage('project-1'), both);
 
     expect(screen.getByRole('heading', { name: 'Kitchen renovation' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Add Task' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Tasks' })).toBeInTheDocument();
-    unmount();
+    await waitForQueries(first.queryClient);
+    first.unmount();
 
     const projectsOnly = { projects: true, tasks: false };
     signInWith(projectsOnly);
-    renderPage(await detailPage('project-1'), projectsOnly);
+    const { queryClient } = renderPage(await detailPage('project-1'), projectsOnly);
 
     expect(screen.getByRole('heading', { name: 'Kitchen renovation' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Add Task' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Tasks' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Overview' })).toBeInTheDocument();
+    await waitForQueries(queryClient);
   });
 
   it('still answer not-found for a project that does not exist', async () => {
