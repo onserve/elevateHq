@@ -26,7 +26,8 @@ export type PageRequest = Omit<QueryParams<'getGoalsPaginated'>, 'sort'> & {
 export async function getGoals(params?: PageRequest): Promise<GoalPage> {
   const queryParams = new URLSearchParams();
 
-  const sort = params?.sort ?? 'createdAt,desc';
+  // `||`: an empty sort would send `sort=`.
+  const sort = params?.sort || 'createdAt,desc';
   (Array.isArray(sort) ? sort : [sort]).forEach((sortItem) => queryParams.append('sort', sortItem));
   if (params?.page !== undefined) queryParams.set('page', params.page.toString());
   if (params?.size !== undefined) queryParams.set('size', params.size.toString());
@@ -50,7 +51,7 @@ export async function updateGoal(goalId: string, input: RequestBody<'updateGoal'
 
 export async function deleteGoal(goalId: string): Promise<void> {
   // 204 No Content.
-  await serverApi.delete<void>(`/goals/${goalId}`);
+  await serverApi.delete<ApiData<'deleteGoal'>>(`/goals/${goalId}`);
   revalidatePath('/goals');
 }
 

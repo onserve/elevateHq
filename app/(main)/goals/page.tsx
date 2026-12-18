@@ -8,9 +8,6 @@ export default async function GoalsPage({
     page?: string;
     size?: string;
     sort?: string;
-    status?: string;
-    category?: string;
-    title?: string;
   }>;
 }) {
   // 1. Unwrap the searchParams Promise (Next.js 15 requirement)

@@ -35,17 +35,19 @@ export type ResponseBody<Op extends OperationId> = JsonContent<
 
 /**
  * What `serverApi` resolves to for an operation: the `data` of the `{ code, message, data }`
- * wrapper, or the whole body for the few unwrapped endpoints.
+ * wrapper, or the whole body for the few unwrapped endpoints, or `void` when there is no JSON
+ * body (204).
  */
-export type ApiData<Op extends OperationId> =
-  ResponseBody<Op> extends { data?: infer Data } ? Exclude<Data, undefined> : ResponseBody<Op>;
+export type ApiData<Op extends OperationId> = [ResponseBody<Op>] extends [never]
+  ? void
+  : ResponseBody<Op> extends { data?: infer Data }
+    ? Exclude<Data, undefined>
+    : ResponseBody<Op>;
 
-/** The JSON request body of an operation. */
-export type RequestBody<Op extends OperationId> = operations[Op] extends {
-  requestBody?: { content: { 'application/json': infer Body } };
-}
-  ? Body
-  : never;
+/** The JSON request body of an operation (`never` when it takes none). */
+export type RequestBody<Op extends OperationId> = JsonContent<
+  NonNullable<operations[Op]['requestBody']>
+>;
 
 /** The query parameters of an operation. */
 export type QueryParams<Op extends OperationId> = NonNullable<
