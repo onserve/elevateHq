@@ -21,11 +21,12 @@ Put a test next to what it tests: `lib/query/use-goals.ts` → `lib/query/use-go
 
 | File | What it gives you |
 |---|---|
-| `test/setup.ts` | Runs before every test file: jest-dom matchers, MSW started, `auth()` and `next/cache` mocked, `matchMedia` for jsdom. Before each test, mocks go back to their original implementation (`mockReset`), so a `mockImplementation()` never leaks into the next test. |
+| `test/setup.ts` | Runs before every test file: jest-dom matchers, MSW started, `auth()`, `next/cache` and `connection()` (from `next/server`) mocked, `matchMedia` for jsdom. `import 'server-only'` resolves to an empty stub (`test/stubs/`, aliased in `vitest.config.mts`). Before each test, mocks go back to their original implementation (`mockReset`), so a `mockImplementation()` never leaks into the next test. |
 | `test/render.tsx` | `renderWithProviders`, `renderHookWithProviders`, `createTestQueryClient`. |
 | `test/session.ts` | `testSession()`, `setTestSession()`, `TEST_ACCESS_TOKEN`. |
 | `test/api.ts` | `apiUrl('/path')`: the backend URL MSW listens on (`http://api.test/api/v1`). |
-| `test/msw/` | The mocked backend: `server`, the default `handlers`, and response helpers. |
+| `test/msw/` | The mocked backend: `server`, the default `handlers`, response helpers, and `recordRequests()` (`test/msw/requests.ts`). |
+| `test/not-found.ts` | `accessFallbackStatus(promise)`: the status a page, layout or server function rendered with `notFound()` (404), or `null`. |
 
 Examples to copy: `lib/auth/sign-in-errors.test.ts` (a pure function), `lib/query/use-goals.test.tsx` (a React Query hook against MSW) and `app/sign-in/page.test.tsx` (a page).
 
@@ -71,7 +72,9 @@ import { server } from '@/test/msw/server';
 server.use(http.get(apiUrl('/goals/:goalId'), () => apiError(403, 'You do not have access to this goal')));
 ```
 
-To check what was sent, read it in the handler (`await request.json()`) or listen to `server.events.on('request:start', ...)` (listeners are removed after each test; see `recordRequests` in `use-goals.test.tsx`).
+To check what was sent, read it in the handler (`await request.json()`) or listen to `server.events.on('request:start', ...)` with `recordRequests()` from `test/msw/requests.ts`, which lists them as `GET /path?query` (listeners are removed after each test).
+
+Projects and Tasks are parked behind feature flags (`GET /features`, off by default). Their handlers (`test/msw/handlers/projects.ts`, `tasks.ts`) are left out of the default list on purpose, so a request to them with a flag off fails the test. Turn a flag on for one test with `server.use(featuresHandler({ projects: true, tasks: false }), ...projectHandlers)`, and wrap Client Components that read the flags in `<FeaturesProvider features={...}>`.
 
 ### Testing something that needs a session
 
@@ -95,6 +98,7 @@ Tests start signed out. `@/lib/auth/auth` is mocked for every test, so `auth()` 
 
   This works while the page's children are not async Server Components themselves; Vitest can't render those, so cover such pages with a browser test instead (see the Next.js testing guide in `node_modules/next/dist/docs/01-app/02-guides/testing/`).
 
+- **Not found:** `notFound()` throws. Assert on it with `expect(await accessFallbackStatus(ProjectsPage(props))).toBe(404)` (`test/not-found.ts`).
 - **Redirects:** `redirect()` throws. To assert on it, mock it as in `app/sign-in/page.test.tsx`.
 - **Client components using `useRouter`, `usePathname` or `useSearchParams`** need the App Router, which tests don't have. Mock what the component uses, at the top of the test file:
 

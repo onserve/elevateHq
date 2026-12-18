@@ -33,6 +33,14 @@ vi.mock('next/cache', async (importOriginal) => ({
   revalidateTag: vi.fn(),
 }));
 
+// connection() (wait for a real request before going on) throws outside a
+// Next.js request. Server functions such as getFeatures call it; in unit tests
+// it resolves at once.
+vi.mock('next/server', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('next/server')>()),
+  connection: vi.fn(async () => undefined),
+}));
+
 // jsdom has no matchMedia; next-themes and responsive components call it.
 Object.defineProperty(window, 'matchMedia', {
   writable: true,
