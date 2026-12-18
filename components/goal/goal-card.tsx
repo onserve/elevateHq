@@ -2,12 +2,18 @@
 
 import { Target, Trash2, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Goal } from '@/lib/api/service/goal-service';
+import type { Goal, GoalListItem } from '@/lib/api/service/goal-service';
+
+/**
+ * The card shows a goal from the list. The list endpoint doesn't send projectName, currentValue
+ * or unit (only GET /goals/{id} does), so they are optional here and usually absent.
+ */
+type GoalCardGoal = GoalListItem & Partial<Pick<Goal, 'projectName' | 'currentValue' | 'unit'>>;
 
 interface GoalCardProps {
-  goal: Goal;
+  goal: GoalCardGoal;
   onClick?: (goalId: string) => void;
-  onDelete?: (goal: Goal) => void;
+  onDelete?: (goal: GoalCardGoal) => void;
   isLoading?: boolean;
 }
 

@@ -3,8 +3,7 @@
 import { useState, useMemo, useEffect } from 'react';
 import { Plus, Search, Target, Trash2, Calendar, TrendingUp, Loader2 } from 'lucide-react';
 import { useGetGoals, useDeleteGoal, useGoalDetails } from '@/lib/query/use-goals';
-import { PaginatedResponse } from '@/lib/api/server-api-client';
-import { Goal } from '@/lib/api/service/goal-service';
+import type { GoalListItem, GoalPage } from '@/lib/api/service/goal-service';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -14,12 +13,12 @@ import { GoalForm } from './goal-form';
 
 const PAGE_SIZE = 10;
 
-export function GoalList({ initialData }: { initialData: PaginatedResponse<Goal> }) {
+export function GoalList({ initialData }: { initialData: GoalPage }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [page, setPage] = useState(0);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingGoalId, setEditingGoalId] = useState<string | null>(null);
-  const [deletingGoal, setDeletingGoal] = useState<Goal | null>(null);
+  const [deletingGoal, setDeletingGoal] = useState<GoalListItem | null>(null);
 
   const { data } = useGetGoals({ page, size: PAGE_SIZE }, initialData);
   const deleteGoal = useDeleteGoal();
@@ -38,11 +37,8 @@ export function GoalList({ initialData }: { initialData: PaginatedResponse<Goal>
   const allGoals = data?.content || initialData?.content || [];
 
   const filteredGoals = useMemo(() => {
-    return allGoals.filter(
-      (g) =>
-        g.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        g.projectName?.toLowerCase().includes(searchQuery.toLowerCase()),
-    );
+    // List items carry no project name (GoalListView), so search matches the title.
+    return allGoals.filter((g) => g.title.toLowerCase().includes(searchQuery.toLowerCase()));
   }, [allGoals, searchQuery]);
 
   const openCreate = () => {

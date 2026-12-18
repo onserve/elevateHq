@@ -1,4 +1,5 @@
 import { HttpResponse } from 'msw/http';
+import type { ApiErrorBody, OperationId, ResponseBody } from '@/lib/api/types';
 import { TEST_ACCESS_TOKEN } from '../session';
 
 /**
@@ -6,10 +7,23 @@ import { TEST_ACCESS_TOKEN } from '../session';
  * service functions see in tests exactly what they see in production.
  */
 
-/** A success body: the backend wraps data as `{ code, message, data }`. */
+/** The backend's success wrapper (`ApiResponse` in onserve). */
+export interface ApiEnvelope<T> {
+  code: number;
+  message: string;
+  data: T;
+}
+
+/**
+ * A success body: the backend wraps data as `{ code, message, data }`. In a handler typed with
+ * `ResponseBody<'operationId'>` (see goals.ts), TypeScript checks `data` against the API schema.
+ */
 export function apiOk<T>(data: T, init: { status?: number; message?: string } = {}) {
   const status = init.status ?? 200;
-  return HttpResponse.json({ code: status, message: init.message ?? 'OK', data }, { status });
+  return HttpResponse.json<ApiEnvelope<T>>(
+    { code: status, message: init.message ?? 'OK', data },
+    { status },
+  );
 }
 
 const REASONS: Record<number, string> = {
@@ -22,9 +36,22 @@ const REASONS: Record<number, string> = {
   500: 'Internal Server Error',
 };
 
-/** An error body like the backend's RestExceptionHandler: `{ status, error, message, path }`. */
+/**
+ * The error body as RestExceptionHandler builds it: the `ApiError` schema with the fields it
+ * always sets. (Stricter than the schema, so a success body can't pass for an error body.)
+ */
+export type ApiErrorResponse = ApiErrorBody &
+  Required<Pick<ApiErrorBody, 'timestamp' | 'status' | 'error' | 'message' | 'path'>>;
+
+/**
+ * The response body type for an MSW handler of an operation: its success body or the error body.
+ * `http.get<PathParams<'getGoalById'>, never, MockBody<'getGoalById'>>(...)`
+ */
+export type MockBody<Op extends OperationId> = ResponseBody<Op> | ApiErrorResponse;
+
+/** An error body like the backend's RestExceptionHandler: the `ApiError` schema. */
 export function apiError(status: number, message: string, path = '') {
-  return HttpResponse.json(
+  return HttpResponse.json<ApiErrorResponse>(
     {
       timestamp: '2026-01-01T00:00:00',
       status,

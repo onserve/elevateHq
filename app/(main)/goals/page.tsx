@@ -22,13 +22,11 @@ export default async function GoalsPage({
 
   // 3. Fetch initial data on the server (Secure & Fast)
   // This uses the Server Action layer which handles the Bearer token internally [4, 6]
+  // GET /goals pages and sorts only (no status, category or title filter in the backend).
   const initialData = await getGoals({
     page,
     size,
     sort: params.sort || 'createdAt,desc',
-    status: params.status,
-    category: params.category,
-    title: params.title,
   });
 
   return (

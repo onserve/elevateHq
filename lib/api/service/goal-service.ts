@@ -1,101 +1,65 @@
-"use server"
+'use server';
 
-import { PaginatedResponse } from '@/lib/api/server-api-client';
 import { serverApi } from '@/lib/api/server-api-client';
+import type { ApiData, QueryParams, RequestBody, Schema } from '@/lib/api/types';
 import { revalidatePath } from 'next/cache';
 
-export async function getGoals(params?: PageRequest): Promise<PaginatedResponse<Goal>> {
+// Types come from the backend's API description (lib/api/schema.d.ts), never by hand.
+// See TESTING.md, "Types from the API contract".
+
+/** A goal in full (GET /goals/{id}, and what create and update return). */
+export type Goal = Schema<'GoalResponse'>;
+/** A goal in the list (GET /goals): fewer fields than `Goal`, plus `completion` in percent. */
+export type GoalListItem = Schema<'GoalListView'>;
+/** A page of the goal list. */
+export type GoalPage = ApiData<'getGoalsPaginated'>;
+/** The body of POST /goals and PUT /goals/{id}. */
+export type GoalRequest = RequestBody<'createGoal'>;
+/** A goal to pick in a select (GET /goals/options). */
+export type GoalOption = Schema<'GoalOption'>;
+
+/** Paging for the goal list. `sort` also takes one string, such as `'createdAt,desc'`. */
+export type PageRequest = Omit<QueryParams<'getGoalsPaginated'>, 'sort'> & {
+  sort?: string | string[];
+};
+
+export async function getGoals(params?: PageRequest): Promise<GoalPage> {
   const queryParams = new URLSearchParams();
 
-  if (params?.sort) {
-    const sortArray = Array.isArray(params.sort) ? params.sort : [params.sort];
-    sortArray.forEach((sortItem) => queryParams.append('sort', sortItem));
-  } else {
-    //Default fallback
-    queryParams.append('sort', 'createdAt,desc');
-  }
+  const sort = params?.sort ?? 'createdAt,desc';
+  (Array.isArray(sort) ? sort : [sort]).forEach((sortItem) => queryParams.append('sort', sortItem));
+  if (params?.page !== undefined) queryParams.set('page', params.page.toString());
+  if (params?.size !== undefined) queryParams.set('size', params.size.toString());
 
-  if (params) {
-    Object.entries(params).forEach(([key, value]) => {
-      if (key !== 'sort' && value !== undefined && value !== null) {
-        queryParams.set(key, value.toString());
-      }
-    });
-  }
-
-  const query = queryParams.toString();
-  const endpoint = query ? `/goals?${query}` : '/goals';
-  const response = await serverApi.get<PaginatedResponse<Goal>>(endpoint);
-
+  const response = await serverApi.get<GoalPage>(`/goals?${queryParams.toString()}`);
   return response.data;
 }
 
 export async function createGoal(input: GoalRequest): Promise<Goal> {
-  const response = await serverApi.post<Goal>("/goals", input);
-  revalidatePath("/goals");
-  return response.data
+  const response = await serverApi.post<ApiData<'createGoal'>>('/goals', input);
+  revalidatePath('/goals');
+  return response.data;
 }
 
-export async function updateGoal(goalId: string, input: GoalRequest): Promise<Goal> {
-  const response = await serverApi.put<any>(`/goals/${goalId}`, input);
-  revalidatePath("/goals");
+export async function updateGoal(goalId: string, input: RequestBody<'updateGoal'>): Promise<Goal> {
+  const response = await serverApi.put<ApiData<'updateGoal'>>(`/goals/${goalId}`, input);
+  revalidatePath('/goals');
   revalidatePath(`/goals/${goalId}`);
-  return response.data?.data || response.data;
+  return response.data;
 }
 
 export async function deleteGoal(goalId: string): Promise<void> {
-  await serverApi.delete<Goal>(`/goals/${goalId}`);
-  revalidatePath("/goals");
+  // 204 No Content.
+  await serverApi.delete<void>(`/goals/${goalId}`);
+  revalidatePath('/goals');
 }
 
 export async function getGoalDetails(goalId: string): Promise<Goal> {
-  const response = await serverApi.get<any>(`/goals/${goalId}`);
-  return response.data?.data || response.data;
+  const response = await serverApi.get<ApiData<'getGoalById'>>(`/goals/${goalId}`);
+  return response.data;
 }
 
-export async function getGoalOptions(): Promise<GoalOptions[]> {
-  const response = await serverApi.get<any>('/goals/options');
-  return response.data?.data || response.data;
-}
-
-export interface GoalOptions {
-  id: string;
-  name: string;
-}
-
-export interface PageRequest {
-  page?: number;
-  size?: number;
-  sort?: string | string[]; // Allows one string or an array of strings
-  status?: string;
-  category?: string;
-  title?: string;
-}
-
-export interface Goal {
-  id: string;
-  title: string;
-  description?: string;
-  category: 'FINANCIAL' | 'PERSONAL' | 'BUSINESS' | 'HEALTH' | 'OTHER';
-  targetValue?: number;
-  currentValue?: number;
-  unit?: string;
-  deadline?: string;
-  status: 'NOT_STARTED' | 'IN_PROGRESS' | 'COMPLETED' | 'PAUSED';
-  projectId?: string;
-  projectName?: string;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface GoalRequest {
-  title: string;
-  description?: string;
-  category: 'FINANCIAL' | 'PERSONAL' | 'BUSINESS' | 'HEALTH' | 'OTHER';
-  status: 'NOT_STARTED' | 'IN_PROGRESS' | 'COMPLETED' | 'PAUSED';
-  targetValue?: number;
-  currentValue?: number;
-  unit?: string;
-  deadline?: string;
-  projectId?: string;
+export async function getGoalOptions(): Promise<GoalOption[]> {
+  const response = await serverApi.get<ApiData<'getGoalOptions'>>('/goals/options');
+  return response.data;
 }

@@ -3,7 +3,7 @@
 import { z } from 'zod';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Goal, GoalRequest } from '@/lib/api/service/goal-service';
+import type { Goal, GoalRequest } from '@/lib/api/service/goal-service';
 import { useCreateGoal, useUpdateGoal } from '@/lib/query/use-goals';
 import { useProjectOptions } from '@/lib/query/use-projects';
 import { getErrorMessage, isValidationError } from '@/lib/hooks/use-api-error';
