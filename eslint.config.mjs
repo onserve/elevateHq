@@ -62,6 +62,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Generated from lib/api/openapi.json by `pnpm api:types`: never edited by hand.
+    "lib/api/schema.d.ts",
     // Test output (Playwright reports can contain bundled scripts).
     "coverage/**",
     "test-results/**",

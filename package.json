@@ -13,7 +13,10 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e": "playwright test",
-    "format": "prettier --write"
+    "format": "prettier --write",
+    "api:sync": "node scripts/api-sync.mjs",
+    "api:types": "openapi-typescript lib/api/openapi.json --output lib/api/schema.d.ts",
+    "api:check": "pnpm api:types && git diff --exit-code -- lib/api/schema.d.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
@@ -52,6 +55,7 @@
     "eslint-plugin-prettier": "^5.5.5",
     "jsdom": "^31.3.0",
     "msw": "^3.0.11",
+    "openapi-typescript": "^7.13.0",
     "prettier": "^3.8.1",
     "shadcn": "^3.8.4",
     "tailwindcss": "^4",
