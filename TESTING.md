@@ -6,8 +6,9 @@
 | Browser smoke tests | Playwright (Chromium) | `e2e/*.spec.ts` | `pnpm build && pnpm e2e` |
 | Lint | ESLint (`eslint.config.mjs`) | | `pnpm lint` |
 | Types | `next typegen` + `tsc --noEmit` | | `pnpm typecheck` |
+| API types are current | `openapi-typescript` | `lib/api/schema.d.ts` | `pnpm api:check` |
 
-CI (`.github/workflows/ci.yml`) runs all of them on every pull request to `main`: install with the frozen lockfile, lint, typecheck, test, build, then the browser smoke tests. pnpm is the package manager; don't add a `package-lock.json`. You need Node 22.22.2 or later on the 22 line (jsdom 31 and MSW 3 require it) and pnpm 10.33 (`packageManager` in `package.json`). CI uses the newest Node 22 and reads the pnpm version from `packageManager`.
+CI (`.github/workflows/ci.yml`) runs all of them on every pull request to `main`: install with the frozen lockfile, check the API types, lint, typecheck, test, build, then the browser smoke tests. pnpm is the package manager; don't add a `package-lock.json`. You need Node 22.22.2 or later on the 22 line (jsdom 31 and MSW 3 require it) and pnpm 10.33 (`packageManager` in `package.json`). CI uses the newest Node 22 and reads the pnpm version from `packageManager`.
 
 ## Unit and component tests
 
@@ -60,7 +61,7 @@ Handlers live in `test/msw/handlers/`, one file per feature. Each exports its ha
 
 2. Add the list to `test/msw/handlers/index.ts`: `export const handlers = [...goalHandlers, ...statementHandlers];`
 
-`apiOk(data)` wraps data the way the backend does (`{ code, message, data }`); `apiError(status, message)` returns the backend's error body (`{ status, error, message, path }`). Use the real response shapes; when the API contract pipeline (task T005) exists, use its generated types for fixtures.
+`apiOk(data)` wraps data the way the backend does (`{ code, message, data }`); `apiError(status, message)` returns the backend's error body (`ApiError`: `{ timestamp, status, error, message, path }`). Type fixtures and handlers from the API schema, as below, so they can't drift from the backend.
 
 To change the backend for one test only (an error, an empty list), override it with `server.use`. Overrides are removed after each test.
 
@@ -157,3 +158,60 @@ On failure, traces are kept in `test-results/` (`pnpm exec playwright show-trace
 - `pnpm lint` runs ESLint on the whole repository with `eslint.config.mjs` (`next lint` no longer exists in Next.js 16). `pnpm lint:fix` applies safe fixes.
 - Lint debt: `lintDebt` in `eslint.config.mjs` lists existing files whose old errors only warn, rule by rule (task T007). It must only shrink: delete a file's entry when you fix it, and never add one. New files get the full rules.
 - `pnpm typecheck` generates Next.js route types (`next typegen`) and runs `tsc --noEmit`, including the tests.
+
+## Types from the API contract
+
+The backend (onserve) describes its API in `openapi/openapi.json`, generated from its code and checked by its tests. This repo keeps a copy and generates TypeScript types from it, so request and response types are never written by hand.
+
+| File | What it is |
+|---|---|
+| `lib/api/openapi.json` | Copy of onserve's `openapi/openapi.json`. Don't edit it; run `pnpm api:sync`. |
+| `lib/api/schema.d.ts` | Generated from the copy by `openapi-typescript`. Don't edit it; run `pnpm api:types`. Not linted. |
+| `lib/api/types.ts` | Helpers to read it: `Schema<'GoalResponse'>`, `ApiData<'getGoalById'>`, `RequestBody<'createGoal'>`, `QueryParams<'getGoalsPaginated'>`, `PathParams<'getGoalById'>`, `ResponseBody<'getGoalById'>`, `ApiErrorBody`. |
+
+**When the backend changes an endpoint** (in the same task, one pull request per repo):
+
+```bash
+pnpm api:sync    # copies ../onserve/openapi/openapi.json; another checkout: OPENAPI_SPEC=path/to/openapi.json pnpm api:sync
+pnpm api:types   # regenerates lib/api/schema.d.ts
+pnpm typecheck   # shows every service, component and MSW fixture the change breaks
+```
+
+Commit both files. CI runs `pnpm api:check` (`api:types`, then `git diff --exit-code`), so a `schema.d.ts` that doesn't match `openapi.json` fails the build. The names in the types are the backend's: schema names (`GoalResponse`, `GoalListView`) and `operationId`s (the controller method names, such as `getGoalById`). In the backend, `openapi/README.md` says how to regenerate its side.
+
+**The pattern** (see `lib/api/service/goal-service.ts`, the worked example). Name each type after the operation or schema it comes from, and export the aliases the components use:
+
+```ts
+'use server';
+import { serverApi } from '@/lib/api/server-api-client';
+import type { ApiData, RequestBody, Schema } from '@/lib/api/types';
+
+export type Goal = Schema<'GoalResponse'>;
+export type GoalRequest = RequestBody<'createGoal'>;
+
+export async function getGoalDetails(goalId: string): Promise<Goal> {
+  // ApiData is the `data` of the { code, message, data } wrapper, which serverApi unwraps.
+  const response = await serverApi.get<ApiData<'getGoalById'>>(`/goals/${goalId}`);
+  return response.data;
+}
+```
+
+MSW handlers and fixtures use the same types (see `test/msw/handlers/goals.ts`). `MockBody<'operationId'>` is the operation's success body or the error body, so `apiOk(...)` with the wrong shape fails `pnpm typecheck`:
+
+```ts
+export const goalFixtures: Schema<'GoalResponse'>[] = [ /* ... */ ];
+
+http.get<PathParams<'getGoalById'>, never, MockBody<'getGoalById'>>(
+  apiUrl('/goals/:id'),
+  ({ request, params }) => { /* return apiOk(goal) or apiError(404, ...) */ },
+);
+```
+
+`test/msw/handlers/contract.test.ts` fails when a handler mocks an endpoint that isn't in `lib/api/openapi.json`, so mocks of removed or renamed endpoints don't linger.
+
+Things to know:
+
+- A response field is optional (`field?: T`) unless the backend marks it required (`@Schema(requiredMode = REQUIRED)` on the DTO; ask for it in the backend task when a field is always sent). Nullability isn't described: treat optional fields as possibly missing or `null`.
+- `ApiData<'op'>` is for wrapped responses; for the few unwrapped ones (`getFeatures`, `getCurrentUser`, `chat`) it is the whole body.
+- A `'use server'` file may only export async functions at runtime; `export type` is fine (types are erased).
+- Other service files still have hand-written types. Each task converts the services it touches to this pattern.
