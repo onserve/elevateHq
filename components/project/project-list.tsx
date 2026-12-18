@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ListPagination } from '@/components/shared/list-pagination';
+import { useFeatures } from '@/components/providers/features-provider';
 import { ProjectForm } from './project-form';
 
 const PAGE_SIZE = 12; // 3-col grid, 4 rows
@@ -23,6 +24,8 @@ export function ProjectList({ initialData }: ProjectListProps) {
   const [page, setPage] = useState(0);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingProject, setEditingProject] = useState<Project | null>(null);
+  // Tasks are parked behind a flag: no task count on the cards when it is off.
+  const { tasks } = useFeatures();
 
   // Client-side syncing with initial data hand-off [6, 7]
   const { data } = useProjects({ page, size: PAGE_SIZE }, initialData);
@@ -105,9 +108,11 @@ export function ProjectList({ initialData }: ProjectListProps) {
 
             <h3 className="font-bold text-xl mb-2 text-foreground line-clamp-2">{project.name}</h3>
             <div className="flex items-center gap-4 text-sm text-muted-foreground mb-6">
-              <span className="flex items-center gap-1.5">
-                <BarChart3 className="h-4 w-4" /> {project.totalTasks} Tasks
-              </span>
+              {tasks && (
+                <span className="flex items-center gap-1.5">
+                  <BarChart3 className="h-4 w-4" /> {project.totalTasks} Tasks
+                </span>
+              )}
               <span className="flex items-center gap-1.5">
                 <Calendar className="h-4 w-4" /> {project.endDate || 'No date'}
               </span>

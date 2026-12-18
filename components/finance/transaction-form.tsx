@@ -7,8 +7,10 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import type { Transaction } from '@/lib/api/service/finance-service';
 import { useCreateTransaction, useUpdateTransaction } from '@/lib/query/use-finance';
 import { useProjectOptions } from '@/lib/query/use-projects';
+import { useFeatures } from '@/components/providers/features-provider';
 import { useGoalOptions } from '@/lib/query/use-goals';
 import { getErrorMessage, isValidationError } from '@/lib/hooks/use-api-error';
+import { cn } from '@/lib/utils';
 
 import {
   Form,
@@ -69,7 +71,10 @@ interface TransactionFormProps {
 export function TransactionForm({ transactionData, onSuccess, onCancel }: TransactionFormProps) {
   const createMutation = useCreateTransaction();
   const updateMutation = useUpdateTransaction();
-  const { data: projectOptions } = useProjectOptions();
+  // Projects are parked behind a flag: when it is off the project picker is hidden and its
+  // options aren't fetched. A transaction's existing project link is kept (sent back unchanged).
+  const { projects } = useFeatures();
+  const { data: projectOptions } = useProjectOptions({ enabled: projects });
   const { data: goalOptions } = useGoalOptions();
 
   const isEdit = !!transactionData;
@@ -238,8 +243,8 @@ export function TransactionForm({ transactionData, onSuccess, onCancel }: Transa
           )}
         />
 
-        {/* Account + Project + Goal (Optional) */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {/* Account + Project (only when the flag is on) + Goal (Optional) */}
+        <div className={cn('grid grid-cols-1 gap-4', projects ? 'md:grid-cols-3' : 'md:grid-cols-2')}>
           <FormField
             control={form.control}
             name="account"
@@ -254,34 +259,36 @@ export function TransactionForm({ transactionData, onSuccess, onCancel }: Transa
             )}
           />
 
-          <FormField
-            control={form.control}
-            name="projectId"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Project <span className="text-muted-foreground text-xs">(optional)</span></FormLabel>
-                <Select
-                  onValueChange={(value) => field.onChange(value === 'none' ? null : value)}
-                  value={field.value ? String(field.value) : 'none'}
-                >
-                  <FormControl>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Link to project" />
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent>
-                    <SelectItem value="none">None</SelectItem>
-                    {projectOptions?.map((project) => (
-                      <SelectItem key={project.id} value={project.id}>
-                        {project.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+          {projects && (
+            <FormField
+              control={form.control}
+              name="projectId"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Project <span className="text-muted-foreground text-xs">(optional)</span></FormLabel>
+                  <Select
+                    onValueChange={(value) => field.onChange(value === 'none' ? null : value)}
+                    value={field.value ? String(field.value) : 'none'}
+                  >
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Link to project" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="none">None</SelectItem>
+                      {projectOptions?.map((project) => (
+                        <SelectItem key={project.id} value={project.id}>
+                          {project.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          )}
 
           <FormField
             control={form.control}

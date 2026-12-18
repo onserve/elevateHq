@@ -6,6 +6,7 @@ import { TransactionReviewTable } from '@/components/documents/transaction-revie
 import { SelectedTransaction } from '@/lib/api/service/document-service';
 import { CheckCircle2, FileText, ArrowLeft, Loader2 } from 'lucide-react';
 import Link from 'next/link';
+import { useFeatures } from '@/components/providers/features-provider';
 
 interface TransactionReviewClientProps {
   documentId: string;
@@ -14,6 +15,8 @@ interface TransactionReviewClientProps {
 export function TransactionReviewClient({ documentId }: TransactionReviewClientProps) {
   const [activeTab, setActiveTab] = useState<'unselected' | 'selected'>('unselected');
   const [page, setPage] = useState(0);
+  // Projects are parked behind a flag: the review table has no PROJECT column when it is off.
+  const { projects } = useFeatures();
 
   const { data: document, isLoading: isLoadingDoc } = useDocument(documentId);
   const { data: txData, isLoading: isLoadingTxns } = useExtractedTransactions(
@@ -115,7 +118,11 @@ export function TransactionReviewClient({ documentId }: TransactionReviewClientP
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h3 className="text-xl font-bold">Review & Import</h3>
-            <p className="text-sm text-muted-foreground">Select transactions and assign goals or projects before importing.</p>
+            <p className="text-sm text-muted-foreground">
+              {projects
+                ? 'Select transactions and assign goals or projects before importing.'
+                : 'Select transactions and assign goals before importing.'}
+            </p>
           </div>
           
           <div className="flex p-1 bg-muted rounded-lg w-fit">

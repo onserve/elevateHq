@@ -1,3 +1,4 @@
+import { featureHandlers } from './features';
 import { goalHandlers } from './goals';
 
 /**
@@ -7,4 +8,8 @@ import { goalHandlers } from './goals';
  * exporting its handlers and fixtures; add the new list here. Override a
  * handler for one test with `server.use(...)`: it is reset after each test.
  */
-export const handlers = [...goalHandlers];
+export const handlers = [...featureHandlers, ...goalHandlers];
+
+// Not here on purpose: projectHandlers (./projects) and taskHandlers (./tasks).
+// Projects and Tasks are parked behind feature flags, so with a flag off a request
+// to them must fail the test. Add them with server.use(...) where a flag is on.

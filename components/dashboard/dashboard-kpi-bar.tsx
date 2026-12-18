@@ -4,21 +4,27 @@ import { Briefcase, FileText, TrendingUp } from 'lucide-react';
 import { KpiCard } from './kpi-card';
 import { useDashboardStats } from '@/lib/query/use-dashboard';
 import { formatCurrency, formatPercent } from './dashboard-utils';
+import { useFeatures } from '@/components/providers/features-provider';
+import { cn } from '@/lib/utils';
 
 export function DashboardKpiBar() {
   const { data: stats, isLoading } = useDashboardStats();
+  // Projects are parked behind a flag: no Active Projects card when it is off.
+  const { projects } = useFeatures();
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-      <KpiCard
-        label="Active Projects"
-        value={stats?.activeProjects ?? '—'}
-        subtitle={
-          stats ? `${stats.projectsDueThisMonth} due this month` : 'Loading...'
-        }
-        icon={Briefcase}
-        isLoading={isLoading}
-      />
+    <div className={cn('grid grid-cols-1 gap-4', projects ? 'sm:grid-cols-3' : 'sm:grid-cols-2')}>
+      {projects && (
+        <KpiCard
+          label="Active Projects"
+          value={stats?.activeProjects ?? '—'}
+          subtitle={
+            stats ? `${stats.projectsDueThisMonth} due this month` : 'Loading...'
+          }
+          icon={Briefcase}
+          isLoading={isLoading}
+        />
+      )}
       <KpiCard
         label="Statements"
         value={stats?.totalDocuments ?? '—'}
