@@ -10,6 +10,7 @@ import {
 } from '@tanstack/react-table';
 import { ExtractedTransaction, SelectedTransaction } from '@/lib/api/service/document-service';
 import { useProjectOptions } from '@/lib/query/use-projects';
+import { useFeatures } from '@/components/providers/features-provider';
 import { useGoalOptions } from '@/lib/query/use-goals';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -57,7 +58,10 @@ export function TransactionReviewTable({
   const [typeFilter, setTypeFilter] = useState<string>('All');
   const [editedData, setEditedData] = useState<Record<string, Partial<SelectedTransaction>>>({});
   
-  const { data: projectOptions = [] } = useProjectOptions();
+  // Projects are parked behind a flag: when it is off there is no PROJECT column and the
+  // project options aren't fetched.
+  const { projects } = useFeatures();
+  const { data: projectOptions = [] } = useProjectOptions({ enabled: projects });
   const { data: goalOptions = [] } = useGoalOptions();
 
   const handleEdit = (id: string, field: keyof SelectedTransaction, value: string) => {
@@ -70,7 +74,7 @@ export function TransactionReviewTable({
     }));
   };
 
-  const columns = useMemo<ColumnDef<ExtractedTransaction>[]>(
+  const allColumns = useMemo<ColumnDef<ExtractedTransaction>[]>(
     () => [
       {
         id: 'select',
@@ -209,6 +213,11 @@ export function TransactionReviewTable({
       }
     ],
     [projectOptions, goalOptions, editedData, isViewOnly]
+  );
+
+  const columns = useMemo(
+    () => (projects ? allColumns : allColumns.filter((column) => column.id !== 'project')),
+    [allColumns, projects],
   );
 
   const filteredData = useMemo(() => {

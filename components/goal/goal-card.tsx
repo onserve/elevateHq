@@ -3,6 +3,7 @@
 import { Target, Trash2, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Goal } from '@/lib/api/service/goal-service';
+import { useFeatures } from '@/components/providers/features-provider';
 
 interface GoalCardProps {
   goal: Goal;
@@ -12,6 +13,9 @@ interface GoalCardProps {
 }
 
 export function GoalCard({ goal, onClick, onDelete, isLoading }: GoalCardProps) {
+  // Projects are parked behind a flag: don't show a goal's project name when it is off.
+  const { projects } = useFeatures();
+
   return (
     <div
       className={`group flex items-center justify-between p-5 border border-border rounded-xl bg-card shadow-sm hover:shadow-md hover:border-accent/20 transition-all duration-200 ${
@@ -30,7 +34,7 @@ export function GoalCard({ goal, onClick, onDelete, isLoading }: GoalCardProps) 
         <div className="min-w-0 flex-1">
           <h3 className="font-semibold text-foreground truncate">{goal.title}</h3>
           <p className="text-sm text-muted-foreground mt-1">
-            {goal.projectName || 'General Goal'}
+            {(projects && goal.projectName) || 'General Goal'}
           </p>
         </div>
       </div>

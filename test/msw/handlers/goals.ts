@@ -20,7 +20,16 @@ export const goalFixtures: Goal[] = [
   },
 ];
 
+/** What GET /goals/options returns for goalFixtures: `{ id, name }` per goal. */
+export const goalOptionFixtures = goalFixtures.map((g) => ({ id: g.id, name: g.title }));
+
 export const goalHandlers = [
+  // Registered before /goals/:goalId so "options" isn't taken for an id.
+  http.get(apiUrl('/goals/options'), ({ request }) => {
+    const denied = requireAuth(request);
+    if (denied) return denied;
+    return apiOk(goalOptionFixtures);
+  }),
   http.get(apiUrl('/goals/:goalId'), ({ request, params }) => {
     const denied = requireAuth(request);
     if (denied) return denied;

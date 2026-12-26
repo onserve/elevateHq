@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { ProjectForm } from './project-form';
 import { TaskForm } from '@/components/task/task-form';
 import type { Task } from '@/lib/api/service/task-service';
+import { useFeatures } from '@/components/providers/features-provider';
 interface ProjectDetailProps {
   project: Project;
   projectId: string;
@@ -22,6 +23,8 @@ export function ProjectDetail({ project, projectId }: ProjectDetailProps) {
   );
   const [isEditProjectOpen, setIsEditProjectOpen] = useState(false);
   const [isAddTaskOpen, setIsAddTaskOpen] = useState(false);
+  // Tasks are parked behind a flag: no Add Task button or dialog when it is off.
+  const { tasks } = useFeatures();
 
   const getPriorityColor = (priority: string) => {
     switch (priority) {
@@ -81,10 +84,12 @@ export function ProjectDetail({ project, projectId }: ProjectDetailProps) {
               <Edit2 className="h-4 w-4 mr-2" />
               Edit Project
             </Button>
-            <Button className="h-10 flex-1 lg:flex-none bg-accent hover:bg-accent/90" onClick={() => setIsAddTaskOpen(true)}>
-              <Plus className="h-4 w-4 mr-2" />
-              Add Task
-            </Button>
+            {tasks && (
+              <Button className="h-10 flex-1 lg:flex-none bg-accent hover:bg-accent/90" onClick={() => setIsAddTaskOpen(true)}>
+                <Plus className="h-4 w-4 mr-2" />
+                Add Task
+              </Button>
+            )}
             <Button variant="ghost" size="icon" className="h-10 w-10">
               <MoreVertical className="h-4 w-4" />
             </Button>
@@ -113,18 +118,20 @@ export function ProjectDetail({ project, projectId }: ProjectDetailProps) {
       </Dialog>
 
       {/* Add Task Dialog */}
-      <Dialog open={isAddTaskOpen} onOpenChange={setIsAddTaskOpen}>
-        <DialogContent className="sm:max-w-[600px]">
-          <DialogHeader>
-            <DialogTitle>Add Task to {project.name}</DialogTitle>
-          </DialogHeader>
-          <TaskForm 
-            taskData={{ projectId: project.id } as unknown as Task} 
-            onSuccess={() => setIsAddTaskOpen(false)} 
-            onCancel={() => setIsAddTaskOpen(false)} 
-          />
-        </DialogContent>
-      </Dialog>
+      {tasks && (
+        <Dialog open={isAddTaskOpen} onOpenChange={setIsAddTaskOpen}>
+          <DialogContent className="sm:max-w-[600px]">
+            <DialogHeader>
+              <DialogTitle>Add Task to {project.name}</DialogTitle>
+            </DialogHeader>
+            <TaskForm 
+              taskData={{ projectId: project.id } as unknown as Task} 
+              onSuccess={() => setIsAddTaskOpen(false)} 
+              onCancel={() => setIsAddTaskOpen(false)} 
+            />
+          </DialogContent>
+        </Dialog>
+      )}
     </div>
   );
 }

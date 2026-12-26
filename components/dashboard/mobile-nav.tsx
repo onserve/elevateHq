@@ -5,12 +5,21 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { LayoutDashboard, CheckSquare, File, Settings, Briefcase } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useFeatures } from '@/components/providers/features-provider';
+import type { FeatureName } from '@/lib/features';
 
 /**
  * Mobile navigation items
  * Only show the most important 5 items on mobile
  */
-const mobileNav = [
+const mobileNav: {
+  id: string;
+  name: string;
+  icon: React.ElementType;
+  href: string;
+  /** Shown only while this feature flag is on (parked features). */
+  feature?: FeatureName;
+}[] = [
   {
     id: 'dashboard',
     name: 'Home',
@@ -22,6 +31,7 @@ const mobileNav = [
     name: 'Projects',
     icon: Briefcase,
     href: '/projects',
+    feature: 'projects',
   },
   {
     id: 'document',
@@ -34,6 +44,7 @@ const mobileNav = [
     name: 'Tasks',
     icon: CheckSquare,
     href: '/tasks',
+    feature: 'tasks',
   },
   {
     id: 'settings',
@@ -62,13 +73,15 @@ const mobileNav = [
  */
 export function MobileNav() {
   const pathname = usePathname();
+  const features = useFeatures();
+  const items = mobileNav.filter((item) => !item.feature || features[item.feature]);
 
   return (
     <>
       {/* Bottom Navigation Bar */}
       <nav className="lg:hidden fixed bottom-0 left-0 right-0 bg-card border-t border-border z-50">
         <div className="flex justify-around items-center h-16">
-          {mobileNav.map((item) => {
+          {items.map((item) => {
             const Icon = item.icon;
             const isActive = pathname === item.href;
 

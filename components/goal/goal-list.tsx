@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { ListPagination } from '@/components/shared/list-pagination';
 import { GoalCard } from './goal-card';
 import { GoalForm } from './goal-form';
+import { useFeatures } from '@/components/providers/features-provider';
 
 const PAGE_SIZE = 10;
 
@@ -23,6 +24,8 @@ export function GoalList({ initialData }: { initialData: PaginatedResponse<Goal>
 
   const { data } = useGetGoals({ page, size: PAGE_SIZE }, initialData);
   const deleteGoal = useDeleteGoal();
+  // Projects are parked behind a flag: search by project name only when it is on.
+  const { projects } = useFeatures();
 
   const { data: goalDetails, isLoading: isGoalLoading } = useGoalDetails(editingGoalId ?? undefined);
 
@@ -41,9 +44,9 @@ export function GoalList({ initialData }: { initialData: PaginatedResponse<Goal>
     return allGoals.filter(
       (g) =>
         g.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        g.projectName?.toLowerCase().includes(searchQuery.toLowerCase()),
+        (projects && g.projectName?.toLowerCase().includes(searchQuery.toLowerCase())),
     );
-  }, [allGoals, searchQuery]);
+  }, [allGoals, searchQuery, projects]);
 
   const openCreate = () => {
     setEditingGoalId(null);

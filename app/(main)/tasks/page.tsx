@@ -1,4 +1,5 @@
 import { getTasks } from '@/lib/api/service/task-service';
+import { getFeatures, requireFeature } from '@/lib/api/service/feature-service';
 import { TaskList } from '@/components/task/task-list';
 
 export default async function TasksPage({
@@ -6,6 +7,11 @@ export default async function TasksPage({
 }: {
   searchParams: Promise<{ page?: string; size?: string; sort?: string; status?: string; priority?: string }>;
 }) {
+  // Parked feature: not-found when the `tasks` flag is off, before any API call.
+  await requireFeature('tasks');
+  // Same request as the check above (cached): no extra call.
+  const { projects } = await getFeatures();
+
   const params = await searchParams;
   // 1. Parse query parameters from the URL
   const page = params.page ? parseInt(params.page) : 0;
@@ -27,7 +33,7 @@ export default async function TasksPage({
       <div className="mb-8">
         <h1 className="text-3xl font-semibold text-foreground">Tasks</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Manage tasks across all projects
+          {projects ? 'Manage tasks across all projects' : 'Manage your tasks'}
         </p>
       </div>
 
