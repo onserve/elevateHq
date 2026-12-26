@@ -8,6 +8,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import type { Task } from '@/lib/api/service/task-service';
 import { useCreateTask, useUpdateTask } from '@/lib/query/use-tasks';
 import { useProjectOptions } from '@/lib/query/use-projects';
+import { useFeatures } from '@/components/providers/features-provider';
 import { useGoalOptions } from '@/lib/query/use-goals';
 import { getErrorMessage, isValidationError } from '@/lib/hooks/use-api-error';
 import { X } from 'lucide-react';
@@ -57,7 +58,10 @@ export function TaskForm({ taskData, onSuccess, onCancel }: TaskFormProps) {
   const createMutation = useCreateTask();
   const updateMutation = useUpdateTask();
 
-  const { data: projectOptions } = useProjectOptions();
+  // Projects are parked behind a flag: when it is off the project picker is hidden and its
+  // options aren't fetched. A task's existing project link is kept (sent back unchanged).
+  const { projects } = useFeatures();
+  const { data: projectOptions } = useProjectOptions({ enabled: projects });
   const { data: goalOptions } = useGoalOptions();
 
   const [tagInput, setTagInput] = useState('');
@@ -136,43 +140,45 @@ export function TaskForm({ taskData, onSuccess, onCancel }: TaskFormProps) {
           )}
         />
 
-        <FormField
-          control={form.control}
-          name="projectId"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Project</FormLabel>
-              <Select
-                onValueChange={(value) => field.onChange(value === 'none' ? null : value)}
-                value={field.value ? String(field.value) : 'none'}
-              >
-                <FormControl>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select a project (optional)" />
-                  </SelectTrigger>
-                </FormControl>
-                <SelectContent>
-                  <SelectItem value="none">None (Clear Selection)</SelectItem>
+        {projects && (
+          <FormField
+            control={form.control}
+            name="projectId"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Project</FormLabel>
+                <Select
+                  onValueChange={(value) => field.onChange(value === 'none' ? null : value)}
+                  value={field.value ? String(field.value) : 'none'}
+                >
+                  <FormControl>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select a project (optional)" />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    <SelectItem value="none">None (Clear Selection)</SelectItem>
 
-                  {/* Fallback item if task's project is not in the options list */}
-                  {taskData?.projectId &&
-                    !projectOptions?.some(p => String(p.id) === String(taskData.projectId)) && (
-                      <SelectItem value={String(taskData.projectId)}>
-                        {taskData.projectName || 'Selected Project'}
+                    {/* Fallback item if task's project is not in the options list */}
+                    {taskData?.projectId &&
+                      !projectOptions?.some(p => String(p.id) === String(taskData.projectId)) && (
+                        <SelectItem value={String(taskData.projectId)}>
+                          {taskData.projectName || 'Selected Project'}
+                        </SelectItem>
+                      )}
+
+                    {projectOptions?.map((project) => (
+                      <SelectItem key={project.id} value={String(project.id)}>
+                        {project.name}
                       </SelectItem>
-                    )}
-
-                  {projectOptions?.map((project) => (
-                    <SelectItem key={project.id} value={String(project.id)}>
-                      {project.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+                    ))}
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        )}
 
         {/* Goal Selection (Optional) */}
         <FormField

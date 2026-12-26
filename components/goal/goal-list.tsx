@@ -22,7 +22,6 @@ export function GoalList({ initialData }: { initialData: GoalPage }) {
 
   const { data } = useGetGoals({ page, size: PAGE_SIZE }, initialData);
   const deleteGoal = useDeleteGoal();
-
   const { data: goalDetails, isLoading: isGoalLoading } = useGoalDetails(editingGoalId ?? undefined);
 
   useEffect(() => {

@@ -15,6 +15,8 @@ import {
   Shield,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useFeatures } from '@/components/providers/features-provider';
+import type { FeatureName } from '@/lib/features';
 
 /**
  * Navigation items configuration
@@ -22,7 +24,14 @@ import { cn } from '@/lib/utils';
  * This could be moved to a config file if you want to
  * manage permissions, hide/show based on roles, etc.
  */
-const navigation = [
+const navigation: {
+  id: string;
+  name: string;
+  icon: React.ElementType;
+  href: string;
+  /** Shown only while this feature flag is on (parked features). */
+  feature?: FeatureName;
+}[] = [
   {
     id: 'dashboard',
     name: 'Dashboard',
@@ -40,6 +49,7 @@ const navigation = [
     name: 'Projects',
     icon: Briefcase,
     href: '/projects',
+    feature: 'projects',
   },
   {
     id: 'finance',
@@ -58,6 +68,7 @@ const navigation = [
     name: 'Tasks',
     icon: CheckSquare,
     href: '/tasks',
+    feature: 'tasks',
   },
   {
     id: 'settings',
@@ -94,11 +105,13 @@ const navigation = [
 export function SidebarNav({ userRoles = [] }: { userRoles?: string[] }) {
   // Get current pathname - this hook requires "use client"
   const pathname = usePathname();
+  const features = useFeatures();
 
   const isAdmin = userRoles.some(role => ['admin', 'super-admin'].includes(role));
   
   const filteredNavigation = navigation.filter(item => {
     if (item.id === 'admin') return isAdmin;
+    if (item.feature) return features[item.feature];
     return true;
   });
 

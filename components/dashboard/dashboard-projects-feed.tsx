@@ -5,6 +5,7 @@ import { Briefcase, ArrowRight, Calendar, ChevronRight } from 'lucide-react';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { useProjects } from '@/lib/query/use-projects';
 import { ProjectListview } from '@/lib/api/service/project-service';
+import { useFeatures } from '@/components/providers/features-provider';
 import {
   getProjectStatusBadge,
   getProjectStatusLabel,
@@ -34,6 +35,8 @@ function ProjectRowSkeleton() {
 function ProjectRow({ project }: { project: ProjectListview }) {
   // Cast to pick up optional `progress` if the backend ever returns it
   const p = project as ProjectListview & { progress?: number };
+  // Tasks are parked behind a flag: no task count when it is off.
+  const { tasks } = useFeatures();
 
   return (
     <Link
@@ -76,8 +79,10 @@ function ProjectRow({ project }: { project: ProjectListview }) {
 
       {/* Meta row */}
       <div className="flex items-center justify-between text-xs text-muted-foreground mt-1">
-        <span>{project.totalTasks} task{project.totalTasks !== 1 ? 's' : ''}</span>
-        <div className="flex items-center gap-3">
+        {tasks && (
+          <span>{project.totalTasks} task{project.totalTasks !== 1 ? 's' : ''}</span>
+        )}
+        <div className="ml-auto flex items-center gap-3">
           {project.budget && (
             <span>{formatCurrency(project.budget)}</span>
           )}

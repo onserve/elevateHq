@@ -14,6 +14,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { ListPagination } from '@/components/shared/list-pagination';
 import { TaskCard } from './task-card';
 import { TaskForm } from './task-form';
+import { useFeatures } from '@/components/providers/features-provider';
 
 const PAGE_SIZE = 10;
 
@@ -27,6 +28,8 @@ export function TaskList({ initialData }: TaskListProps) {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
   const [deletingTask, setDeletingTask] = useState<Task | null>(null);
+  // Projects are parked behind a flag: search by project name only when it is on.
+  const { projects } = useFeatures();
 
   const { data } = useTasks({ page, size: PAGE_SIZE }, initialData);
   const deleteTask = useDeleteTask();
@@ -53,10 +56,10 @@ export function TaskList({ initialData }: TaskListProps) {
       return (
         task.title.toLowerCase().includes(query) ||
         task.description?.toLowerCase().includes(query) ||
-        task.projectName?.toLowerCase().includes(query)
+        (projects && task.projectName?.toLowerCase().includes(query))
       );
     });
-  }, [allTasks, searchQuery]);
+  }, [allTasks, searchQuery, projects]);
 
   function openCreate() {
     setEditingTaskId(null);
@@ -83,7 +86,7 @@ export function TaskList({ initialData }: TaskListProps) {
         <div className="relative flex-1 max-w-md">
           <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
-            placeholder="Search tasks or projects..."
+            placeholder={projects ? 'Search tasks or projects...' : 'Search tasks...'}
             className="pl-11 h-11 bg-muted/50 border-0 rounded-lg"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}

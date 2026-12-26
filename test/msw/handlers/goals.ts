@@ -23,6 +23,9 @@ export const goalFixtures: Schema<'GoalResponse'>[] = [
   },
 ];
 
+/** What GET /goals/options returns for goalFixtures: `{ id, name }` per goal. */
+export const goalOptionFixtures = goalFixtures.map(({ id, title }) => ({ id, name: title }));
+
 /** A goal as GET /goals lists it (GoalListView: fewer fields, plus completion in percent). */
 export function goalListItem(goal: Schema<'GoalResponse'>): Schema<'GoalListView'> {
   const { id, title, category, status, targetValue, deadline } = goal;
@@ -65,7 +68,7 @@ export const goalHandlers = [
     const denied = requireAuth(request);
     if (denied) return denied;
 
-    return apiOk(goalFixtures.map(({ id, title }) => ({ id, name: title })));
+    return apiOk(goalOptionFixtures);
   }),
 
   http.get<PathParams<'getGoalById'>, never, MockBody<'getGoalById'>>(

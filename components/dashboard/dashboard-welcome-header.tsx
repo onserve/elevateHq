@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { useDashboardStats } from '@/lib/query/use-dashboard';
 import { NewProjectDialogTrigger } from './new-project-dialog-trigger';
 import { formatCurrentDate, getTimeGreeting } from './dashboard-utils';
+import { useFeatures } from '@/components/providers/features-provider';
 
 interface DashboardWelcomeHeaderProps {
   userName: string;
@@ -13,12 +14,14 @@ interface DashboardWelcomeHeaderProps {
 
 export function DashboardWelcomeHeader({ userName }: DashboardWelcomeHeaderProps) {
   const { data: stats, isLoading } = useDashboardStats();
+  // Projects are parked behind a flag: no projects in the summary, no New Project button.
+  const { projects } = useFeatures();
 
   const subtitle = (() => {
     if (isLoading) return null;
     if (!stats) return 'Welcome back.';
     const parts: string[] = [];
-    if (stats.projectsDueThisMonth > 0)
+    if (projects && stats.projectsDueThisMonth > 0)
       parts.push(
         `${stats.projectsDueThisMonth} project${stats.projectsDueThisMonth > 1 ? 's' : ''} due this month`
       );
@@ -63,10 +66,12 @@ export function DashboardWelcomeHeader({ userName }: DashboardWelcomeHeaderProps
             Upload Doc
           </Link>
         </Button>
-        <NewProjectDialogTrigger>
-          <Plus className="mr-2 h-4 w-4" />
-          New Project
-        </NewProjectDialogTrigger>
+        {projects && (
+          <NewProjectDialogTrigger>
+            <Plus className="mr-2 h-4 w-4" />
+            New Project
+          </NewProjectDialogTrigger>
+        )}
       </div>
     </div>
   );

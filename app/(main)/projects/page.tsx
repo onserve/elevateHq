@@ -1,4 +1,5 @@
 import { getProjectsList } from '@/lib/api/service/project-service';
+import { requireFeature } from '@/lib/api/service/feature-service';
 import { ProjectList } from '@/components/project/project-list';
 
 export default async function ProjectsPage({
@@ -13,6 +14,9 @@ export default async function ProjectsPage({
     name?: string;
   }>;
 }) {
+  // Parked feature: not-found when the `projects` flag is off, before any API call.
+  await requireFeature('projects');
+
   // 1. Unwrap the searchParams Promise (Next.js 15 requirement)
   const params = await searchParams;
 

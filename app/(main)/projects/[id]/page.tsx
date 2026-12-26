@@ -1,4 +1,5 @@
 import { getProjectDetails } from '@/lib/api/service/project-service';
+import { requireFeature } from '@/lib/api/service/feature-service';
 import { ProjectDetail } from '@/components/project/project-detail';
 import { notFound } from 'next/navigation';
 import { ApiError } from '@/lib/api/server-api-client';
@@ -8,6 +9,9 @@ export default async function ProjectDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  // Parked feature: not-found when the `projects` flag is off, before any API call.
+  await requireFeature('projects');
+
   const { id } = await params;
 
   try {

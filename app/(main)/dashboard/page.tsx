@@ -2,8 +2,7 @@ import { auth } from '@/lib/auth/auth';
 import { DashboardWelcomeHeader } from '@/components/dashboard/dashboard-welcome-header';
 import { DashboardKpiBar } from '@/components/dashboard/dashboard-kpi-bar';
 import { AiInsightBanner } from '@/components/dashboard/ai-insight-banner';
-import { DashboardProjectsFeed } from '@/components/dashboard/dashboard-projects-feed';
-import { DashboardDocumentsFeed } from '@/components/dashboard/dashboard-documents-feed';
+import { DashboardFeeds } from '@/components/dashboard/dashboard-feeds';
 import { DashboardQuickActions } from '@/components/dashboard/dashboard-quick-actions';
 
 // Mock AI insight — swap message + href for real endpoint data when ready
@@ -28,11 +27,8 @@ export default async function DashboardPage() {
       {/* AI insight strip
       <AiInsightBanner message={AI_INSIGHT.message} href={AI_INSIGHT.href} reviewLabel="Review" /> */}
 
-      {/* Two-panel content grid — Projects (left) + Documents (right) */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <DashboardProjectsFeed />
-        <DashboardDocumentsFeed />
-      </div>
+      {/* Two-panel content grid — Projects (left, only when the flag is on) + Documents (right) */}
+      <DashboardFeeds />
 
       {/* Quick-access action strip */}
       <DashboardQuickActions />

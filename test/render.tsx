@@ -1,13 +1,15 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, type QueryKey } from '@tanstack/react-query';
 import {
   render,
   renderHook,
+  waitFor,
   type RenderHookOptions,
   type RenderOptions,
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Session } from 'next-auth';
 import type { ReactElement, ReactNode } from 'react';
+import { expect } from 'vitest';
 import { SessionProvider } from '@/components/providers/session-provider';
 import { ThemeProvider } from '@/components/providers/theme-provider';
 import { getTestSession, setTestSession } from './session';
@@ -87,4 +89,37 @@ export function renderHookWithProviders<Result, Props>(
 ) {
   const { Providers, queryClient } = setUp(options);
   return { queryClient, ...renderHook(hook, { wrapper: Providers, ...withoutProviderOptions(options) }) };
+}
+
+/**
+ * Waits until the queries whose key starts with `queryKey` (all queries if left out) have
+ * finished: loaded or failed, and not fetching. Disabled queries are skipped. With a key, at
+ * least one enabled query must match. Use it when a component fetches in the background (for
+ * example a list rendered from server data that refetches), so the test doesn't end mid-request.
+ */
+export async function waitForQueries(queryClient: QueryClient, queryKey?: QueryKey) {
+  await waitFor(() => {
+    const queries = queryClient
+      .getQueryCache()
+      .findAll(queryKey ? { queryKey } : {})
+      .filter((query) => !query.isDisabled());
+    if (queryKey) expect(queries.length, `no enabled query for ${JSON.stringify(queryKey)}`).toBeGreaterThan(0);
+    for (const query of queries) {
+      expect(query.state.fetchStatus, JSON.stringify(query.queryKey)).toBe('idle');
+      expect(query.state.status, JSON.stringify(query.queryKey)).not.toBe('pending');
+    }
+  });
+}
+
+/**
+ * Asserts that the query `queryKey` never fetched: it isn't in the cache, or it is there but
+ * disabled and empty. Effects have run once `render` returns, so an enabled query would already
+ * be fetching: no need to wait.
+ */
+export function expectQueryNotFetched(queryClient: QueryClient, queryKey: QueryKey) {
+  for (const query of queryClient.getQueryCache().findAll({ queryKey, exact: true })) {
+    expect(query.isDisabled(), `${JSON.stringify(queryKey)} is enabled`).toBe(true);
+    expect(query.state.fetchStatus).toBe('idle');
+    expect(query.state.dataUpdatedAt).toBe(0);
+  }
 }
