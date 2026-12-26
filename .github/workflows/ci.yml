@@ -36,6 +36,15 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # lib/api/schema.d.ts is generated from lib/api/openapi.json (the backend's API description).
+      # Fails when someone ran `pnpm api:sync` or edited a type by hand without `pnpm api:types`.
+      - name: API types match lib/api/openapi.json
+        run: |
+          pnpm api:check || {
+            echo "::error file=lib/api/schema.d.ts::Out of date with lib/api/openapi.json. Run pnpm api:types and commit the result."
+            exit 1
+          }
+
       - name: Lint
         run: pnpm lint
 

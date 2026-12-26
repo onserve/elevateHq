@@ -2,3 +2,6 @@ node_modules
 .next
 out
 build
+# Generated API contract (pnpm api:sync, pnpm api:types)
+lib/api/openapi.json
+lib/api/schema.d.ts

@@ -34,7 +34,6 @@ const lintDebt = {
   "lib/api/service/agent-service.ts": ["@typescript-eslint/no-explicit-any"],
   "lib/api/service/document-service.ts": ["@typescript-eslint/no-explicit-any"],
   "lib/api/service/finance-service.ts": ["@typescript-eslint/no-explicit-any"],
-  "lib/api/service/goal-service.ts": ["@typescript-eslint/no-explicit-any"],
   "lib/api/service/project-service.ts": ["@typescript-eslint/no-explicit-any"],
   "lib/api/service/task-service.ts": ["@typescript-eslint/no-explicit-any"],
   "lib/api/service/vault-service.ts": ["@typescript-eslint/no-explicit-any"],
@@ -62,6 +61,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Generated from lib/api/openapi.json by `pnpm api:types`: never edited by hand.
+    "lib/api/schema.d.ts",
     // Test output (Playwright reports can contain bundled scripts).
     "coverage/**",
     "test-results/**",

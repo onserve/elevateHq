@@ -1,4 +1,3 @@
-import { PaginatedResponse } from '@/lib/api/server-api-client';
 import { ApiError } from '@/lib/api/server-api-client';
 import { getErrorMessage } from '@/lib/hooks/use-api-error';
 import {
@@ -7,15 +6,15 @@ import {
   getGoalDetails,
   getGoalOptions,
   getGoals,
-  Goal,
-  GoalRequest,
-  PageRequest,
   updateGoal,
+  type GoalPage,
+  type GoalRequest,
+  type PageRequest,
 } from '@/lib/api/service/goal-service';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
-export function useGetGoals(params?: PageRequest, initialData?: PaginatedResponse<Goal>) {
+export function useGetGoals(params?: PageRequest, initialData?: GoalPage) {
   return useQuery({
     queryKey: ['goals', params],
     queryFn: () => getGoals(params),

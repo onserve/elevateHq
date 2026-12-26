@@ -3,30 +3,25 @@
 import { useState, useMemo, useEffect } from 'react';
 import { Plus, Search, Target, Trash2, Calendar, TrendingUp, Loader2 } from 'lucide-react';
 import { useGetGoals, useDeleteGoal, useGoalDetails } from '@/lib/query/use-goals';
-import { PaginatedResponse } from '@/lib/api/server-api-client';
-import { Goal } from '@/lib/api/service/goal-service';
+import type { GoalListItem, GoalPage } from '@/lib/api/service/goal-service';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ListPagination } from '@/components/shared/list-pagination';
 import { GoalCard } from './goal-card';
 import { GoalForm } from './goal-form';
-import { useFeatures } from '@/components/providers/features-provider';
 
 const PAGE_SIZE = 10;
 
-export function GoalList({ initialData }: { initialData: PaginatedResponse<Goal> }) {
+export function GoalList({ initialData }: { initialData: GoalPage }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [page, setPage] = useState(0);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingGoalId, setEditingGoalId] = useState<string | null>(null);
-  const [deletingGoal, setDeletingGoal] = useState<Goal | null>(null);
+  const [deletingGoal, setDeletingGoal] = useState<GoalListItem | null>(null);
 
   const { data } = useGetGoals({ page, size: PAGE_SIZE }, initialData);
   const deleteGoal = useDeleteGoal();
-  // Projects are parked behind a flag: search by project name only when it is on.
-  const { projects } = useFeatures();
-
   const { data: goalDetails, isLoading: isGoalLoading } = useGoalDetails(editingGoalId ?? undefined);
 
   useEffect(() => {
@@ -41,12 +36,9 @@ export function GoalList({ initialData }: { initialData: PaginatedResponse<Goal>
   const allGoals = data?.content || initialData?.content || [];
 
   const filteredGoals = useMemo(() => {
-    return allGoals.filter(
-      (g) =>
-        g.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        (projects && g.projectName?.toLowerCase().includes(searchQuery.toLowerCase())),
-    );
-  }, [allGoals, searchQuery, projects]);
+    // List items carry no project name (GoalListView), so search matches the title.
+    return allGoals.filter((g) => g.title.toLowerCase().includes(searchQuery.toLowerCase()));
+  }, [allGoals, searchQuery]);
 
   const openCreate = () => {
     setEditingGoalId(null);
