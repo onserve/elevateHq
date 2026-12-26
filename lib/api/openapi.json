@@ -59,11 +59,17 @@
       },
       "ApiError": {
         "properties": {
-          "debugMessage": {
+          "code": {
             "type": "string"
           },
           "error": {
             "type": "string"
+          },
+          "fieldErrors": {
+            "items": {
+              "$ref": "#/components/schemas/ApiFieldError"
+            },
+            "type": "array"
           },
           "message": {
             "type": "string"
@@ -75,14 +81,19 @@
             "format": "int32",
             "type": "integer"
           },
-          "subErrors": {
-            "items": {
-              "$ref": "#/components/schemas/ApiSubError"
-            },
-            "type": "array"
-          },
           "timestamp": {
             "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ApiFieldError": {
+        "properties": {
+          "field": {
+            "type": "string"
+          },
+          "message": {
             "type": "string"
           }
         },
@@ -512,21 +523,6 @@
         },
         "type": "object"
       },
-      "ApiSubError": {
-        "properties": {
-          "field": {
-            "type": "string"
-          },
-          "message": {
-            "type": "string"
-          },
-          "object": {
-            "type": "string"
-          },
-          "rejectedValue": {}
-        },
-        "type": "object"
-      },
       "AppUser": {
         "properties": {
           "billingPeriodEnd": {
@@ -739,6 +735,7 @@
           "status": {
             "enum": [
               "UPLOADED",
+              "NEEDS_PASSWORD",
               "PROCESSING",
               "COMPLETED",
               "FAILED",
@@ -1122,7 +1119,6 @@
               "HEALTH",
               "OTHER"
             ],
-            "minLength": 1,
             "type": "string"
           },
           "currentValue": {
@@ -1146,7 +1142,6 @@
               "COMPLETED",
               "PAUSED"
             ],
-            "minLength": 1,
             "type": "string"
           },
           "targetValue": {
@@ -2058,6 +2053,9 @@
             "type": "string"
           }
         },
+        "required": [
+          "extractedTransactionId"
+        ],
         "type": "object"
       },
       "SenderCountDto": {
@@ -2359,7 +2357,14 @@
             "description": "OK"
           },
           "401": {
-            "description": "No access token, or it is invalid or expired. The body is empty."
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
           },
           "default": {
             "content": {
@@ -2369,7 +2374,7 @@
                 }
               }
             },
-            "description": "Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...)."
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
           }
         },
         "tags": [
@@ -2392,7 +2397,14 @@
             "description": "OK"
           },
           "401": {
-            "description": "No access token, or it is invalid or expired. The body is empty."
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
           },
           "default": {
             "content": {
@@ -2402,7 +2414,7 @@
                 }
               }
             },
-            "description": "Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...)."
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
           }
         },
         "tags": [
@@ -2461,7 +2473,14 @@
             "description": "OK"
           },
           "401": {
-            "description": "No access token, or it is invalid or expired. The body is empty."
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
           },
           "default": {
             "content": {
@@ -2471,7 +2490,7 @@
                 }
               }
             },
-            "description": "Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...)."
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
           }
         },
         "tags": [
@@ -2504,7 +2523,14 @@
             "description": "OK"
           },
           "401": {
-            "description": "No access token, or it is invalid or expired. The body is empty."
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
           },
           "default": {
             "content": {
@@ -2514,7 +2540,7 @@
                 }
               }
             },
-            "description": "Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...)."
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
           }
         },
         "tags": [
@@ -2547,7 +2573,14 @@
             "description": "OK"
           },
           "401": {
-            "description": "No access token, or it is invalid or expired. The body is empty."
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
           },
           "default": {
             "content": {
@@ -2557,7 +2590,7 @@
                 }
               }
             },
-            "description": "Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...)."
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
           }
         },
         "tags": [
@@ -2590,7 +2623,14 @@
             "description": "OK"
           },
           "401": {
-            "description": "No access token, or it is invalid or expired. The body is empty."
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
           },
           "default": {
             "content": {
@@ -2600,7 +2640,7 @@
                 }
               }
             },
-            "description": "Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...)."
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
           }
         },
         "tags": [
@@ -2635,7 +2675,14 @@
             "description": "OK"
           },
           "401": {
-            "description": "No access token, or it is invalid or expired. The body is empty."
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
           },
           "default": {
             "content": {
@@ -2645,7 +2692,7 @@
                 }
               }
             },
-            "description": "Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...)."
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
           }
         },
         "tags": [
@@ -2677,7 +2724,14 @@
             "description": "OK"
           },
           "401": {
-            "description": "No access token, or it is invalid or expired. The body is empty."
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
           },
           "default": {
             "content": {
@@ -2687,7 +2741,7 @@
                 }
               }
             },
-            "description": "Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...)."
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
           }
         },
         "tags": [
@@ -2721,7 +2775,14 @@
             "description": "OK"
           },
           "401": {
-            "description": "No access token, or it is invalid or expired. The body is empty."
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
           },
           "default": {
             "content": {
@@ -2731,7 +2792,7 @@
                 }
               }
             },
-            "description": "Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...)."
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
           }
         },
         "tags": [
@@ -2808,7 +2869,14 @@
             "description": "OK"
           },
           "401": {
-            "description": "No access token, or it is invalid or expired. The body is empty."
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
           },
           "default": {
             "content": {
@@ -2818,7 +2886,7 @@
                 }
               }
             },
-            "description": "Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...)."
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
           }
         },
         "tags": [
@@ -2841,7 +2909,14 @@
             "description": "OK"
           },
           "401": {
-            "description": "No access token, or it is invalid or expired. The body is empty."
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
           },
           "default": {
             "content": {
@@ -2851,7 +2926,7 @@
                 }
               }
             },
-            "description": "Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...)."
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
           }
         },
         "tags": [
@@ -2910,7 +2985,14 @@
             "description": "OK"
           },
           "401": {
-            "description": "No access token, or it is invalid or expired. The body is empty."
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
           },
           "default": {
             "content": {
@@ -2920,7 +3002,7 @@
                 }
               }
             },
-            "description": "Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...)."
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
           }
         },
         "tags": [
@@ -2951,7 +3033,14 @@
             "description": "OK"
           },
           "401": {
-            "description": "No access token, or it is invalid or expired. The body is empty."
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
           },
           "default": {
             "content": {
@@ -2961,7 +3050,7 @@
                 }
               }
             },
-            "description": "Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...)."
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
           }
         },
         "tags": [
@@ -3020,7 +3109,14 @@
             "description": "OK"
           },
           "401": {
-            "description": "No access token, or it is invalid or expired. The body is empty."
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
           },
           "default": {
             "content": {
@@ -3030,7 +3126,7 @@
                 }
               }
             },
-            "description": "Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...)."
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
           }
         },
         "tags": [
@@ -3061,7 +3157,14 @@
             "description": "OK"
           },
           "401": {
-            "description": "No access token, or it is invalid or expired. The body is empty."
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
           },
           "403": {
             "content": {
@@ -3081,7 +3184,7 @@
                 }
               }
             },
-            "description": "Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...)."
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
           }
         },
         "tags": [
@@ -3125,7 +3228,14 @@
             "description": "OK"
           },
           "401": {
-            "description": "No access token, or it is invalid or expired. The body is empty."
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
           },
           "403": {
             "content": {
@@ -3145,7 +3255,7 @@
                 }
               }
             },
-            "description": "Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...)."
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
           }
         },
         "tags": [
@@ -3179,7 +3289,14 @@
             "description": "OK"
           },
           "401": {
-            "description": "No access token, or it is invalid or expired. The body is empty."
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
           },
           "default": {
             "content": {
@@ -3189,7 +3306,7 @@
                 }
               }
             },
-            "description": "Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...)."
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
           }
         },
         "tags": [
@@ -3248,7 +3365,14 @@
             "description": "OK"
           },
           "401": {
-            "description": "No access token, or it is invalid or expired. The body is empty."
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
           },
           "default": {
             "content": {
@@ -3258,7 +3382,7 @@
                 }
               }
             },
-            "description": "Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...)."
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
           }
         },
         "tags": [
@@ -3289,7 +3413,14 @@
             "description": "OK"
           },
           "401": {
-            "description": "No access token, or it is invalid or expired. The body is empty."
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
           },
           "default": {
             "content": {
@@ -3299,7 +3430,7 @@
                 }
               }
             },
-            "description": "Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...)."
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
           }
         },
         "tags": [
@@ -3326,7 +3457,14 @@
             "description": "No Content"
           },
           "401": {
-            "description": "No access token, or it is invalid or expired. The body is empty."
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
           },
           "default": {
             "content": {
@@ -3336,7 +3474,7 @@
                 }
               }
             },
-            "description": "Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...)."
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
           }
         },
         "tags": [
@@ -3368,7 +3506,14 @@
             "description": "OK"
           },
           "401": {
-            "description": "No access token, or it is invalid or expired. The body is empty."
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
           },
           "default": {
             "content": {
@@ -3378,7 +3523,7 @@
                 }
               }
             },
-            "description": "Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...)."
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
           }
         },
         "tags": [
@@ -3420,7 +3565,14 @@
             "description": "OK"
           },
           "401": {
-            "description": "No access token, or it is invalid or expired. The body is empty."
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
           },
           "default": {
             "content": {
@@ -3430,7 +3582,7 @@
                 }
               }
             },
-            "description": "Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...)."
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
           }
         },
         "tags": [
@@ -3489,7 +3641,14 @@
             "description": "OK"
           },
           "401": {
-            "description": "No access token, or it is invalid or expired. The body is empty."
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
           },
           "default": {
             "content": {
@@ -3499,7 +3658,7 @@
                 }
               }
             },
-            "description": "Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...)."
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
           }
         },
         "tags": [
@@ -3530,7 +3689,14 @@
             "description": "OK"
           },
           "401": {
-            "description": "No access token, or it is invalid or expired. The body is empty."
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
           },
           "default": {
             "content": {
@@ -3540,7 +3706,7 @@
                 }
               }
             },
-            "description": "Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...)."
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
           }
         },
         "tags": [
@@ -3563,7 +3729,14 @@
             "description": "OK"
           },
           "401": {
-            "description": "No access token, or it is invalid or expired. The body is empty."
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
           },
           "default": {
             "content": {
@@ -3573,7 +3746,7 @@
                 }
               }
             },
-            "description": "Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...)."
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
           }
         },
         "tags": [
@@ -3600,7 +3773,14 @@
             "description": "No Content"
           },
           "401": {
-            "description": "No access token, or it is invalid or expired. The body is empty."
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
           },
           "default": {
             "content": {
@@ -3610,7 +3790,7 @@
                 }
               }
             },
-            "description": "Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...)."
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
           }
         },
         "tags": [
@@ -3642,7 +3822,14 @@
             "description": "OK"
           },
           "401": {
-            "description": "No access token, or it is invalid or expired. The body is empty."
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
           },
           "default": {
             "content": {
@@ -3652,7 +3839,7 @@
                 }
               }
             },
-            "description": "Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...)."
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
           }
         },
         "tags": [
@@ -3694,7 +3881,14 @@
             "description": "OK"
           },
           "401": {
-            "description": "No access token, or it is invalid or expired. The body is empty."
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
           },
           "default": {
             "content": {
@@ -3704,7 +3898,7 @@
                 }
               }
             },
-            "description": "Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...)."
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
           }
         },
         "tags": [
@@ -3738,7 +3932,14 @@
             "description": "OK"
           },
           "401": {
-            "description": "No access token, or it is invalid or expired. The body is empty."
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
           },
           "default": {
             "content": {
@@ -3748,7 +3949,7 @@
                 }
               }
             },
-            "description": "Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...)."
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
           }
         },
         "tags": [
@@ -3789,7 +3990,14 @@
             "description": "OK"
           },
           "401": {
-            "description": "No access token, or it is invalid or expired. The body is empty."
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
           },
           "default": {
             "content": {
@@ -3799,7 +4007,7 @@
                 }
               }
             },
-            "description": "Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...)."
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
           }
         },
         "tags": [
@@ -3833,7 +4041,14 @@
             "description": "OK"
           },
           "401": {
-            "description": "No access token, or it is invalid or expired. The body is empty."
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
           },
           "default": {
             "content": {
@@ -3843,7 +4058,7 @@
                 }
               }
             },
-            "description": "Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...)."
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
           }
         },
         "tags": [
@@ -3911,7 +4126,14 @@
             "description": "OK"
           },
           "401": {
-            "description": "No access token, or it is invalid or expired. The body is empty."
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
           },
           "default": {
             "content": {
@@ -3921,7 +4143,7 @@
                 }
               }
             },
-            "description": "Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...)."
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
           }
         },
         "tags": [
@@ -3955,7 +4177,14 @@
             "description": "OK"
           },
           "401": {
-            "description": "No access token, or it is invalid or expired. The body is empty."
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
           },
           "default": {
             "content": {
@@ -3965,7 +4194,7 @@
                 }
               }
             },
-            "description": "Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...)."
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
           }
         },
         "tags": [
@@ -4009,7 +4238,14 @@
             "description": "OK"
           },
           "401": {
-            "description": "No access token, or it is invalid or expired. The body is empty."
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
           },
           "default": {
             "content": {
@@ -4019,7 +4255,7 @@
                 }
               }
             },
-            "description": "Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...)."
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
           }
         },
         "tags": [
@@ -4156,7 +4392,14 @@
             "description": "OK"
           },
           "401": {
-            "description": "No access token, or it is invalid or expired. The body is empty."
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
           },
           "default": {
             "content": {
@@ -4166,7 +4409,7 @@
                 }
               }
             },
-            "description": "Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...)."
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
           }
         },
         "tags": [
@@ -4197,7 +4440,14 @@
             "description": "OK"
           },
           "401": {
-            "description": "No access token, or it is invalid or expired. The body is empty."
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
           },
           "default": {
             "content": {
@@ -4207,7 +4457,7 @@
                 }
               }
             },
-            "description": "Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...)."
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
           }
         },
         "tags": [
@@ -4233,7 +4483,14 @@
             "description": "OK"
           },
           "401": {
-            "description": "No access token, or it is invalid or expired. The body is empty."
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
           },
           "default": {
             "content": {
@@ -4243,7 +4500,7 @@
                 }
               }
             },
-            "description": "Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...)."
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
           }
         },
         "tags": [
@@ -4270,7 +4527,14 @@
             "description": "No Content"
           },
           "401": {
-            "description": "No access token, or it is invalid or expired. The body is empty."
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
           },
           "default": {
             "content": {
@@ -4280,7 +4544,7 @@
                 }
               }
             },
-            "description": "Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...)."
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
           }
         },
         "tags": [
@@ -4312,7 +4576,14 @@
             "description": "OK"
           },
           "401": {
-            "description": "No access token, or it is invalid or expired. The body is empty."
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
           },
           "default": {
             "content": {
@@ -4322,7 +4593,7 @@
                 }
               }
             },
-            "description": "Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...)."
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
           }
         },
         "tags": [
@@ -4364,7 +4635,14 @@
             "description": "OK"
           },
           "401": {
-            "description": "No access token, or it is invalid or expired. The body is empty."
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
           },
           "default": {
             "content": {
@@ -4374,7 +4652,7 @@
                 }
               }
             },
-            "description": "Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...)."
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
           }
         },
         "tags": [
@@ -4433,7 +4711,14 @@
             "description": "OK"
           },
           "401": {
-            "description": "No access token, or it is invalid or expired. The body is empty."
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
           },
           "default": {
             "content": {
@@ -4443,7 +4728,7 @@
                 }
               }
             },
-            "description": "Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...)."
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
           }
         },
         "tags": [
@@ -4474,7 +4759,14 @@
             "description": "OK"
           },
           "401": {
-            "description": "No access token, or it is invalid or expired. The body is empty."
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
           },
           "default": {
             "content": {
@@ -4484,7 +4776,7 @@
                 }
               }
             },
-            "description": "Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...)."
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
           }
         },
         "tags": [
@@ -4511,7 +4803,14 @@
             "description": "No Content"
           },
           "401": {
-            "description": "No access token, or it is invalid or expired. The body is empty."
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
           },
           "default": {
             "content": {
@@ -4521,7 +4820,7 @@
                 }
               }
             },
-            "description": "Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...)."
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
           }
         },
         "tags": [
@@ -4553,7 +4852,14 @@
             "description": "OK"
           },
           "401": {
-            "description": "No access token, or it is invalid or expired. The body is empty."
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
           },
           "default": {
             "content": {
@@ -4563,7 +4869,7 @@
                 }
               }
             },
-            "description": "Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...)."
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
           }
         },
         "tags": [
@@ -4605,7 +4911,14 @@
             "description": "OK"
           },
           "401": {
-            "description": "No access token, or it is invalid or expired. The body is empty."
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
           },
           "default": {
             "content": {
@@ -4615,7 +4928,7 @@
                 }
               }
             },
-            "description": "Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...)."
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
           }
         },
         "tags": [
@@ -4638,7 +4951,14 @@
             "description": "OK"
           },
           "401": {
-            "description": "No access token, or it is invalid or expired. The body is empty."
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
           },
           "403": {
             "content": {
@@ -4658,7 +4978,7 @@
                 }
               }
             },
-            "description": "Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...)."
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
           }
         },
         "tags": [
@@ -4681,7 +5001,14 @@
             "description": "OK"
           },
           "401": {
-            "description": "No access token, or it is invalid or expired. The body is empty."
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
           },
           "default": {
             "content": {
@@ -4691,7 +5018,7 @@
                 }
               }
             },
-            "description": "Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...)."
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
           }
         },
         "tags": [
@@ -4714,7 +5041,14 @@
             "description": "OK"
           },
           "401": {
-            "description": "No access token, or it is invalid or expired. The body is empty."
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
           },
           "default": {
             "content": {
@@ -4724,7 +5058,7 @@
                 }
               }
             },
-            "description": "Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...)."
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
           }
         },
         "tags": [
@@ -4758,7 +5092,14 @@
             "description": "OK"
           },
           "401": {
-            "description": "No access token, or it is invalid or expired. The body is empty."
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
           },
           "default": {
             "content": {
@@ -4768,7 +5109,7 @@
                 }
               }
             },
-            "description": "Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...)."
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
           }
         },
         "tags": [
@@ -4827,7 +5168,14 @@
             "description": "OK"
           },
           "401": {
-            "description": "No access token, or it is invalid or expired. The body is empty."
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
           },
           "default": {
             "content": {
@@ -4837,7 +5185,7 @@
                 }
               }
             },
-            "description": "Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...)."
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
           }
         },
         "tags": [
@@ -4868,7 +5216,14 @@
             "description": "OK"
           },
           "401": {
-            "description": "No access token, or it is invalid or expired. The body is empty."
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
           },
           "default": {
             "content": {
@@ -4878,7 +5233,7 @@
                 }
               }
             },
-            "description": "Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...)."
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
           }
         },
         "tags": [
@@ -4912,7 +5267,14 @@
             "description": "OK"
           },
           "401": {
-            "description": "No access token, or it is invalid or expired. The body is empty."
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
           },
           "default": {
             "content": {
@@ -4922,7 +5284,7 @@
                 }
               }
             },
-            "description": "Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...)."
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
           }
         },
         "tags": [
@@ -4966,7 +5328,14 @@
             "description": "OK"
           },
           "401": {
-            "description": "No access token, or it is invalid or expired. The body is empty."
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
           },
           "default": {
             "content": {
@@ -4976,7 +5345,7 @@
                 }
               }
             },
-            "description": "Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...)."
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
           }
         },
         "tags": [
@@ -5010,7 +5379,14 @@
             "description": "OK"
           },
           "401": {
-            "description": "No access token, or it is invalid or expired. The body is empty."
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
           },
           "default": {
             "content": {
@@ -5020,7 +5396,7 @@
                 }
               }
             },
-            "description": "Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...)."
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
           }
         },
         "tags": [
@@ -5064,7 +5440,14 @@
             "description": "OK"
           },
           "401": {
-            "description": "No access token, or it is invalid or expired. The body is empty."
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
           },
           "default": {
             "content": {
@@ -5074,7 +5457,7 @@
                 }
               }
             },
-            "description": "Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...)."
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
           }
         },
         "tags": [

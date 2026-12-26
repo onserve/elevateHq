@@ -654,15 +654,19 @@ export interface components {
             userId?: string;
         };
         ApiError: {
-            debugMessage?: string;
+            code?: string;
             error?: string;
+            fieldErrors?: components["schemas"]["ApiFieldError"][];
             message?: string;
             path?: string;
             /** Format: int32 */
             status?: number;
-            subErrors?: components["schemas"]["ApiSubError"][];
             /** Format: date-time */
             timestamp?: string;
+        };
+        ApiFieldError: {
+            field?: string;
+            message?: string;
         };
         ApiResponseCredentialProfileSenderDto: {
             /** Format: int32 */
@@ -832,12 +836,6 @@ export interface components {
             data?: components["schemas"]["VoteResponse"];
             message?: string;
         };
-        ApiSubError: {
-            field?: string;
-            message?: string;
-            object?: string;
-            rejectedValue?: unknown;
-        };
         AppUser: {
             /** Format: date-time */
             billingPeriodEnd?: string;
@@ -920,7 +918,7 @@ export interface components {
             selectedTransactions?: number;
             source?: string;
             /** @enum {string} */
-            status?: "UPLOADED" | "PROCESSING" | "COMPLETED" | "FAILED" | "QUOTA_EXCEEDED" | "ARCHIVED";
+            status?: "UPLOADED" | "NEEDS_PASSWORD" | "PROCESSING" | "COMPLETED" | "FAILED" | "QUOTA_EXCEEDED" | "ARCHIVED";
             /** Format: date-time */
             uploadedDate?: string;
         };
@@ -1342,7 +1340,7 @@ export interface components {
         SelectedTransaction: {
             category?: string;
             /** Format: uuid */
-            extractedTransactionId?: string;
+            extractedTransactionId: string;
             /** Format: uuid */
             goalId?: string;
             /** Format: uuid */
@@ -1469,14 +1467,16 @@ export interface operations {
                     "application/json": components["schemas"]["RagQueryResponse"];
                 };
             };
-            /** @description No access token, or it is invalid or expired. The body is empty. */
+            /** @description No access token, or it is invalid or expired. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
-            /** @description Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...). */
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -1505,14 +1505,16 @@ export interface operations {
                     "application/json": components["schemas"]["ApiResponseDashboardStatsResponse"];
                 };
             };
-            /** @description No access token, or it is invalid or expired. The body is empty. */
+            /** @description No access token, or it is invalid or expired. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
-            /** @description Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...). */
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -1548,14 +1550,16 @@ export interface operations {
                     "application/json": components["schemas"]["ApiResponsePaginatedResponseDocumentRegistryResponse"];
                 };
             };
-            /** @description No access token, or it is invalid or expired. The body is empty. */
+            /** @description No access token, or it is invalid or expired. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
-            /** @description Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...). */
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -1588,14 +1592,16 @@ export interface operations {
                     "application/json": components["schemas"]["ApiResponseTransactionSelectionResponse"];
                 };
             };
-            /** @description No access token, or it is invalid or expired. The body is empty. */
+            /** @description No access token, or it is invalid or expired. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
-            /** @description Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...). */
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -1628,14 +1634,16 @@ export interface operations {
                     "application/json": components["schemas"]["ApiResponseVoid"];
                 };
             };
-            /** @description No access token, or it is invalid or expired. The body is empty. */
+            /** @description No access token, or it is invalid or expired. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
-            /** @description Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...). */
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -1668,14 +1676,16 @@ export interface operations {
                     "application/json": components["schemas"]["ApiResponseDocumentUploadResponse"];
                 };
             };
-            /** @description No access token, or it is invalid or expired. The body is empty. */
+            /** @description No access token, or it is invalid or expired. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
-            /** @description Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...). */
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -1706,14 +1716,16 @@ export interface operations {
                     "application/json": components["schemas"]["ApiResponseDocumentRegistryResponse"];
                 };
             };
-            /** @description No access token, or it is invalid or expired. The body is empty. */
+            /** @description No access token, or it is invalid or expired. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
-            /** @description Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...). */
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -1746,14 +1758,16 @@ export interface operations {
                     };
                 };
             };
-            /** @description No access token, or it is invalid or expired. The body is empty. */
+            /** @description No access token, or it is invalid or expired. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
-            /** @description Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...). */
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -1784,14 +1798,16 @@ export interface operations {
                     "application/json": components["schemas"]["ApiResponseVoid"];
                 };
             };
-            /** @description No access token, or it is invalid or expired. The body is empty. */
+            /** @description No access token, or it is invalid or expired. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
-            /** @description Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...). */
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -1830,14 +1846,16 @@ export interface operations {
                     "application/json": components["schemas"]["ApiResponsePaginatedResponseExtractedTransactionResponse"];
                 };
             };
-            /** @description No access token, or it is invalid or expired. The body is empty. */
+            /** @description No access token, or it is invalid or expired. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
-            /** @description Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...). */
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -1866,14 +1884,16 @@ export interface operations {
                     "application/json": components["schemas"]["FeaturesResponse"];
                 };
             };
-            /** @description No access token, or it is invalid or expired. The body is empty. */
+            /** @description No access token, or it is invalid or expired. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
-            /** @description Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...). */
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -1909,14 +1929,16 @@ export interface operations {
                     "application/json": components["schemas"]["ApiResponsePaginatedResponseFeedbackListView"];
                 };
             };
-            /** @description No access token, or it is invalid or expired. The body is empty. */
+            /** @description No access token, or it is invalid or expired. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
-            /** @description Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...). */
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -1949,14 +1971,16 @@ export interface operations {
                     "application/json": components["schemas"]["ApiResponseString"];
                 };
             };
-            /** @description No access token, or it is invalid or expired. The body is empty. */
+            /** @description No access token, or it is invalid or expired. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
-            /** @description Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...). */
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -1992,14 +2016,16 @@ export interface operations {
                     "application/json": components["schemas"]["ApiResponsePaginatedResponseReleaseNoteResponse"];
                 };
             };
-            /** @description No access token, or it is invalid or expired. The body is empty. */
+            /** @description No access token, or it is invalid or expired. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
-            /** @description Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...). */
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -2032,12 +2058,14 @@ export interface operations {
                     "application/json": components["schemas"]["ApiResponseReleaseNoteResponse"];
                 };
             };
-            /** @description No access token, or it is invalid or expired. The body is empty. */
+            /** @description No access token, or it is invalid or expired. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
             /** @description Signed in without the required role (`hasRole('ADMIN')`). */
             403: {
@@ -2048,7 +2076,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...). */
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -2083,12 +2111,14 @@ export interface operations {
                     "application/json": components["schemas"]["ApiResponseFeedbackStatusResponse"];
                 };
             };
-            /** @description No access token, or it is invalid or expired. The body is empty. */
+            /** @description No access token, or it is invalid or expired. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
             /** @description Signed in without the required role (`hasRole('ADMIN')`). */
             403: {
@@ -2099,7 +2129,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...). */
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -2130,14 +2160,16 @@ export interface operations {
                     "application/json": components["schemas"]["ApiResponseVoteResponse"];
                 };
             };
-            /** @description No access token, or it is invalid or expired. The body is empty. */
+            /** @description No access token, or it is invalid or expired. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
-            /** @description Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...). */
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -2173,14 +2205,16 @@ export interface operations {
                     "application/json": components["schemas"]["ApiResponsePaginatedResponseFinanceTransactionResponse"];
                 };
             };
-            /** @description No access token, or it is invalid or expired. The body is empty. */
+            /** @description No access token, or it is invalid or expired. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
-            /** @description Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...). */
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -2213,14 +2247,16 @@ export interface operations {
                     "application/json": components["schemas"]["ApiResponseFinanceTransactionResponse"];
                 };
             };
-            /** @description No access token, or it is invalid or expired. The body is empty. */
+            /** @description No access token, or it is invalid or expired. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
-            /** @description Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...). */
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -2251,14 +2287,16 @@ export interface operations {
                     "application/json": components["schemas"]["ApiResponseFinanceTransactionResponse"];
                 };
             };
-            /** @description No access token, or it is invalid or expired. The body is empty. */
+            /** @description No access token, or it is invalid or expired. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
-            /** @description Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...). */
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -2293,14 +2331,16 @@ export interface operations {
                     "application/json": components["schemas"]["ApiResponseFinanceTransactionResponse"];
                 };
             };
-            /** @description No access token, or it is invalid or expired. The body is empty. */
+            /** @description No access token, or it is invalid or expired. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
-            /** @description Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...). */
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -2329,14 +2369,16 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description No access token, or it is invalid or expired. The body is empty. */
+            /** @description No access token, or it is invalid or expired. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
-            /** @description Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...). */
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -2372,14 +2414,16 @@ export interface operations {
                     "application/json": components["schemas"]["ApiResponsePaginatedResponseGoalListView"];
                 };
             };
-            /** @description No access token, or it is invalid or expired. The body is empty. */
+            /** @description No access token, or it is invalid or expired. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
-            /** @description Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...). */
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -2412,14 +2456,16 @@ export interface operations {
                     "application/json": components["schemas"]["ApiResponseGoalResponse"];
                 };
             };
-            /** @description No access token, or it is invalid or expired. The body is empty. */
+            /** @description No access token, or it is invalid or expired. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
-            /** @description Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...). */
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -2448,14 +2494,16 @@ export interface operations {
                     "application/json": components["schemas"]["ApiResponseListGoalOption"];
                 };
             };
-            /** @description No access token, or it is invalid or expired. The body is empty. */
+            /** @description No access token, or it is invalid or expired. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
-            /** @description Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...). */
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -2486,14 +2534,16 @@ export interface operations {
                     "application/json": components["schemas"]["ApiResponseGoalResponse"];
                 };
             };
-            /** @description No access token, or it is invalid or expired. The body is empty. */
+            /** @description No access token, or it is invalid or expired. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
-            /** @description Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...). */
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -2528,14 +2578,16 @@ export interface operations {
                     "application/json": components["schemas"]["ApiResponseGoalResponse"];
                 };
             };
-            /** @description No access token, or it is invalid or expired. The body is empty. */
+            /** @description No access token, or it is invalid or expired. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
-            /** @description Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...). */
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -2564,14 +2616,16 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description No access token, or it is invalid or expired. The body is empty. */
+            /** @description No access token, or it is invalid or expired. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
-            /** @description Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...). */
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -2602,14 +2656,16 @@ export interface operations {
                     "application/json": components["schemas"]["ApiResponseString"];
                 };
             };
-            /** @description No access token, or it is invalid or expired. The body is empty. */
+            /** @description No access token, or it is invalid or expired. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
-            /** @description Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...). */
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -2641,14 +2697,16 @@ export interface operations {
                     "application/json": components["schemas"]["ApiResponseString"];
                 };
             };
-            /** @description No access token, or it is invalid or expired. The body is empty. */
+            /** @description No access token, or it is invalid or expired. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
-            /** @description Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...). */
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -2679,14 +2737,16 @@ export interface operations {
                     "application/json": components["schemas"]["ApiResponseString"];
                 };
             };
-            /** @description No access token, or it is invalid or expired. The body is empty. */
+            /** @description No access token, or it is invalid or expired. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
-            /** @description Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...). */
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -2723,14 +2783,16 @@ export interface operations {
                     "application/json": components["schemas"]["ApiResponsePaginatedResponseSenderCountDto"];
                 };
             };
-            /** @description No access token, or it is invalid or expired. The body is empty. */
+            /** @description No access token, or it is invalid or expired. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
-            /** @description Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...). */
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -2761,14 +2823,16 @@ export interface operations {
                     "application/json": components["schemas"]["ApiResponseIntegrationStatusDto"];
                 };
             };
-            /** @description No access token, or it is invalid or expired. The body is empty. */
+            /** @description No access token, or it is invalid or expired. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
-            /** @description Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...). */
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -2803,14 +2867,16 @@ export interface operations {
                     "application/json": components["schemas"]["ApiResponseString"];
                 };
             };
-            /** @description No access token, or it is invalid or expired. The body is empty. */
+            /** @description No access token, or it is invalid or expired. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
-            /** @description Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...). */
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -2853,14 +2919,16 @@ export interface operations {
                     "application/json": components["schemas"]["ApiResponsePaginatedResponseProjectFilterView"];
                 };
             };
-            /** @description No access token, or it is invalid or expired. The body is empty. */
+            /** @description No access token, or it is invalid or expired. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
-            /** @description Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...). */
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -2893,14 +2961,16 @@ export interface operations {
                     "application/json": components["schemas"]["ApiResponseProjectResponse"];
                 };
             };
-            /** @description No access token, or it is invalid or expired. The body is empty. */
+            /** @description No access token, or it is invalid or expired. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
-            /** @description Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...). */
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -2929,14 +2999,16 @@ export interface operations {
                     "application/json": components["schemas"]["ProjectOption"][];
                 };
             };
-            /** @description No access token, or it is invalid or expired. The body is empty. */
+            /** @description No access token, or it is invalid or expired. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
-            /** @description Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...). */
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -2967,14 +3039,16 @@ export interface operations {
                     "application/json": components["schemas"]["ApiResponseProjectResponse"];
                 };
             };
-            /** @description No access token, or it is invalid or expired. The body is empty. */
+            /** @description No access token, or it is invalid or expired. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
-            /** @description Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...). */
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -3009,14 +3083,16 @@ export interface operations {
                     "application/json": components["schemas"]["ProjectResponse"];
                 };
             };
-            /** @description No access token, or it is invalid or expired. The body is empty. */
+            /** @description No access token, or it is invalid or expired. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
-            /** @description Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...). */
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -3045,14 +3121,16 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description No access token, or it is invalid or expired. The body is empty. */
+            /** @description No access token, or it is invalid or expired. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
-            /** @description Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...). */
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -3088,14 +3166,16 @@ export interface operations {
                     "application/json": components["schemas"]["ApiResponsePaginatedResponseTaskListView"];
                 };
             };
-            /** @description No access token, or it is invalid or expired. The body is empty. */
+            /** @description No access token, or it is invalid or expired. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
-            /** @description Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...). */
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -3128,14 +3208,16 @@ export interface operations {
                     "application/json": components["schemas"]["ApiResponseTaskResponse"];
                 };
             };
-            /** @description No access token, or it is invalid or expired. The body is empty. */
+            /** @description No access token, or it is invalid or expired. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
-            /** @description Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...). */
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -3166,14 +3248,16 @@ export interface operations {
                     "application/json": components["schemas"]["ApiResponseTaskResponse"];
                 };
             };
-            /** @description No access token, or it is invalid or expired. The body is empty. */
+            /** @description No access token, or it is invalid or expired. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
-            /** @description Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...). */
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -3208,14 +3292,16 @@ export interface operations {
                     "application/json": components["schemas"]["TaskResponse"];
                 };
             };
-            /** @description No access token, or it is invalid or expired. The body is empty. */
+            /** @description No access token, or it is invalid or expired. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
-            /** @description Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...). */
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -3244,14 +3330,16 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description No access token, or it is invalid or expired. The body is empty. */
+            /** @description No access token, or it is invalid or expired. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
-            /** @description Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...). */
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -3280,12 +3368,14 @@ export interface operations {
                     "application/json": components["schemas"]["ApiResponseListAdminUserTokenSummaryDto"];
                 };
             };
-            /** @description No access token, or it is invalid or expired. The body is empty. */
+            /** @description No access token, or it is invalid or expired. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
             /** @description Signed in without the required role (`hasRole('ADMIN')`). */
             403: {
@@ -3296,7 +3386,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...). */
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -3325,14 +3415,16 @@ export interface operations {
                     "application/json": components["schemas"]["ApiResponseUserTokenSummaryDto"];
                 };
             };
-            /** @description No access token, or it is invalid or expired. The body is empty. */
+            /** @description No access token, or it is invalid or expired. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
-            /** @description Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...). */
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -3361,14 +3453,16 @@ export interface operations {
                     "application/json": components["schemas"]["AppUser"];
                 };
             };
-            /** @description No access token, or it is invalid or expired. The body is empty. */
+            /** @description No access token, or it is invalid or expired. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
-            /** @description Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...). */
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -3399,14 +3493,16 @@ export interface operations {
                     "application/json": components["schemas"]["AppUser"];
                 };
             };
-            /** @description No access token, or it is invalid or expired. The body is empty. */
+            /** @description No access token, or it is invalid or expired. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
-            /** @description Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...). */
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -3442,14 +3538,16 @@ export interface operations {
                     "application/json": components["schemas"]["ApiResponsePaginatedResponseCredentialProfileDto"];
                 };
             };
-            /** @description No access token, or it is invalid or expired. The body is empty. */
+            /** @description No access token, or it is invalid or expired. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
-            /** @description Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...). */
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -3482,14 +3580,16 @@ export interface operations {
                     "application/json": components["schemas"]["ApiResponseString"];
                 };
             };
-            /** @description No access token, or it is invalid or expired. The body is empty. */
+            /** @description No access token, or it is invalid or expired. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
-            /** @description Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...). */
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -3520,14 +3620,16 @@ export interface operations {
                     "application/json": components["schemas"]["ApiResponseVoid"];
                 };
             };
-            /** @description No access token, or it is invalid or expired. The body is empty. */
+            /** @description No access token, or it is invalid or expired. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
-            /** @description Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...). */
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -3562,14 +3664,16 @@ export interface operations {
                     "application/json": components["schemas"]["ApiResponseVoid"];
                 };
             };
-            /** @description No access token, or it is invalid or expired. The body is empty. */
+            /** @description No access token, or it is invalid or expired. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
-            /** @description Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...). */
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -3600,14 +3704,16 @@ export interface operations {
                     "application/json": components["schemas"]["ApiResponseVoid"];
                 };
             };
-            /** @description No access token, or it is invalid or expired. The body is empty. */
+            /** @description No access token, or it is invalid or expired. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
-            /** @description Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...). */
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -3642,14 +3748,16 @@ export interface operations {
                     "application/json": components["schemas"]["ApiResponseCredentialProfileSenderDto"];
                 };
             };
-            /** @description No access token, or it is invalid or expired. The body is empty. */
+            /** @description No access token, or it is invalid or expired. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
-            /** @description Any other error, as built by RestExceptionHandler (400, 404, 409, 500, ...). */
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
             default: {
                 headers: {
                     [name: string]: unknown;

@@ -37,7 +37,7 @@ const REASONS: Record<number, string> = {
 };
 
 /**
- * The error body as RestExceptionHandler builds it: the `ApiError` schema with the fields it
+ * The error body as the backend builds it: the `ApiError` schema with the fields it
  * always sets. (Stricter than the schema, so a success body can't pass for an error body.)
  */
 export type ApiErrorResponse = ApiErrorBody &
@@ -49,7 +49,7 @@ export type ApiErrorResponse = ApiErrorBody &
  */
 export type MockBody<Op extends OperationId> = ResponseBody<Op> | ApiErrorResponse;
 
-/** An error body like the backend's RestExceptionHandler: the `ApiError` schema. */
+/** An error body like the backend's: the `ApiError` schema. */
 export function apiError(status: number, message: string, path = '') {
   return HttpResponse.json<ApiErrorResponse>(
     {
@@ -67,9 +67,10 @@ export function apiError(status: number, message: string, path = '') {
  * The backend answers 401 when the bearer token is missing or wrong. Call at
  * the top of a handler: `const denied = requireAuth(request); if (denied) return denied;`
  */
-export function requireAuth(request: Request) {
+export function requireAuth(request: Request): HttpResponse<never> | undefined {
   if (request.headers.get('Authorization') !== `Bearer ${TEST_ACCESS_TOKEN}`) {
-    return apiError(401, 'Full authentication is required to access this resource');
+    // `never`: a refusal fits any handler and doesn't decide the handler's inferred body type.
+    return apiError(401, 'Authentication is required to access this resource') as HttpResponse<never>;
   }
   return undefined;
 }

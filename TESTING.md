@@ -62,7 +62,7 @@ Handlers live in `test/msw/handlers/`, one file per feature. Each exports its ha
 
 2. Add the list to `test/msw/handlers/index.ts`: `export const handlers = [...goalHandlers, ...statementHandlers];`
 
-`apiOk(data)` wraps data the way the backend does (`{ code, message, data }`); `apiError(status, message)` returns the backend's error body (`ApiError`: `{ timestamp, status, error, message, path }`). Type fixtures and handlers from the API schema, as below, so they can't drift from the backend.
+`apiOk(data)` wraps data the way the backend does (`{ code, message, data }`); `apiError(status, message)` returns the backend's error body (`ApiError`: `{ timestamp, status, error, message, path }`, plus `code` for some business-rule errors and `fieldErrors` (`{ field?, message }`) on some 400s; a 401 and 403 carry the same body). Type fixtures and handlers from the API schema, as below, so they can't drift from the backend.
 
 To change the backend for one test only (an error, an empty list), override it with `server.use`. Overrides are removed after each test.
 

@@ -1,3 +1,4 @@
+import type { DefaultBodyType } from 'msw';
 import { http, HttpResponse } from 'msw/http';
 import type { Project, ProjectListview } from '@/lib/api/service/project-service';
 import { apiUrl } from '../../api';
@@ -61,7 +62,7 @@ export const projectHandlers = [
       empty: projectListFixtures.length === 0,
     });
   }),
-  http.get(apiUrl('/projects/:projectId'), ({ request, params }) => {
+  http.get<{ projectId: string }, never, DefaultBodyType>(apiUrl('/projects/:projectId'), ({ request, params }) => {
     const denied = requireAuth(request);
     if (denied) return denied;
     const project = projectFixtures.find((p) => p.id === params.projectId);
