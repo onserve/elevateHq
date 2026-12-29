@@ -1,6 +1,8 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw/http';
+import { toast } from 'sonner';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { QueryProvider } from '@/components/providers/query-provider';
 import { apiUrl } from '@/test/api';
 import { apiOk } from '@/test/msw/responses';
 import { server } from '@/test/msw/server';
@@ -195,5 +197,74 @@ describe('UploadStatement', () => {
     await user.click(screen.getByRole('button', { name: 'Upload' }));
 
     await waitFor(() => expect(push).toHaveBeenCalled());
+  });
+
+  it("leaves refusals to the screen under the app's own QueryProvider", async () => {
+    const error = vi.spyOn(toast, 'error');
+    answerUploads(refuse('PDF_PASSWORD_REQUIRED'), refuse('PDF_PASSWORD_INCORRECT'));
+    const { user } = renderWithProviders(
+      <QueryProvider>
+        <UploadStatement />
+      </QueryProvider>,
+    );
+    await user.upload(screen.getByLabelText('PDF file'), pdf());
+    await user.click(screen.getByRole('button', { name: 'Bank' }));
+    await user.click(await screen.findByRole('button', { name: 'Upload' }));
+    await user.type(await screen.findByLabelText('Statement password'), 'guess');
+    await user.click(unlockButton());
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Incorrect password.');
+    expect(error).not.toHaveBeenCalled();
+  });
+
+  it('says when the file was already uploaded', async () => {
+    answerUploads(HttpResponse.json({ status: 409, message: 'Duplicate' }, { status: 409 }));
+
+    await submit();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent("You've already uploaded this file.");
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it('keeps typing when the saved passwords arrive late', async () => {
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    server.use(
+      http.get(apiUrl('/vault'), async () => {
+        await held;
+        return apiOk({ content: [{ id: 'key-1', label: 'M-Pesa' }] });
+      }),
+    );
+    answerUploads(refuse('PDF_PASSWORD_REQUIRED'));
+    const user = await submit();
+
+    await user.type(await screen.findByLabelText('Statement password'), 'gue');
+    release();
+
+    expect(await screen.findByRole('button', { name: 'Use a saved password' })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByLabelText('Statement password')).toHaveValue('gue');
+  });
+
+  it("says when the saved passwords can't be loaded", async () => {
+    server.use(http.get(apiUrl('/vault'), () => refuse()));
+    answerUploads(refuse('PDF_PASSWORD_REQUIRED'));
+
+    await submit();
+
+    expect(await screen.findByText(/couldn't load your saved passwords/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Statement password')).toBeInTheDocument();
+  });
+
+  it('keeps the chosen file when a drop is refused', async () => {
+    renderWithProviders(<UploadStatement />);
+    const input = screen.getByLabelText('PDF file');
+    expect(input).not.toHaveAttribute('multiple');
+
+    fireEvent.change(input, { target: { files: [pdf()] } });
+    expect(await screen.findByText('statement.pdf')).toBeInTheDocument();
+    fireEvent.change(input, { target: { files: [new File(['x'], 'photo.png', { type: 'image/png' })] } });
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Choose a PDF file.');
+    expect(screen.getByText('statement.pdf')).toBeInTheDocument();
   });
 });

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useDropzone, type FileRejection } from 'react-dropzone';
@@ -18,6 +19,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import type { VaultProfile } from '@/lib/api/service/vault-service';
 import { uploadProblem } from '@/lib/api/upload-error';
 import type { Schema } from '@/lib/api/types';
 import { useUploadDocument } from '@/lib/query/use-documents';
@@ -43,6 +45,9 @@ const UNREADABLE = "This file can't be read. It may be damaged or locked in a wa
 const WRONG_PASSWORD = 'Incorrect password. Please try again.';
 const WRONG_SAVED_PASSWORD = "That saved password didn't open this file. Pick another or type it.";
 const UPLOAD_FAILED = 'Upload failed. Please try again.';
+const DUPLICATE = "You've already uploaded this file.";
+const ONE_FILE = 'Choose one PDF file.';
+const NO_SAVED_PASSWORDS = "We couldn't load your saved passwords. You can still type the password.";
 
 function fileSize(bytes: number) {
   return bytes < 1024 * 1024
@@ -80,34 +85,40 @@ const optionClass = (selected: boolean) =>
 export function UploadStatement() {
   const router = useRouter();
   const { mutate: upload, isPending, isSuccess } = useUploadDocument();
-  const { data: keys = [] } = useVaultProfiles();
+  const { data: keys = [], isError: keysFailed } = useVaultProfiles();
+  const queryClient = useQueryClient();
 
   const [step, setStep] = useState<1 | 2>(1);
   const [file, setFile] = useState<File | null>(null);
   const [type, setType] = useState<DeclaredType | null>(null);
-  const [mode, setMode] = useState<'saved' | 'typed'>('saved');
+  const [mode, setMode] = useState<'saved' | 'typed'>('typed');
   const [keyId, setKeyId] = useState<string | null>(null);
   const [password, setPassword] = useState('');
   const [save, setSave] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // With nothing saved there is only the typed password to offer.
+  // Chosen on reaching step 2, so a list that arrives later doesn't take over from typing.
   const useSaved = mode === 'saved' && keys.length > 0;
   const selectedKey = keys.find((key) => key.id === keyId) ?? keys[0];
   const busy = isPending || isSuccess;
 
   const { getRootProps, getInputProps, isDragActive, open } = useDropzone({
     accept: { 'application/pdf': ['.pdf'] },
-    maxFiles: 1,
+    multiple: false,
     maxSize: MAX_BYTES,
     noClick: true,
     noKeyboard: true,
     disabled: busy,
     onDrop: (accepted: File[], rejected: FileRejection[]) => {
-      setFile(accepted[0] ?? null);
-      if (accepted.length > 0) setError(null);
-      else if (rejected[0]?.errors.some((e) => e.code === 'file-too-large')) setError(TOO_LARGE);
-      else setError(NOT_PDF);
+      // A refused drop leaves the file already chosen in place.
+      if (accepted.length > 0) {
+        setFile(accepted[0]);
+        setError(null);
+        return;
+      }
+      const codes = rejected[0]?.errors.map((e) => e.code) ?? [];
+      if (codes.includes('too-many-files')) setError(ONE_FILE);
+      else setError(codes.includes('file-too-large') ? TOO_LARGE : NOT_PDF);
     },
   });
 
@@ -138,9 +149,14 @@ export function UploadStatement() {
             back();
             setFile(null);
             setError(UNREADABLE);
+          } else if (problem === 'duplicate') {
+            setError(DUPLICATE);
           } else if (problem === 'other') {
             setError(UPLOAD_FAILED);
           } else if (step === 1) {
+            // Read from the cache: `keys` here is from the render that started the upload.
+            const saved = queryClient.getQueryData<VaultProfile[]>(['vault-profiles']);
+            setMode(saved?.length ? 'saved' : 'typed');
             setStep(2);
           } else {
             setError(useSaved ? WRONG_SAVED_PASSWORD : WRONG_PASSWORD);
@@ -248,6 +264,12 @@ export function UploadStatement() {
               <strong className="break-all">{file?.name} is locked.</strong> Enter its password and we’ll read it.
             </span>
           </p>
+
+          {keysFailed && keys.length === 0 && (
+            <p role="status" className="text-[13px] text-muted-foreground">
+              {NO_SAVED_PASSWORDS}
+            </p>
+          )}
 
           {keys.length > 0 && (
             <button

@@ -10,11 +10,13 @@ export class UploadError extends Error {
   }
 }
 
-export type UploadProblem = 'password-required' | 'password-incorrect' | 'unreadable' | 'other';
+export type UploadProblem = 'password-required' | 'password-incorrect' | 'unreadable' | 'duplicate' | 'other';
 
 export function uploadProblem(error: unknown): UploadProblem {
   if (!(error instanceof Error)) return 'other';
   const code = error instanceof UploadError ? error.code : undefined;
+  // The only refusal with this status, and it has no code.
+  if (error instanceof UploadError && error.status === 409) return 'duplicate';
   if (code === 'PDF_PASSWORD_REQUIRED') return 'password-required';
   if (code === 'PDF_PASSWORD_INCORRECT') return 'password-incorrect';
   if (code === 'PDF_UNREADABLE') return 'unreadable';

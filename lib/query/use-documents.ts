@@ -49,11 +49,15 @@ export function useDocument(id: string) {
   });
 }
 
-/** No error toast: the upload screen explains a refusal where it happened. */
 export function useUploadDocument() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    // The variables hold the statement password: don't keep them once the screen is gone.
+    gcTime: 0,
+    // The upload screen explains a refusal where it happened. Without this, QueryProvider's
+    // default handler would toast every one, including the expected locked-file step.
+    onError: () => {},
     mutationFn: async ({ file, ...fields }: UploadInput) => {
       const formData = new FormData();
       formData.append('file', file);
