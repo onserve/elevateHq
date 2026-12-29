@@ -76,7 +76,7 @@ function DocumentCard({ doc, formattedDate }: { doc: DocumentRecord; formattedDa
             </span>
             {doc.confidenceScore > 0 && (
               <span className="text-emerald-600 dark:text-emerald-400 font-medium">
-                {doc.confidenceScore}% confidence
+                {Math.round(doc.confidenceScore * 100)}% confidence
               </span>
             )}
           </div>
