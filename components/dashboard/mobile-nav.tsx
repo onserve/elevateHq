@@ -96,7 +96,7 @@ export function MobileNav() {
           {items.map((item) => {
             const Icon = item.icon;
             // Nested routes (/statements/[id]) keep their section highlighted.
-        const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
+            const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
 
             return (
               <Link
