@@ -48,9 +48,7 @@ function backend({
   server.use(
     http.get(apiUrl('/google/status'), () => apiOk(status)),
     http.get(apiUrl('/google/senders'), () => apiOk(senders)),
-    http.get(apiUrl('/vault'), () =>
-      apiOk({ content: [{ id: 'k1', label: 'Bank statements' }] }),
-    ),
+    http.get(apiUrl('/vault'), () => apiOk({ content: [{ id: 'k1', label: 'Bank statements' }] })),
     http.post(apiUrl('/google/disconnect'), async ({ request }) => {
       await record(request);
       status = { status: 'DISCONNECTED' };
@@ -170,7 +168,9 @@ describe('EmailStatements', () => {
     await user.click(screen.getByRole('checkbox', { name: 'Watch Your bank' }));
     await user.click(screen.getByRole('button', { name: 'Save changes' }));
 
-    expect(await screen.findByText(/Pick a type and password for 1 more sender/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/Pick a type and password for 1 more sender/),
+    ).toBeInTheDocument();
     expect(sent).toEqual([
       {
         path: 'PUT /google/senders/s1',
@@ -181,9 +181,7 @@ describe('EmailStatements', () => {
 
   it('keeps the choices and claims nothing when saving fails', async () => {
     backend();
-    server.use(
-      http.put(apiUrl('/google/senders/:id'), () => apiError(404, 'Sender not found')),
-    );
+    server.use(http.put(apiUrl('/google/senders/:id'), () => apiError(404, 'Sender not found')));
     const { user } = render();
 
     await user.click(await screen.findByRole('checkbox', { name: 'Watch Your bank' }));

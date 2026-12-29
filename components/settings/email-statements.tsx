@@ -162,9 +162,7 @@ export function EmailStatements() {
     const before = savedChoice(sender);
     const choice = choices[id] ?? before;
     const changed =
-      choice.watched !== before.watched ||
-      choice.type !== before.type ||
-      choice.key !== before.key;
+      choice.watched !== before.watched || choice.type !== before.type || choice.key !== before.key;
     const pdfCount = scan?.found.find((found) => found.id === id)?.pdfCount;
     return { id, sender, choice, changed, pdfCount, isNew: scan?.fresh.includes(id) ?? false };
   });
@@ -260,7 +258,11 @@ export function EmailStatements() {
                 {lastCheckedAt ? ` · last checked ${timeAgo(lastCheckedAt)}` : ' · not checked yet'}
               </p>
             </div>
-            <Button variant="outline" disabled={disconnect.isPending} onClick={() => disconnect.mutate()}>
+            <Button
+              variant="outline"
+              disabled={disconnect.isPending}
+              onClick={() => disconnect.mutate()}
+            >
               Disconnect
             </Button>
           </div>
@@ -413,7 +415,9 @@ export function EmailStatements() {
                                   change(id, choice, { password: event.target.value })
                                 }
                               />
-                              <p className="text-xs">Saved to your vault: the check runs without you.</p>
+                              <p className="text-xs">
+                                Saved to your vault: the check runs without you.
+                              </p>
                             </div>
                           )}
                         </td>
@@ -444,7 +448,10 @@ export function EmailStatements() {
         </section>
       )}
 
-      <p role="status" className="flex items-center gap-2 text-sm font-medium text-emerald-700 empty:hidden dark:text-emerald-400">
+      <p
+        role="status"
+        className="flex items-center gap-2 text-sm font-medium text-emerald-700 empty:hidden dark:text-emerald-400"
+      >
         {message && (
           <>
             <CircleCheck aria-hidden="true" className="size-4" />
