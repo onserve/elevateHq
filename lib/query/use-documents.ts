@@ -14,6 +14,12 @@ import {
 } from '@/lib/api/service/document-service';
 import { toast } from 'sonner';
 import { UploadError } from '@/lib/api/upload-error';
+import type { Schema } from '@/lib/api/types';
+
+export type UploadInput = Pick<
+  Schema<'DocumentUploadRequest'>,
+  'declaredType' | 'password' | 'savePassword' | 'vaultProfileId'
+> & { file: File };
 
 export function useRecentDocuments(page = 0, size = 10) {
   return useQuery({
@@ -43,29 +49,25 @@ export function useDocument(id: string) {
   });
 }
 
+/** No error toast: the upload screen explains a refusal where it happened. */
 export function useUploadDocument() {
   const queryClient = useQueryClient();
-  
+
   return useMutation({
-    mutationFn: async ({ file, source, password }: { file: File; source: string; password?: string }) => {
+    mutationFn: async ({ file, ...fields }: UploadInput) => {
       const formData = new FormData();
       formData.append('file', file);
-      formData.append('source', source);
-      if (password) {
-        formData.append('password', password);
-      }
+      for (const [name, value] of Object.entries(fields)) formData.append(name, String(value));
       const result = await uploadDocument(formData);
       if (!result.ok) {
         throw new UploadError(result.status, result.message, result.code);
       }
       return result.document;
     },
-    onSuccess: () => {
+    onSuccess: (_document, { savePassword }) => {
       queryClient.invalidateQueries({ queryKey: ['documents'] });
+      if (savePassword) queryClient.invalidateQueries({ queryKey: ['vault-profiles'] });
       toast.success('Document uploaded successfully.');
-    },
-    onError: (error: Error) => {
-      toast.error(getErrorMessage(error, 'Failed to upload document.'));
     },
   });
 }

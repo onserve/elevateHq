@@ -56,7 +56,11 @@ export type UploadResult =
 
 export async function uploadDocument(formData: FormData): Promise<UploadResult> {
   try {
-    const response = await serverApi.post<Schema<'DocumentUploadResponse'>>('/documents/upload', formData);
+    const response = await serverApi.post<Schema<'DocumentUploadResponse'>>('/documents/upload', formData, {
+      // A retry would store a 30MB statement twice if the first attempt was only slow.
+      retries: 0,
+      timeout: 120_000,
+    });
     revalidatePath('/statements');
     return { ok: true, document: response.data };
   } catch (error) {
