@@ -23,4 +23,13 @@ describe('PageHeader', () => {
     expect(container.querySelector('p')).toBeNull();
     expect(screen.getByRole('heading', { name: 'Goals' })).toBeInTheDocument();
   });
+
+  it('uses the 30px title unless another size is given', () => {
+    const { rerender } = render(<PageHeader title="Goals" />);
+    expect(screen.getByRole('heading', { name: 'Goals' })).toHaveClass('text-3xl');
+
+    rerender(<PageHeader title="Goals" titleSize={36} />);
+    expect(screen.getByRole('heading', { name: 'Goals' })).toHaveClass('text-4xl');
+    expect(screen.getByRole('heading', { name: 'Goals' })).not.toHaveClass('text-3xl');
+  });
 });

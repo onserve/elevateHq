@@ -22,4 +22,26 @@ describe('StatusPill', () => {
       'dark:bg-emerald-950',
     );
   });
+
+  it('has a brand tone with light and dark colours', () => {
+    render(<StatusPill tone="brand">Fintech</StatusPill>);
+
+    expect(screen.getByText('Fintech')).toHaveClass(
+      'bg-[#e6efea]',
+      'text-[#005d2d]',
+      'dark:bg-[#005d2d]/40',
+      'dark:text-[#a9d5bd]',
+    );
+  });
+
+  it('has an outlined tone that follows the theme', () => {
+    render(<StatusPill tone="outline">Not yet</StatusPill>);
+
+    expect(screen.getByText('Not yet')).toHaveClass(
+      'border',
+      'border-border',
+      'bg-background',
+      'text-muted-foreground',
+    );
+  });
 });

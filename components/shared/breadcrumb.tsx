@@ -9,16 +9,19 @@ export interface BreadcrumbItem {
   icon?: LucideIcon;
 }
 
-/** The trail to the current page. The last item is the current page. */
+/**
+ * The trail to the current page. A last item without an `href` is the current
+ * page; with one it stays a link, as in a lone link back to the parent page.
+ */
 export function Breadcrumb({ items, className }: { items: BreadcrumbItem[]; className?: string }) {
   return (
     <nav aria-label="Breadcrumb" className={cn('text-[13px] text-muted-foreground', className)}>
       <ol className="flex flex-wrap items-center gap-1.5">
         {items.map(({ label, href, icon: Icon }, index) => {
-          const current = index === items.length - 1;
+          const current = index === items.length - 1 && !href;
           const content = (
             <>
-              {Icon && <Icon aria-hidden="true" className="size-4" />}
+              {Icon && <Icon aria-hidden="true" className="size-3.5" />}
               {label}
             </>
           );
@@ -28,8 +31,8 @@ export function Breadcrumb({ items, className }: { items: BreadcrumbItem[]; clas
           );
           return (
             <li key={`${index}-${label}`} className="inline-flex items-center gap-1.5">
-              {index > 0 && <ChevronRight aria-hidden="true" className="size-4" />}
-              {href && !current ? (
+              {index > 0 && <ChevronRight aria-hidden="true" className="size-3" />}
+              {href ? (
                 <Link href={href} className={cn(itemClass, 'hover:text-foreground')}>
                   {content}
                 </Link>

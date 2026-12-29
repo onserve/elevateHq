@@ -7,6 +7,10 @@ const tones = {
   info: 'bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300',
   danger: 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300',
   neutral: 'bg-[#efeeee] text-[#3f383a] dark:bg-neutral-800 dark:text-neutral-200',
+  /** The app's green, for labels such as "Fintech" or "New". */
+  brand: 'bg-[#e6efea] text-[#005d2d] dark:bg-[#005d2d]/40 dark:text-[#a9d5bd]',
+  /** For something that hasn't happened, such as "Not yet". */
+  outline: 'border border-border bg-background text-muted-foreground',
 } as const;
 
 export type StatusTone = keyof typeof tones;
