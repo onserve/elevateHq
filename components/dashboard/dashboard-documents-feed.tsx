@@ -65,7 +65,7 @@ function DocRow({ doc }: { doc: DocumentRecord }) {
 
   return (
     <Link
-      href={`/documents/${doc.id}`}
+      href={`/statements/${doc.id}`}
       className="flex items-start gap-3 py-3.5 border-b border-border last:border-b-0 hover:bg-muted/30 -mx-1 px-2 rounded-lg transition-colors group"
     >
       <div className="mt-0.5">
@@ -120,7 +120,7 @@ export function DashboardDocumentsFeed() {
             <span className="font-semibold text-foreground">Statements</span>
           </div>
           <Link
-            href="/documents"
+            href="/statements"
             className="flex items-center gap-1 text-xs text-muted-foreground hover:text-accent transition-colors font-medium"
           >
             View all <ArrowRight className="h-3 w-3" />
@@ -150,7 +150,7 @@ export function DashboardDocumentsFeed() {
 
         {/* Upload CTA */}
         <button
-          onClick={() => router.push('/documents')}
+          onClick={() => router.push('/statements')}
           className="mt-4 w-full flex items-center justify-center gap-2 py-3 rounded-xl border-2 border-dashed border-border text-sm text-muted-foreground hover:border-accent/40 hover:text-accent hover:bg-accent/5 transition-all duration-200"
         >
           <Upload className="h-4 w-4" />

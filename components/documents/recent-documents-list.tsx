@@ -122,7 +122,7 @@ export function RecentDocumentsList() {
             });
 
             return isCompleted ? (
-              <Link key={doc.id} href={`/documents/${doc.id}`} className="block">
+              <Link key={doc.id} href={`/statements/${doc.id}`} className="block">
                 <DocumentCard doc={doc} formattedDate={formattedDate} />
               </Link>
             ) : (

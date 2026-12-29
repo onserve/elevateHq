@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation';
 import { auth } from '@/lib/auth/auth';
 import { DashboardShell } from '@/components/dashboard/shell';
 import { AdminSidebar } from '@/components/admin/admin-sidebar';
+import { AiAssistantFloat } from '@/components/agent/ai-assistant-float';
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const session = await auth();
@@ -24,6 +25,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           {children}
         </main>
       </div>
+      <AiAssistantFloat />
     </DashboardShell>
   );
 }

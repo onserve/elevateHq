@@ -3,14 +3,14 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, CheckSquare, File, Settings, Briefcase } from 'lucide-react';
+import { LayoutDashboard, CheckSquare, File, Settings, Briefcase, Wallet, Target } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useFeatures } from '@/components/providers/features-provider';
 import type { FeatureName } from '@/lib/features';
 
 /**
- * Mobile navigation items
- * Only show the most important 5 items on mobile
+ * Mobile navigation items, in the sidebar's order.
+ * Five with the parked features off.
  */
 const mobileNav: {
   id: string;
@@ -27,6 +27,12 @@ const mobileNav: {
     href: '/dashboard',
   },
   {
+    id: 'document',
+    name: 'Statements',
+    icon: File,
+    href: '/statements',
+  },
+  {
     id: 'projects',
     name: 'Projects',
     icon: Briefcase,
@@ -34,10 +40,16 @@ const mobileNav: {
     feature: 'projects',
   },
   {
-    id: 'document',
-    name: 'Statements',
-    icon: File,
-    href: '/documents',
+    id: 'finance',
+    name: 'Finance',
+    icon: Wallet,
+    href: '/finance',
+  },
+  {
+    id: 'goals',
+    name: 'Goals',
+    icon: Target,
+    href: '/goals',
   },
   {
     id: 'tasks',
@@ -62,7 +74,7 @@ const mobileNav: {
  * - Only visible on mobile (< lg breakpoint)
  *
  * Design decisions:
- * - Limit to 5 items (mobile screen space is limited)
+ * - Five items while the parked features are off (mobile screen space is limited)
  * - Fixed at bottom of screen
  * - Always visible (doesn't collapse)
  * - High z-index to stay on top of content
@@ -83,12 +95,14 @@ export function MobileNav() {
         <div className="flex justify-around items-center h-16">
           {items.map((item) => {
             const Icon = item.icon;
-            const isActive = pathname === item.href;
+            // Nested routes (/statements/[id]) keep their section highlighted.
+        const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
 
             return (
               <Link
                 key={item.id}
                 href={item.href}
+                aria-current={isActive ? 'page' : undefined}
                 className={cn(
                   'flex flex-col items-center justify-center flex-1 h-full gap-1 transition-colors',
                   isActive ? 'text-accent' : 'text-muted-foreground hover:text-foreground',

@@ -55,7 +55,7 @@ export function DashboardQuickActions() {
       label: 'Upload Doc',
       description: 'Extract transactions',
       icon: Upload,
-      onClick: () => router.push('/documents'),
+      onClick: () => router.push('/statements'),
     },
     {
       id: 'view-finance',

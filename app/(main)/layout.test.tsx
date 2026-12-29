@@ -22,7 +22,7 @@ vi.mock('@/components/dashboard/header', () => ({
 }));
 // The floating widgets load their own data (release notes, chat) and have no navigation.
 vi.mock('@/components/feedback/feedback-widget', () => ({ FeedbackWidget: () => null }));
-vi.mock('@/components/agent/ai-assistant-float', () => ({ AiAssistantFloat: () => null }));
+vi.mock('@/components/agent/ai-assistant-float', () => ({ AiAssistantFloat: () => <div>AI button</div> }));
 
 /** The layout is an async Server Component: await it (it reads the flags), then render it. */
 async function renderLayout() {
@@ -42,7 +42,7 @@ function navLinkNames() {
 
 const PARKED_NAV = [
   ['Dashboard', 'Statements', 'Finance', 'Goals', 'Settings'],
-  ['Home', 'Statements', 'Settings'],
+  ['Home', 'Statements', 'Finance', 'Goals', 'Settings'],
 ];
 
 describe('(main) layout: parked features in the navigation', () => {
@@ -53,6 +53,7 @@ describe('(main) layout: parked features in the navigation', () => {
 
     expect(navLinkNames()).toEqual(PARKED_NAV);
     expect(screen.getByText('Page content')).toBeInTheDocument();
+    expect(screen.getByText('AI button')).toBeInTheDocument();
     expect(requests).toEqual(['GET /features']);
   });
 
@@ -63,7 +64,7 @@ describe('(main) layout: parked features in the navigation', () => {
 
     expect(navLinkNames()).toEqual([
       ['Dashboard', 'Statements', 'Projects', 'Finance', 'Goals', 'Tasks', 'Settings'],
-      ['Home', 'Projects', 'Statements', 'Tasks', 'Settings'],
+      ['Home', 'Statements', 'Projects', 'Finance', 'Goals', 'Tasks', 'Settings'],
     ]);
   });
 
@@ -74,7 +75,7 @@ describe('(main) layout: parked features in the navigation', () => {
 
     expect(navLinkNames()).toEqual([
       ['Dashboard', 'Statements', 'Finance', 'Goals', 'Tasks', 'Settings'],
-      ['Home', 'Statements', 'Tasks', 'Settings'],
+      ['Home', 'Statements', 'Finance', 'Goals', 'Tasks', 'Settings'],
     ]);
   });
 

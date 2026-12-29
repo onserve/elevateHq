@@ -70,7 +70,7 @@ export function TransactionReviewClient({ documentId }: TransactionReviewClientP
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
       {/* Back Navigation */}
       <div>
-        <Link href="/documents" className="inline-flex items-center text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">
+        <Link href="/statements" className="inline-flex items-center text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">
           <ArrowLeft className="w-4 h-4 mr-2" />
           Back to Statements
         </Link>
