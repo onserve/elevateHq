@@ -28,6 +28,7 @@ export function AiAssistantFloat() {
       {/* Desktop Floating Button */}
       <Button
         size="icon"
+        aria-label="Open AI Assistant"
         onClick={() => setIsOpen(true)}
         className="hidden lg:flex fixed bottom-8 right-8 h-14 w-14 rounded-full shadow-lg hover:shadow-xl transition-all hover:scale-105 z-40 bg-primary text-primary-foreground"
       >
@@ -51,6 +52,7 @@ export function AiAssistantMobileTrigger() {
     <Button
       variant="ghost"
       size="icon"
+      aria-label="Open AI Assistant"
       onClick={openAiAssistant}
       className="lg:hidden h-9 w-9 rounded-full bg-primary/10 text-primary hover:bg-primary/20"
     >

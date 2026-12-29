@@ -36,9 +36,21 @@ test.describe('signed out', () => {
     await expect(page.getByRole('button', { name: 'Sign up with email' })).toBeVisible();
   });
 
+  for (const [from, to] of [
+    ['/documents', '/statements'],
+    ['/documents/doc-1', '/statements/doc-1'],
+  ]) {
+    test(`the old URL ${from} redirects to ${to}`, async ({ request }) => {
+      const response = await request.get(from, { maxRedirects: 0 });
+
+      expect(response.status()).toBe(308);
+      expect(response.headers().location).toBe(to);
+    });
+  }
+
   // proxy.ts sends a signed-out visitor of any non-public route to the landing
   // page (/), which links to sign-in and sign-up.
-  for (const path of ['/dashboard', '/documents', '/settings']) {
+  for (const path of ['/dashboard', '/statements', '/settings']) {
     test(`a protected route (${path}) redirects to the landing page`, async ({ page }) => {
       const response = await page.goto(path);
 

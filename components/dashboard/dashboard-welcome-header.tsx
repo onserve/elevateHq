@@ -61,7 +61,7 @@ export function DashboardWelcomeHeader({ userName }: DashboardWelcomeHeaderProps
       {/* Right — action buttons */}
       <div className="flex items-center gap-2 shrink-0">
         <Button variant="outline" size="default" asChild>
-          <Link href="/documents">
+          <Link href="/statements">
             <Upload className="mr-2 h-4 w-4" />
             Upload Doc
           </Link>

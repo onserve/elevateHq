@@ -145,9 +145,9 @@ export function TransactionReview({
   return (
     <div className="space-y-8">
       {/* Back Navigation */}
-      <Link href="/documents" className="inline-flex items-center gap-2 text-accent hover:text-accent/80 transition-colors">
+      <Link href="/statements" className="inline-flex items-center gap-2 text-accent hover:text-accent/80 transition-colors">
         <ChevronLeft className="h-4 w-4" />
-        Back to Documents
+        Back to Statements
       </Link>
 
       {/* Header */}

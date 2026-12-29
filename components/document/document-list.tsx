@@ -98,7 +98,7 @@ export function DocumentList({
             {documents.map((document) => (
               <Link
                 key={document.id}
-                href={`/documents/${document.id}`}
+                href={`/statements/${document.id}`}
                 className="group block"
               >
                 <div className="flex flex-col md:flex-row md:items-center md:justify-between p-4 border border-border rounded-lg hover:border-accent/30 hover:bg-muted/30 transition-all duration-200">

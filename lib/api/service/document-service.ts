@@ -47,7 +47,7 @@ export interface DocumentRecord {
 
 export async function uploadDocument(formData: FormData): Promise<DocumentRecord> {
   const response = await serverApi.post<any>('/documents/upload', formData);
-  revalidatePath('/documents');
+  revalidatePath('/statements');
   return response.data?.data || response.data;
 }
 
@@ -82,16 +82,16 @@ export async function getExtractedTransactions(
 
 export async function submitSelectedTransactions(documentId: string, request: SelectTransactionsRequest): Promise<void> {
   const response = await serverApi.post<any>('/documents/transactions/select', request);
-  revalidatePath('/documents');
-  revalidatePath(`/documents/${documentId}`);
+  revalidatePath('/statements');
+  revalidatePath(`/statements/${documentId}`);
   revalidatePath('/finance');
   return response.data?.data || response.data;
 }
 
 export async function unselectTransactions(documentId: string, request: UnselectTransactionsRequest): Promise<void> {
   const response = await serverApi.delete<any>('/documents/transactions/unselect', { data: request });
-  revalidatePath('/documents');
-  revalidatePath(`/documents/${documentId}`);
+  revalidatePath('/statements');
+  revalidatePath(`/statements/${documentId}`);
   revalidatePath('/finance');
   return response.data?.data || response.data;
 }
