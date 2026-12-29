@@ -7,6 +7,11 @@ import { useUploadDocument } from '@/lib/query/use-documents';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
+import { uploadProblem } from '@/lib/api/upload-error';
+
+const WRONG_PASSWORD = "Incorrect password. Please try again.";
+const UNREADABLE = "This file can't be read. It may be damaged or locked in a way we don't support.";
+const UPLOAD_FAILED = "Upload failed. Please try again or use a supported file type.";
 
 export function DocumentUploadZone() {
   const { mutate: uploadDocument, isPending } = useUploadDocument();
@@ -30,13 +35,14 @@ export function DocumentUploadZone() {
       onSuccess: () => {
         setSource('');
       },
-      onError: (err: any) => {
-        const message = err?.message || '';
-        if (message.includes("Incorrect or missing PDF password")) {
+      onError: (err) => {
+        const problem = uploadProblem(err);
+        if (problem === 'password-required' || problem === 'password-incorrect') {
           setIsPasswordRequired(true);
           setPendingFile(file);
+          if (problem === 'password-incorrect') setError(WRONG_PASSWORD);
         } else {
-          setError("Upload failed. Please try again or use a supported file type.");
+          setError(problem === 'unreadable' ? UNREADABLE : UPLOAD_FAILED);
         }
       }
     });
@@ -52,12 +58,16 @@ export function DocumentUploadZone() {
         setPendingFile(null);
         setPassword('');
       },
-      onError: (err: any) => {
-        const message = err?.message || '';
-        if (message.includes("Incorrect or missing PDF password")) {
-          setError("Incorrect password. Please try again.");
+      onError: (err) => {
+        const problem = uploadProblem(err);
+        if (problem === 'password-required' || problem === 'password-incorrect') {
+          setError(WRONG_PASSWORD);
+        } else if (problem === 'unreadable') {
+          // No password will help: leave the password step.
+          handleCancelPassword();
+          setError(UNREADABLE);
         } else {
-          setError("Upload failed. Please try again or use a supported file type.");
+          setError(UPLOAD_FAILED);
         }
       }
     });

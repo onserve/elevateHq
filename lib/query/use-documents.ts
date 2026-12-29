@@ -13,6 +13,7 @@ import {
   UnselectTransactionsRequest,
 } from '@/lib/api/service/document-service';
 import { toast } from 'sonner';
+import { UploadError } from '@/lib/api/upload-error';
 
 export function useRecentDocuments(page = 0, size = 10) {
   return useQuery({
@@ -46,20 +47,24 @@ export function useUploadDocument() {
   const queryClient = useQueryClient();
   
   return useMutation({
-    mutationFn: ({ file, source, password }: { file: File; source: string; password?: string }) => {
+    mutationFn: async ({ file, source, password }: { file: File; source: string; password?: string }) => {
       const formData = new FormData();
       formData.append('file', file);
       formData.append('source', source);
       if (password) {
         formData.append('password', password);
       }
-      return uploadDocument(formData);
+      const result = await uploadDocument(formData);
+      if (!result.ok) {
+        throw new UploadError(result.status, result.message, result.code);
+      }
+      return result.document;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['documents'] });
       toast.success('Document uploaded successfully.');
     },
-    onError: (error: ApiError) => {
+    onError: (error: Error) => {
       toast.error(getErrorMessage(error, 'Failed to upload document.'));
     },
   });
