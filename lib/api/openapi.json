@@ -1,6 +1,93 @@
 {
   "components": {
     "schemas": {
+      "AccountGroupResponse": {
+        "properties": {
+          "accounts": {
+            "items": {
+              "$ref": "#/components/schemas/AccountResponse"
+            },
+            "type": "array"
+          },
+          "type": {
+            "enum": [
+              "FINTECH",
+              "BANK",
+              "SACCO",
+              "LOAN"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AccountListResponse": {
+        "properties": {
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/AccountGroupResponse"
+            },
+            "type": "array"
+          },
+          "statementsWithoutAccount": {
+            "items": {
+              "$ref": "#/components/schemas/StatementResponse"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "AccountResponse": {
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "institution": {
+            "type": "string"
+          },
+          "latestClosingBalance": {
+            "type": "number"
+          },
+          "latestClosingDate": {
+            "format": "date",
+            "type": "string"
+          },
+          "nameConfirmedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "nameOnStatement": {
+            "type": "string"
+          },
+          "numberLast4": {
+            "type": "string"
+          },
+          "statements": {
+            "items": {
+              "$ref": "#/components/schemas/StatementResponse"
+            },
+            "type": "array"
+          },
+          "type": {
+            "enum": [
+              "FINTECH",
+              "BANK",
+              "SACCO",
+              "LOAN"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "AddSenderRequest": {
         "properties": {
           "integrationId": {
@@ -99,6 +186,36 @@
         },
         "type": "object"
       },
+      "ApiResponseAccountListResponse": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/AccountListResponse"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ApiResponseAccountResponse": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/AccountResponse"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "ApiResponseCredentialProfileSenderDto": {
         "properties": {
           "code": {
@@ -152,6 +269,21 @@
           },
           "data": {
             "$ref": "#/components/schemas/DocumentUploadResponse"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ApiResponseEmailSenderDto": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/EmailSenderDto"
           },
           "message": {
             "type": "string"
@@ -228,6 +360,24 @@
           "data": {
             "items": {
               "$ref": "#/components/schemas/AdminUserTokenSummaryDto"
+            },
+            "type": "array"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ApiResponseListEmailSenderDto": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/EmailSenderDto"
             },
             "type": "array"
           },
@@ -753,6 +903,16 @@
       },
       "DocumentUploadRequest": {
         "properties": {
+          "declaredType": {
+            "enum": [
+              "FINTECH",
+              "BANK",
+              "SACCO",
+              "LOAN",
+              "OTHER"
+            ],
+            "type": "string"
+          },
           "file": {
             "format": "binary",
             "type": "string"
@@ -760,8 +920,15 @@
           "password": {
             "type": "string"
           },
+          "passwordLabel": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": "string"
+          },
+          "savePassword": {
+            "type": "boolean"
+          },
           "source": {
-            "minLength": 1,
             "type": "string"
           },
           "title": {
@@ -772,9 +939,6 @@
             "type": "string"
           }
         },
-        "required": [
-          "source"
-        ],
         "type": "object"
       },
       "DocumentUploadResponse": {
@@ -795,6 +959,59 @@
           },
           "status": {
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "EmailSenderDto": {
+        "properties": {
+          "credentialProfileId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "discoveredAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "documentType": {
+            "enum": [
+              "FINTECH",
+              "BANK",
+              "SACCO",
+              "LOAN",
+              "OTHER"
+            ],
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "lastCheckedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "lastDocumentAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "needsPassword": {
+            "description": "A locked file from this sender is waiting for a password",
+            "type": "boolean"
+          },
+          "pdfCount": {
+            "description": "PDF emails seen; only from a scan",
+            "format": "int32",
+            "type": "integer"
+          },
+          "watched": {
+            "type": "boolean"
           }
         },
         "type": "object"
@@ -1241,6 +1458,10 @@
           },
           "id": {
             "format": "uuid",
+            "type": "string"
+          },
+          "lastCheckedAt": {
+            "format": "date-time",
             "type": "string"
           },
           "status": {
@@ -1958,6 +2179,20 @@
         },
         "type": "object"
       },
+      "ReadingCheckResult": {
+        "properties": {
+          "check": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "ok": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
       "ReleaseNoteRequest": {
         "properties": {
           "body": {
@@ -2020,6 +2255,19 @@
         },
         "type": "object"
       },
+      "RenameAccountRequest": {
+        "properties": {
+          "displayName": {
+            "maxLength": 255,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "displayName"
+        ],
+        "type": "object"
+      },
       "SelectTransactionsRequest": {
         "properties": {
           "selectedTransactions": {
@@ -2065,6 +2313,100 @@
             "type": "integer"
           },
           "email": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "StatementResponse": {
+        "properties": {
+          "closingBalance": {
+            "type": "number"
+          },
+          "confidenceScore": {
+            "format": "double",
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "declaredType": {
+            "enum": [
+              "FINTECH",
+              "BANK",
+              "SACCO",
+              "LOAN",
+              "OTHER"
+            ],
+            "type": "string"
+          },
+          "extractedTransactions": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "filename": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "openingBalance": {
+            "type": "number"
+          },
+          "periodEnd": {
+            "format": "date",
+            "type": "string"
+          },
+          "periodStart": {
+            "format": "date",
+            "type": "string"
+          },
+          "readingCheck": {
+            "items": {
+              "$ref": "#/components/schemas/ReadingCheckResult"
+            },
+            "type": "array"
+          },
+          "readingCheckStatus": {
+            "enum": [
+              "NOT_RUN",
+              "PASSED",
+              "NEEDS_CHECK",
+              "FAILED"
+            ],
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "sourceChannel": {
+            "enum": [
+              "UPLOAD",
+              "GMAIL"
+            ],
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "UPLOADED",
+              "NEEDS_PASSWORD",
+              "PROCESSING",
+              "COMPLETED",
+              "FAILED",
+              "QUOTA_EXCEEDED",
+              "ARCHIVED"
+            ],
+            "type": "string"
+          },
+          "summaryIn": {
+            "type": "number"
+          },
+          "summaryOut": {
+            "type": "number"
+          },
+          "uploadedDate": {
+            "format": "date-time",
             "type": "string"
           }
         },
@@ -2269,6 +2611,32 @@
         ],
         "type": "object"
       },
+      "UpdateSenderRequest": {
+        "properties": {
+          "credentialProfileId": {
+            "description": "The vault key that opens its PDFs; absent means no password",
+            "format": "uuid",
+            "type": "string"
+          },
+          "documentType": {
+            "enum": [
+              "FINTECH",
+              "BANK",
+              "SACCO",
+              "LOAN",
+              "OTHER"
+            ],
+            "type": "string"
+          },
+          "watched": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "watched"
+        ],
+        "type": "object"
+      },
       "UserTokenSummaryDto": {
         "properties": {
           "billingPeriodEnd": {
@@ -2332,6 +2700,107 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/accounts": {
+      "get": {
+        "operationId": "getAccounts",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseAccountListResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
+          }
+        },
+        "tags": [
+          "accounts"
+        ]
+      }
+    },
+    "/api/v1/accounts/{id}": {
+      "patch": {
+        "operationId": "renameAccount",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenameAccountRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseAccountResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
+          }
+        },
+        "tags": [
+          "accounts"
+        ]
+      }
+    },
     "/api/v1/agent/chat": {
       "post": {
         "operationId": "chat",
@@ -2600,6 +3069,7 @@
     },
     "/api/v1/documents/upload": {
       "post": {
+        "description": "Stores the file and returns at once; it is read in the background. Send declaredType, or the older source field. An error stores nothing. For a locked PDF, send it again with password or vaultProfileId. The password is saved to the vault only with savePassword=true.",
         "operationId": "uploadDocument",
         "requestBody": {
           "content": {
@@ -2622,6 +3092,16 @@
             },
             "description": "OK"
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "The file or a field is not valid. `code` is `PDF_PASSWORD_REQUIRED` (locked, no password or vault key sent), `PDF_PASSWORD_INCORRECT` (the one sent did not open it) or `PDF_UNREADABLE` (damaged, or a kind of lock we don't support); absent for other invalid input, which may list `fieldErrors`."
+          },
           "401": {
             "content": {
               "application/json": {
@@ -2631,6 +3111,16 @@
               }
             },
             "description": "No access token, or it is invalid or expired."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "The vault key doesn't exist or isn't yours. No `code`."
           },
           "default": {
             "content": {
@@ -4151,6 +4641,147 @@
         ]
       }
     },
+    "/api/v1/google/senders": {
+      "get": {
+        "operationId": "listEmailSenders",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListEmailSenderDto"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
+          }
+        },
+        "tags": [
+          "google"
+        ]
+      }
+    },
+    "/api/v1/google/senders/scan": {
+      "post": {
+        "operationId": "scanEmailSenders",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListEmailSenderDto"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
+          }
+        },
+        "tags": [
+          "google"
+        ]
+      }
+    },
+    "/api/v1/google/senders/{id}": {
+      "put": {
+        "operationId": "updateEmailSender",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSenderRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseEmailSenderDto"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
+          }
+        },
+        "tags": [
+          "google"
+        ]
+      }
+    },
     "/api/v1/google/status": {
       "get": {
         "operationId": "getGoogleStatus",
@@ -5477,6 +6108,9 @@
     }
   ],
   "tags": [
+    {
+      "name": "accounts"
+    },
     {
       "name": "agent"
     },
