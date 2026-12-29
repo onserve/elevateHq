@@ -168,9 +168,9 @@ describe('EmailStatements', () => {
     await user.click(screen.getByRole('checkbox', { name: 'Watch Your bank' }));
     await user.click(screen.getByRole('button', { name: 'Save changes' }));
 
-    expect(
-      await screen.findByText(/Pick a type and password for 1 more sender/),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'SHOFCO is not watched yet: pick a type and password.',
+    );
     expect(sent).toEqual([
       {
         path: 'PUT /google/senders/s1',
@@ -187,9 +187,114 @@ describe('EmailStatements', () => {
     await user.click(await screen.findByRole('checkbox', { name: 'Watch Your bank' }));
     await user.click(screen.getByRole('button', { name: 'Save changes' }));
 
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Save changes' })).toBeEnabled());
+    expect(await screen.findByRole('alert')).toHaveTextContent('Your bank was not saved.');
     expect(screen.queryByText(/Saved\./)).not.toBeInTheDocument();
     expect(screen.getByRole('checkbox', { name: 'Watch Your bank' })).not.toBeChecked();
+  });
+
+  it('gives a new password a free label', async () => {
+    const sent = backend({ senders: [{ ...sacco, displayName: 'Bank statements' }] });
+    server.use(
+      http.get(apiUrl('/vault'), () =>
+        apiOk({
+          content: [
+            { id: 'k1', label: 'Bank statements' },
+            { id: 'k3', label: 'Bank statements (2)' },
+          ],
+        }),
+      ),
+    );
+    const { user } = render();
+
+    await user.click(await screen.findByRole('checkbox', { name: 'Watch Bank statements' }));
+    await user.selectOptions(screen.getByLabelText('Type for Bank statements'), 'SACCO');
+    await waitFor(() =>
+      expect(screen.getByLabelText('Password for Bank statements')).toBeEnabled(),
+    );
+    await user.selectOptions(screen.getByLabelText('Password for Bank statements'), 'new');
+    await user.type(screen.getByLabelText('New password for Bank statements'), 'secret');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    await screen.findByText(/Saved\./);
+    expect(sent[0].body).toEqual({ label: 'Bank statements (3)', plainPassword: 'secret' });
+  });
+
+  it('still unwatches a sender when another one fails to save', async () => {
+    const other = { ...sacco, id: 's0', documentType: 'SACCO' as const };
+    const sent = backend({ senders: [other, bank] });
+    server.use(http.post(apiUrl('/vault'), () => apiError(400, 'Refused')));
+    const { user } = render();
+
+    await user.click(await screen.findByRole('checkbox', { name: 'Watch SHOFCO' }));
+    await waitFor(() => expect(screen.getByLabelText('Password for SHOFCO')).toBeEnabled());
+    await user.selectOptions(screen.getByLabelText('Password for SHOFCO'), 'new');
+    await user.type(screen.getByLabelText('New password for SHOFCO'), 'secret');
+    await user.click(screen.getByRole('checkbox', { name: 'Watch Your bank' }));
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('SHOFCO was not saved.');
+    expect(sent.map((call) => call.path)).toEqual(['PUT /google/senders/s1']);
+    expect(screen.getByText(/Saved\. 0 senders watched/)).toBeInTheDocument();
+  });
+
+  it('counts a watched sender with no type and says when its change was not saved', async () => {
+    const sent = backend({
+      senders: [{ ...bank, documentType: undefined, credentialProfileId: undefined }],
+    });
+    const { user } = render();
+
+    expect(await screen.findByText(/1 of 1 watched/)).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'Watch Your bank' })).toBeChecked();
+    expect(screen.getByText('Watched, choose a type')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByLabelText('Password for Your bank')).toBeEnabled());
+    await user.selectOptions(screen.getByLabelText('Password for Your bank'), 'k1');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Your change to Your bank was not saved: pick a type and password.',
+    );
+    expect(sent).toEqual([]);
+  });
+
+  it('offers a retry when the saved passwords cannot be loaded', async () => {
+    backend();
+    server.use(http.get(apiUrl('/vault'), () => apiError(403, 'No')));
+    render();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('load your saved passwords');
+    expect(screen.getByLabelText('Password for Your bank')).toBeDisabled();
+    expect(screen.getByLabelText('Password for Your bank')).toHaveValue('k1');
+  });
+
+  it('promises no next check while disconnected', async () => {
+    backend({ status: { status: 'DISCONNECTED' }, senders: [bank] });
+    const { user } = render();
+
+    await user.selectOptions(await screen.findByLabelText('Type for Your bank'), 'SACCO');
+    expect(screen.getByText('Starts once Gmail is connected')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    expect(await screen.findByText(/Nothing is read until Gmail is connected/)).toBeInTheDocument();
+  });
+
+  it('locks the rows while saving', async () => {
+    backend();
+    let release = () => {};
+    server.use(
+      http.put(apiUrl('/google/senders/:id'), async () => {
+        await new Promise<void>((resolve) => (release = resolve));
+        return apiOk({});
+      }),
+    );
+    const { user } = render();
+
+    await user.click(await screen.findByRole('checkbox', { name: 'Watch Your bank' }));
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    await waitFor(() => expect(screen.getByLabelText('Type for SHOFCO')).toBeDisabled());
+    expect(screen.getByRole('checkbox', { name: 'Watch Your bank' })).toBeDisabled();
+    release();
+    await screen.findByText(/Saved\./);
   });
 
   it('says so when the settings cannot be loaded', async () => {

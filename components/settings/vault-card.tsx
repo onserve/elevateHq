@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Lock, Plus, ShieldCheck, Edit2, Trash2, Loader2, X, Eye, EyeOff } from 'lucide-react';
+import { Lock, Plus, ShieldCheck, Trash2, Loader2, X, Eye, EyeOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -86,10 +86,8 @@ export function VaultCard() {
                     <span className="text-sm font-bold text-foreground">{item.profileName}</span>
                   </div>
                   <div className="flex items-center gap-1 text-muted-foreground">
-                    <button className="p-1 hover:text-foreground transition-colors rounded-md hover:bg-muted">
-                      <Edit2 className="h-3.5 w-3.5" />
-                    </button>
                     <button
+                      aria-label={`Delete ${item.profileName}`}
                       onClick={() => deleteProfileMutation.mutate(item.id)}
                       className="p-1 hover:text-destructive transition-colors rounded-md hover:bg-muted"
                     >
@@ -99,7 +97,7 @@ export function VaultCard() {
                 </div>
 
                 <p className="text-xs text-muted-foreground">
-                  Added {item.addedAt || 'Jul 25, 2026'} · Used to unlock {item.unlockedCount || 0} documents
+                  {item.addedAt && `Added ${item.addedAt} · `}Used to unlock {item.unlockedCount} documents
                 </p>
 
                 {item.senders && item.senders.length > 0 && (
@@ -109,7 +107,7 @@ export function VaultCard() {
                         key={idx}
                         className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-muted text-muted-foreground border border-border/60"
                       >
-                        {sender.includes('equity') ? 'Equity Bank Customer Care' : sender.includes('safaricom') ? 'Safaricom M-PESA' : sender}
+                        {sender}
                       </span>
                     ))}
                   </div>

@@ -18,7 +18,7 @@ import {
   type EmailSender,
   type SenderDocumentType,
 } from '@/lib/api/service/integration-service';
-import { createVaultProfile } from '@/lib/api/service/vault-service';
+import { createVaultProfile, getVaultProfiles } from '@/lib/api/service/vault-service';
 import { getErrorMessage } from '@/lib/hooks/use-api-error';
 import {
   emailSendersKey,
@@ -53,9 +53,9 @@ const selectClass =
 const cardClass = 'rounded-xl border border-border bg-card shadow-sm';
 
 function savedChoice(sender: EmailSender): Choice {
-  // The backend keeps "no password" and "not chosen" alike, so a sender that is set up reads as
-  // "no password".
-  const setUp = sender.watched && sender.documentType && !sender.needsPassword;
+  // The backend keeps "no password" and "not chosen" alike, so a watched sender that isn't waiting
+  // for one reads as "no password".
+  const setUp = sender.watched && !sender.needsPassword;
   return {
     watched: sender.watched ?? false,
     type: sender.documentType ?? '',
@@ -72,14 +72,19 @@ function senderStatus(
   sender: EmailSender,
   choice: Choice,
   changed: boolean,
+  connected: boolean,
 ): [label: string, tone: StatusTone] {
+  const next: [string, StatusTone] = connected
+    ? ['Starts at the next check', 'success']
+    : ['Starts once Gmail is connected', 'neutral'];
   if (!choice.watched) {
     return sender.needsPassword
       ? ['Locked, waiting for set-up', 'warning']
       : ['Not watched', 'outline'];
   }
+  if (!changed && !choice.type) return ['Watched, choose a type', 'warning'];
   if (!isComplete(choice)) return ['Pick a type and password', 'warning'];
-  if (changed) return ['Starts at the next check', 'success'];
+  if (changed) return next;
   if (sender.needsPassword) return ['Locked, waiting for a password', 'warning'];
   if (sender.lastDocumentAt) {
     const day = new Date(sender.lastDocumentAt).toLocaleDateString('en-GB', {
@@ -88,7 +93,7 @@ function senderStatus(
     });
     return [`Read ${day}`, 'success'];
   }
-  return ['Starts at the next check', 'success'];
+  return next;
 }
 
 function timeAgo(iso: string) {
@@ -100,6 +105,16 @@ function timeAgo(iso: string) {
 }
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
+
+/** The backend refuses a second key with the same label. */
+async function freeLabel(wanted: string) {
+  const taken = new Set((await getVaultProfiles()).map((profile) => profile.profileName));
+  let label = wanted;
+  for (let n = 2; taken.has(label); n++) label = `${wanted} (${n})`;
+  return label;
+}
+
+const nameOf = (sender: EmailSender) => sender.displayName || sender.email || 'Unknown sender';
 
 async function connect() {
   try {
@@ -118,6 +133,11 @@ export function EmailStatements() {
   const [choices, setChoices] = useState<Record<string, Choice>>({});
   const [scan, setScan] = useState<{ found: EmailSender[]; fresh: string[] } | null>(null);
   const [message, setMessage] = useState('');
+  const [problems, setProblems] = useState<string[]>([]);
+  const clearNotes = () => {
+    setMessage('');
+    setProblems([]);
+  };
 
   const searchParams = useSearchParams();
   useEffect(() => {
@@ -129,7 +149,7 @@ export function EmailStatements() {
   const disconnect = useMutation({
     mutationFn: () => disconnectGoogle(),
     onSuccess: () => {
-      setMessage('');
+      clearNotes();
       return queryClient.invalidateQueries({ queryKey: googleStatusKey });
     },
     onError: (error) => toast.error(getErrorMessage(error, 'Could not disconnect Gmail.')),
@@ -137,7 +157,7 @@ export function EmailStatements() {
 
   const scanMailbox = useMutation({
     mutationFn: () => scanEmailSenders(),
-    onMutate: () => setMessage(''),
+    onMutate: clearNotes,
     onSuccess: async (found) => {
       const known = new Set((saved.data ?? []).map((sender) => sender.id));
       const fresh = found.flatMap((sender) => (known.has(sender.id) ? [] : [sender.id ?? '']));
@@ -168,54 +188,78 @@ export function EmailStatements() {
   });
 
   const change = (id: string, current: Choice, patch: Partial<Choice>) => {
-    setMessage('');
+    clearNotes();
     setChoices((all) => ({ ...all, [id]: { ...current, ...patch } }));
   };
 
   const save = useMutation({
+    onMutate: clearNotes,
+    // Each row is saved on its own, so that one that fails doesn't hold back the others.
     mutationFn: async () => {
+      const done: string[] = [];
+      const failed: string[] = [];
       for (const { id, sender, choice, changed } of rows) {
         // A watched sender waits until it has both a type and a password.
         if (!changed || (choice.watched && !isComplete(choice))) continue;
-        let key = choice.key;
-        if (key === NEW_KEY && choice.password) {
-          const profile = await createVaultProfile({
-            profileName: sender.displayName || sender.email || 'Statement password',
-            password: choice.password,
+        try {
+          let key = choice.key;
+          if (key === NEW_KEY && choice.watched) {
+            const profile = await createVaultProfile({
+              profileName: await freeLabel(nameOf(sender)),
+              password: choice.password,
+            });
+            key = profile.id;
+            // Kept at once, so that trying again doesn't save the password twice.
+            setChoices((all) => ({ ...all, [id]: { ...choice, key, password: '' } }));
+          }
+          await updateEmailSender(id, {
+            watched: choice.watched,
+            documentType: choice.type || undefined,
+            credentialProfileId:
+              key === NEW_KEY
+                ? sender.credentialProfileId
+                : key === NO_KEY || !key
+                  ? undefined
+                  : key,
           });
-          key = profile.id;
-          // Kept at once, so that trying again doesn't save the password twice.
-          setChoices((all) => ({ ...all, [id]: { ...choice, key, password: '' } }));
+          done.push(id);
+        } catch (error) {
+          failed.push(`${nameOf(sender)} was not saved. ${getErrorMessage(error, 'Try again.')}`);
         }
-        await updateEmailSender(id, {
-          watched: choice.watched,
-          documentType: choice.type || undefined,
-          credentialProfileId:
-            key === NEW_KEY ? sender.credentialProfileId : key === NO_KEY || !key ? undefined : key,
-        });
       }
+      return { done, failed };
     },
-    onSuccess: async () => {
-      const waiting = rows.filter((row) => row.choice.watched && !isComplete(row.choice));
-      const watched = rows.filter((row) => row.choice.watched).length - waiting.length;
+    onSuccess: async ({ done, failed }) => {
+      const skipped = rows.filter(
+        (row) => row.changed && row.choice.watched && !isComplete(row.choice),
+      );
+      const watched = rows.filter((row) =>
+        done.includes(row.id) ? row.choice.watched : row.sender.watched,
+      ).length;
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: emailSendersKey }),
         queryClient.invalidateQueries({ queryKey: ['vault-profiles'] }),
       ]);
-      // Rows still waiting keep what was chosen; the rest show what is now saved.
+      // Rows that weren't saved keep what was chosen; the rest show what is now saved.
       setChoices((all) =>
-        Object.fromEntries(waiting.flatMap(({ id }) => (all[id] ? [[id, all[id]]] : []))),
+        Object.fromEntries(Object.entries(all).filter(([id]) => !done.includes(id))),
       );
-      setMessage(
-        `Saved. ${plural(watched, 'sender')} watched. Next check within 6 hours.` +
-          (waiting.length
-            ? ` Pick a type and password for ${plural(waiting.length, 'more sender')} to watch.`
-            : ''),
-      );
-    },
-    onError: async (error) => {
-      toast.error(getErrorMessage(error, 'Could not save your senders.'));
-      await queryClient.invalidateQueries({ queryKey: emailSendersKey });
+      if (done.length) {
+        setMessage(
+          `Saved. ${plural(watched, 'sender')} watched. ` +
+            (status.data?.status === 'ACTIVE'
+              ? 'Next check within 6 hours.'
+              : 'Nothing is read until Gmail is connected.'),
+        );
+      }
+      setProblems([
+        ...failed,
+        ...skipped.map(({ sender }) =>
+          sender.watched
+            ? `Your change to ${nameOf(sender)} was not saved: pick a type and password.`
+            : `${nameOf(sender)} is not watched yet: pick a type and password.`,
+        ),
+      ]);
     },
   });
 
@@ -323,6 +367,15 @@ export function EmailStatements() {
             </Button>
           </div>
 
+          {vault.isError && (
+            <div role="alert" className="flex flex-wrap items-center gap-3 px-5 py-3 text-sm">
+              <p className="flex-1">Couldn&rsquo;t load your saved passwords.</p>
+              <Button variant="outline" onClick={() => vault.refetch()}>
+                Try again
+              </Button>
+            </div>
+          )}
+
           {senders.length === 0 ? (
             <p className="px-5 py-8 text-center text-sm text-muted-foreground">
               No senders yet. Scan your inbox to find who sends you PDFs.
@@ -347,14 +400,15 @@ export function EmailStatements() {
                 </thead>
                 <tbody>
                   {rows.map(({ id, sender, choice, changed, pdfCount, isNew }) => {
-                    const name = sender.displayName || sender.email || 'Unknown sender';
-                    const [label, tone] = senderStatus(sender, choice, changed);
+                    const name = nameOf(sender);
+                    const [label, tone] = senderStatus(sender, choice, changed, connected);
                     return (
                       <tr key={id} className="border-t border-border">
                         <td className="px-3 py-2.5">
                           <Checkbox
                             aria-label={`Watch ${name}`}
                             checked={choice.watched}
+                            disabled={save.isPending}
                             onCheckedChange={(on) => change(id, choice, { watched: on === true })}
                           />
                         </td>
@@ -373,6 +427,7 @@ export function EmailStatements() {
                             aria-label={`Type for ${name}`}
                             className={selectClass}
                             value={choice.type}
+                            disabled={save.isPending}
                             onChange={(event) =>
                               change(id, choice, { type: event.target.value as Choice['type'] })
                             }
@@ -390,11 +445,21 @@ export function EmailStatements() {
                             aria-label={`Password for ${name}`}
                             className={selectClass}
                             value={choice.key}
+                            disabled={save.isPending || !vault.data}
                             onChange={(event) =>
                               change(id, choice, { key: event.target.value, password: '' })
                             }
                           >
-                            <option value="">Choose a password</option>
+                            <option value="">
+                              {vault.isPending ? 'Loading passwords…' : 'Choose a password'}
+                            </option>
+                            {/* Without this a saved key that isn't listed would read as unchosen. */}
+                            {choice.key &&
+                              choice.key !== NO_KEY &&
+                              choice.key !== NEW_KEY &&
+                              !vault.data?.some((profile) => profile.id === choice.key) && (
+                                <option value={choice.key}>Saved password</option>
+                              )}
                             {(vault.data ?? []).map((profile) => (
                               <option key={profile.id} value={profile.id}>
                                 {profile.profileName}
@@ -411,6 +476,7 @@ export function EmailStatements() {
                                 aria-label={`New password for ${name}`}
                                 placeholder="Statement password"
                                 value={choice.password}
+                                disabled={save.isPending}
                                 onChange={(event) =>
                                   change(id, choice, { password: event.target.value })
                                 }
@@ -446,6 +512,17 @@ export function EmailStatements() {
             </Button>
           </div>
         </section>
+      )}
+
+      {problems.length > 0 && (
+        <ul
+          role="alert"
+          className="space-y-1 text-sm font-medium text-amber-800 dark:text-amber-300"
+        >
+          {problems.map((problem, index) => (
+            <li key={index}>{problem}</li>
+          ))}
+        </ul>
       )}
 
       <p
