@@ -2,6 +2,7 @@
 
 import { serverApi } from '@/lib/api/server-api-client';
 import { revalidatePath } from 'next/cache';
+import type { ApiData, Schema } from '@/lib/api/types';
 
 export interface DiscoveredSender {
   senderEmail: string;
@@ -19,14 +20,7 @@ export interface SyncSenderRequest {
   senderEmail: string;
 }
 
-export interface BackendDiscoveredSender {
-  email: string;
-  count: number;
-}
-
-export interface GoogleStatusResponse {
-  status: 'ACTIVE' | 'INACTIVE' | string;
-}
+export type GoogleStatus = Schema<'IntegrationStatusDto'>;
 
 function formatSenderName(email: string): string {
   const lower = email.toLowerCase();
@@ -50,13 +44,9 @@ export async function getGoogleAuthorizeUrl(): Promise<string> {
   return response.data;
 }
 
-export async function getGoogleStatus(): Promise<string> {
-  try {
-    const response = await serverApi.get<string>('/google/status');
-    return response.data;
-  } catch {
-    return 'INACTIVE';
-  }
+export async function getGoogleStatus(): Promise<GoogleStatus> {
+  const response = await serverApi.get<GoogleStatus>('/google/status');
+  return response.data;
 }
 
 export async function confirmGoogleCallback(code: string, state: string): Promise<void> {
@@ -64,56 +54,20 @@ export async function confirmGoogleCallback(code: string, state: string): Promis
   revalidatePath('/settings');
 }
 
-export async function getDiscoveredSenders(integrationId?: string): Promise<DiscoveryResponse> {
-  try {
-    const response = await serverApi.get<BackendDiscoveredSender[]>('/google/discover-senders');
-    const rawList = Array.isArray(response.data) ? response.data : [];
+export async function getDiscoveredSenders(integrationId: string): Promise<DiscoveryResponse> {
+  const response = await serverApi.get<ApiData<'discoverSenders'>>('/google/discover-senders?size=100');
 
-    const senders: DiscoveredSender[] = rawList.map((item) => ({
-      senderEmail: item.email,
-      senderName: formatSenderName(item.email),
-      pdfCount: item.count,
-      latestSubject: 'Financial PDF Statement',
-    }));
+  const senders: DiscoveredSender[] = (response.data.content ?? []).map(({ email = '', count = 0 }) => ({
+    senderEmail: email,
+    senderName: formatSenderName(email),
+    pdfCount: count,
+    latestSubject: 'Financial PDF Statement',
+  }));
 
-    return {
-      integrationId: integrationId || 'google_primary',
-      senders,
-    };
-  } catch {
-    // Fallback response matching exact backend doc shape
-    return {
-      integrationId: integrationId || 'google_primary',
-      senders: [
-        {
-          senderEmail: 'statements@equitybank.co.ke',
-          senderName: 'Equity Bank Customer Care',
-          pdfCount: 12,
-          latestSubject: 'Your Monthly e-Statement',
-        },
-        {
-          senderEmail: 'no-reply@kcbgroup.com',
-          senderName: 'KCB Bank',
-          pdfCount: 8,
-          latestSubject: 'KCB Statement — May 2026',
-        },
-        {
-          senderEmail: 'no-reply@safaricom.co.ke',
-          senderName: 'Safaricom M-PESA',
-          pdfCount: 4,
-          latestSubject: 'M-PESA Statement',
-        },
-      ],
-    };
-  }
+  return { integrationId, senders };
 }
 
 export async function syncSender(integrationId: string, senderEmail: string): Promise<void> {
-  try {
-    await serverApi.post(`/integration/${integrationId}/sync-sender`, { senderEmail });
-  } catch (err) {
-    console.warn('[integration-service] Backend sync call fallback:', err);
-  }
+  await serverApi.post(`/google/${integrationId}/sync-sender`, { senderEmail });
   revalidatePath('/settings');
 }
-

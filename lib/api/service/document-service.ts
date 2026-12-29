@@ -1,6 +1,7 @@
 'use server';
 
-import { serverApi, PaginatedResponse } from '@/lib/api/server-api-client';
+import { serverApi, ApiError, PaginatedResponse } from '@/lib/api/server-api-client';
+import type { Schema } from '@/lib/api/types';
 import { revalidatePath } from 'next/cache';
 
 export interface ExtractedTransaction {
@@ -45,10 +46,25 @@ export interface DocumentRecord {
 }
 
 
-export async function uploadDocument(formData: FormData): Promise<DocumentRecord> {
-  const response = await serverApi.post<any>('/documents/upload', formData);
-  revalidatePath('/statements');
-  return response.data?.data || response.data;
+/**
+ * A refused upload is returned, not thrown: an error thrown by a server action reaches the
+ * browser without its `code` (and, in production, without its message).
+ */
+export type UploadResult =
+  | { ok: true; document: Schema<'DocumentUploadResponse'> }
+  | { ok: false; status: number; code?: string; message: string };
+
+export async function uploadDocument(formData: FormData): Promise<UploadResult> {
+  try {
+    const response = await serverApi.post<Schema<'DocumentUploadResponse'>>('/documents/upload', formData);
+    revalidatePath('/statements');
+    return { ok: true, document: response.data };
+  } catch (error) {
+    if (error instanceof ApiError) {
+      return { ok: false, status: error.status, code: error.code, message: error.message };
+    }
+    throw error;
+  }
 }
 
 export async function getRecentDocuments(params?: { page?: number; size?: number }): Promise<PaginatedResponse<DocumentRecord>> {

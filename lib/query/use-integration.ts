@@ -20,8 +20,8 @@ export function useGoogleStatus(enabled = true) {
 
 export function useDiscoveredSenders(integrationId?: string, enabled = true) {
   return useQuery({
-    queryKey: ['integration', integrationId || 'google_primary', 'discovery'],
-    queryFn: () => getDiscoveredSenders(integrationId),
+    queryKey: ['integration', integrationId, 'discovery'],
+    queryFn: () => getDiscoveredSenders(integrationId ?? ''),
     enabled: enabled,
     staleTime: 5 * 60 * 1000,
   });

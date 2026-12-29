@@ -14,15 +14,10 @@ export function SettingsView() {
 
   // Google Integration Status Query
   const { data: googleStatus, refetch: refetchStatus } = useGoogleStatus();
-  const [isConnected, setIsConnected] = useState<boolean>(false);
-  const [email, setEmail] = useState<string>('connected@gmail.com');
-  const [integrationId, setIntegrationId] = useState<string>('google_primary');
-
-  useEffect(() => {
-    if (googleStatus === 'ACTIVE') {
-      setIsConnected(true);
-    }
-  }, [googleStatus]);
+  const [disconnected, setDisconnected] = useState(false);
+  const isConnected = !disconnected && googleStatus?.status === 'ACTIVE';
+  const email = googleStatus?.email ?? '';
+  const integrationId = (!disconnected && googleStatus?.id) || '';
 
   // Query Hook for Discovered Senders
   const {
@@ -82,14 +77,12 @@ export function SettingsView() {
     if (integrationParam === 'gmail') {
       if (statusParam === 'success') {
         toast.success('Successfully connected to Gmail!');
-        setIsConnected(true);
         refetchStatus();
-        refetchDiscovery();
       } else if (statusParam === 'error') {
         toast.error(messageParam || 'Failed to connect Gmail integration');
       }
     }
-  }, [searchParams, refetchStatus, refetchDiscovery]);
+  }, [searchParams, refetchStatus]);
 
   // Phase 1: Gmail Connect action via backend OAuth URL
   const handleGmailConnect = async () => {
@@ -106,8 +99,7 @@ export function SettingsView() {
   };
 
   const handleGmailDisconnect = () => {
-    setIsConnected(false);
-    setIntegrationId('');
+    setDisconnected(true);
   };
 
   // Phase 2: Fetch / Discover Statements
@@ -128,7 +120,9 @@ export function SettingsView() {
     try {
       await syncSenderMutation.mutateAsync(senderEmail);
     } catch (err) {
+      // The mutation already showed the error; don't pretend a sync is running.
       console.error('Failed sending sync request:', err);
+      return;
     }
 
     // 2. Put sender into "syncing" state inline
