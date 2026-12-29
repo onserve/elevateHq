@@ -61,7 +61,7 @@ describe('DocumentUploadZone', () => {
   });
 
   it('still asks for the password when the backend sends no code', async () => {
-    answerUploads(refuse('Incorrect or missing PDF password'));
+    answerUploads(refuse('Invalid credentials. Try again'));
 
     await chooseFile();
 

@@ -19,6 +19,6 @@ export function uploadProblem(error: unknown): UploadProblem {
   if (code === 'PDF_PASSWORD_INCORRECT') return 'password-incorrect';
   if (code === 'PDF_UNREADABLE') return 'unreadable';
   // A backend without error codes says this for both a missing and a wrong password.
-  if (error.message.includes('Incorrect or missing PDF password')) return 'password-required';
+  if (error.message.includes('Invalid credentials. Try again')) return 'password-required';
   return 'other';
 }
