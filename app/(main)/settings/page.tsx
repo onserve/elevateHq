@@ -1,37 +1,32 @@
-import { Metadata } from 'next';
-import { Suspense } from 'react';
-import { SettingsView } from '@/components/settings/settings-view';
-import { Loader2 } from 'lucide-react';
+import { ChevronRight, Mail } from 'lucide-react';
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { VaultCard } from '@/components/settings/vault-card';
+import { PageHeader } from '@/components/shared/page-header';
 
 export const metadata: Metadata = {
-  title: 'Integrations & Vault Settings | ElevateHQ',
-  description: 'Manage Gmail statement discovery, automated document harvesting, and encrypted vault passwords.',
+  title: 'Settings',
+  description: 'Your email connection and statement passwords.',
 };
 
 export default function SettingsPage() {
   return (
-    <div className="min-h-full p-6 md:p-8 max-w-screen-2xl mx-auto space-y-6">
-      {/* Top Header */}
-      <div className="space-y-1">
-        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          INTEGRATIONS
-        </p>
-        <h1 className="text-3xl font-bold tracking-tight text-foreground">Integrations & Document Vault</h1>
-        <p className="text-sm text-muted-foreground">
-          Connect your inbox to automatically discover and unlock password-protected financial statements.
-        </p>
-      </div>
-
-      {/* Settings Interactive Container wrapped in Suspense for useSearchParams */}
-      <Suspense
-        fallback={
-          <div className="flex h-64 items-center justify-center rounded-2xl border border-border bg-card">
-            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-          </div>
-        }
+    <div className="mx-auto min-h-full max-w-[1180px] space-y-6 p-4 md:p-8">
+      <PageHeader title="Settings" subtitle="Your email connection and statement passwords." />
+      <Link
+        href="/settings/email"
+        className="flex items-center gap-4 rounded-xl border border-border bg-card p-4 hover:bg-muted"
       >
-        <SettingsView />
-      </Suspense>
+        <Mail aria-hidden="true" className="size-5" />
+        <span className="flex-1">
+          <span className="block font-bold text-foreground">Statements by email</span>
+          <span className="block text-sm text-muted-foreground">
+            Connect Gmail and pick the senders whose statements we read.
+          </span>
+        </span>
+        <ChevronRight aria-hidden="true" className="size-4 text-muted-foreground" />
+      </Link>
+      <VaultCard />
     </div>
   );
 }

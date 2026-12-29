@@ -6,7 +6,7 @@ export async function GET(request: NextRequest) {
   const code = searchParams.get('code');
   const state = searchParams.get('state');
 
-  const settingsUrl = new URL('/settings', request.nextUrl.origin);
+  const settingsUrl = new URL('/settings/email', request.nextUrl.origin);
 
   if (!code || !state) {
     settingsUrl.searchParams.set('integration', 'gmail');

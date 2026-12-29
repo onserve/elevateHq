@@ -1,44 +1,21 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { ApiError } from '@/lib/api/server-api-client';
-import { getErrorMessage } from '@/lib/hooks/use-api-error';
-import {
-  getDiscoveredSenders,
-  getGoogleStatus,
-  getGoogleAuthorizeUrl,
-  syncSender,
-} from '@/lib/api/service/integration-service';
-import { toast } from 'sonner';
+import { useQuery } from '@tanstack/react-query';
+import { getEmailSenders, getGoogleStatus } from '@/lib/api/service/integration-service';
 
-export function useGoogleStatus(enabled = true) {
+export const googleStatusKey = ['google-integration-status'] as const;
+export const emailSendersKey = ['email-senders'] as const;
+
+export function useGoogleStatus() {
   return useQuery({
-    queryKey: ['google-integration-status'],
+    queryKey: googleStatusKey,
     queryFn: () => getGoogleStatus(),
-    enabled,
     staleTime: 60 * 1000,
   });
 }
 
-export function useDiscoveredSenders(integrationId?: string, enabled = true) {
+export function useEmailSenders() {
   return useQuery({
-    queryKey: ['integration', integrationId, 'discovery'],
-    queryFn: () => getDiscoveredSenders(integrationId ?? ''),
-    enabled: enabled,
-    staleTime: 5 * 60 * 1000,
+    queryKey: emailSendersKey,
+    queryFn: () => getEmailSenders(),
+    staleTime: 60 * 1000,
   });
 }
-
-export function useSyncSender(integrationId: string) {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (senderEmail: string) => syncSender(integrationId, senderEmail),
-    onSuccess: (_, senderEmail) => {
-      queryClient.invalidateQueries({ queryKey: ['integration', integrationId] });
-      toast.success(`Sync queued for ${senderEmail}`);
-    },
-    onError: (error: ApiError) => {
-      toast.error(getErrorMessage(error, 'Failed to trigger sync for sender.'));
-    },
-  });
-}
-
