@@ -40,6 +40,16 @@
       },
       "AccountResponse": {
         "properties": {
+          "createdAt": {
+            "description": "When the account was created",
+            "format": "date-time",
+            "type": "string"
+          },
+          "createdFromDocumentId": {
+            "description": "The statement it was created from; null when not known or since deleted",
+            "format": "uuid",
+            "type": "string"
+          },
           "currency": {
             "type": "string"
           },
@@ -848,6 +858,18 @@
             "format": "double",
             "type": "number"
           },
+          "documentClass": {
+            "enum": [
+              "STATEMENT",
+              "OTHER"
+            ],
+            "type": "string"
+          },
+          "emailSenderId": {
+            "description": "The email sender it came from; null for an upload, or when the sender is not known",
+            "format": "uuid",
+            "type": "string"
+          },
           "embeddingStatus": {
             "enum": [
               "PENDING",
@@ -867,6 +889,19 @@
             "format": "uuid",
             "type": "string"
           },
+          "otherKind": {
+            "type": "string"
+          },
+          "pagesRead": {
+            "description": "How many pages are done, not the page being read. An estimate, from the share of the lines read. While PROCESSING, show \"Reading page min(pagesRead + 1, pagesTotal) of pagesTotal\". Null when pagesTotal is.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "pagesTotal": {
+            "description": "How many pages it has; null until reading starts, and for a file without pages (a CSV) or an OTHER document",
+            "format": "int32",
+            "type": "integer"
+          },
           "processingProgress": {
             "format": "int32",
             "type": "integer"
@@ -879,7 +914,18 @@
             "format": "int32",
             "type": "integer"
           },
+          "senderEmail": {
+            "description": "That sender's email address",
+            "type": "string"
+          },
           "source": {
+            "type": "string"
+          },
+          "sourceChannel": {
+            "enum": [
+              "UPLOAD",
+              "GMAIL"
+            ],
             "type": "string"
           },
           "status": {
@@ -2340,6 +2386,11 @@
             ],
             "type": "string"
           },
+          "emailSenderId": {
+            "description": "The email sender it came from; null for an upload, or when the sender is not known",
+            "format": "uuid",
+            "type": "string"
+          },
           "extractedTransactions": {
             "format": "int32",
             "type": "integer"
@@ -2353,6 +2404,16 @@
           },
           "openingBalance": {
             "type": "number"
+          },
+          "pagesRead": {
+            "description": "How many pages are done, not the page being read. An estimate, from the share of the lines read. While PROCESSING, show \"Reading page min(pagesRead + 1, pagesTotal) of pagesTotal\". Null when pagesTotal is.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "pagesTotal": {
+            "description": "How many pages it has; null until reading starts, and for a file without pages (a CSV)",
+            "format": "int32",
+            "type": "integer"
           },
           "periodEnd": {
             "format": "date",
@@ -2375,6 +2436,10 @@
               "NEEDS_CHECK",
               "FAILED"
             ],
+            "type": "string"
+          },
+          "senderEmail": {
+            "description": "That sender's email address",
             "type": "string"
           },
           "source": {
@@ -2590,6 +2655,26 @@
       "TransactionSelectionResponse": {
         "properties": {
           "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "UnlockDocumentRequest": {
+        "properties": {
+          "password": {
+            "type": "string"
+          },
+          "passwordLabel": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": "string"
+          },
+          "savePassword": {
+            "type": "boolean"
+          },
+          "vaultProfileId": {
+            "format": "uuid",
             "type": "string"
           }
         },
@@ -2895,6 +2980,18 @@
       "get": {
         "operationId": "getAllDocuments",
         "parameters": [
+          {
+            "in": "query",
+            "name": "documentClass",
+            "required": false,
+            "schema": {
+              "enum": [
+                "STATEMENT",
+                "OTHER"
+              ],
+              "type": "string"
+            }
+          },
           {
             "description": "Zero-based page index (0..N)",
             "in": "query",
@@ -3241,6 +3338,7 @@
     },
     "/api/v1/documents/{documentId}/reprocess": {
       "post": {
+        "description": "For a document in FAILED or QUOTA_EXCEEDED. Returns at once with the document back in UPLOADED; it is read again in the background.",
         "operationId": "reprocessDocument",
         "parameters": [
           {
@@ -3254,7 +3352,7 @@
           }
         ],
         "responses": {
-          "200": {
+          "202": {
             "content": {
               "application/json": {
                 "schema": {
@@ -3262,7 +3360,17 @@
                 }
               }
             },
-            "description": "OK"
+            "description": "Accepted"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "The document is in another status, for example already being read again. No `code`."
           },
           "401": {
             "content": {
@@ -3273,6 +3381,16 @@
               }
             },
             "description": "No access token, or it is invalid or expired."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "The document doesn't exist or isn't yours. No `code`."
           },
           "default": {
             "content": {
@@ -3367,6 +3485,98 @@
               }
             },
             "description": "No access token, or it is invalid or expired."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
+          }
+        },
+        "tags": [
+          "documents"
+        ]
+      }
+    },
+    "/api/v1/documents/{documentId}/unlock": {
+      "post": {
+        "description": "For a document in NEEDS_PASSWORD. Send password, or vaultProfileId for a saved one; the document is then read in the background. The typed password is saved to the vault only with savePassword=true. An error changes nothing.",
+        "operationId": "unlockDocument",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "documentId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnlockDocumentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseDocumentUploadResponse"
+                }
+              }
+            },
+            "description": "Accepted"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "`code` is `PDF_PASSWORD_REQUIRED` (nothing sent), `PDF_PASSWORD_INCORRECT` (the one sent did not open it) or `PDF_UNREADABLE` (damaged, or a kind of lock we don't support); absent for other invalid input, which may list `fieldErrors`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "The document or the vault key doesn't exist or isn't yours. No `code`."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "The document is not waiting for a password, for example already unlocked. No `code`."
           },
           "default": {
             "content": {
