@@ -181,6 +181,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/documents/{documentId}/unlock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description For a document in NEEDS_PASSWORD. Send password, or vaultProfileId for a saved one; the document is then read in the background. The typed password is saved to the vault only with savePassword=true. An error changes nothing, except that a file that turns out not to be a financial document is removed (`NOT_FINANCIAL`). */
+        post: operations["unlockDocument"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/features": {
         parameters: {
             query?: never;
@@ -1035,12 +1052,19 @@ export interface components {
             /** Format: double */
             confidenceScore?: number;
             /** @enum {string} */
+            documentClass?: "STATEMENT" | "OTHER";
+            /** @enum {string} */
             embeddingStatus?: "PENDING" | "COMPLETED" | "FAILED";
             /** Format: int32 */
             extractedTransactions?: number;
             filename?: string;
             /** Format: uuid */
             id?: string;
+            otherKind?: string;
+            /** Format: int32 */
+            pagesRead?: number;
+            /** Format: int32 */
+            pagesTotal?: number;
             /** Format: int32 */
             processingProgress?: number;
             /** Format: double */
@@ -1048,6 +1072,8 @@ export interface components {
             /** Format: int32 */
             selectedTransactions?: number;
             source?: string;
+            /** @enum {string} */
+            sourceChannel?: "UPLOAD" | "GMAIL";
             /** @enum {string} */
             status?: "UPLOADED" | "NEEDS_PASSWORD" | "PROCESSING" | "COMPLETED" | "FAILED" | "QUOTA_EXCEEDED" | "ARCHIVED";
             /** Format: date-time */
@@ -1063,6 +1089,7 @@ export interface components {
             savePassword?: boolean;
             source?: string;
             title?: string;
+            uploadAnyway?: boolean;
             /** Format: uuid */
             vaultProfileId?: string;
         };
@@ -1613,6 +1640,13 @@ export interface components {
         TransactionSelectionResponse: {
             message?: string;
         };
+        UnlockDocumentRequest: {
+            password?: string;
+            passwordLabel?: string;
+            savePassword?: boolean;
+            /** Format: uuid */
+            vaultProfileId?: string;
+        };
         UnselectTransactionsRequest: {
             extractedTransactionIds: string[];
         };
@@ -1819,6 +1853,7 @@ export interface operations {
     getAllDocuments: {
         parameters: {
             query?: {
+                documentClass?: "STATEMENT" | "OTHER";
                 /** @description Zero-based page index (0..N) */
                 page?: number;
                 /** @description The size of the page to be returned */
@@ -1967,7 +2002,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiResponseDocumentUploadResponse"];
                 };
             };
-            /** @description The file or a field is not valid. `code` is `PDF_PASSWORD_REQUIRED` (locked, no password or vault key sent), `PDF_PASSWORD_INCORRECT` (the one sent did not open it) or `PDF_UNREADABLE` (damaged, or a kind of lock we don't support); absent for other invalid input, which may list `fieldErrors`. */
+            /** @description The file or a field is not valid. `code` is `PDF_PASSWORD_REQUIRED` (locked, no password or vault key sent), `PDF_PASSWORD_INCORRECT` (the one sent did not open it), `PDF_UNREADABLE` (damaged, or a kind of lock we don't support) or `NOT_FINANCIAL` (not a financial document; send it again with uploadAnyway=true to keep it); absent for other invalid input, which may list `fieldErrors`. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -2157,6 +2192,77 @@ export interface operations {
             };
             /** @description No access token, or it is invalid or expired. */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    unlockDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                documentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UnlockDocumentRequest"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseDocumentUploadResponse"];
+                };
+            };
+            /** @description `code` is `PDF_PASSWORD_REQUIRED` (nothing sent), `PDF_PASSWORD_INCORRECT` (the one sent did not open it), `PDF_UNREADABLE` (damaged, or a kind of lock we don't support) or `NOT_FINANCIAL` (opened, but not a financial document, so it was removed); absent for other invalid input, which may list `fieldErrors`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description No access token, or it is invalid or expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The document or the vault key doesn't exist or isn't yours. No `code`. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The document is not waiting for a password, for example already unlocked. No `code`. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
