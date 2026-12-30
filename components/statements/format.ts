@@ -1,0 +1,58 @@
+import { formatMoney } from '@/components/shared/money';
+import type { Account, Statement } from '@/lib/api/service/account-service';
+
+export const TYPE_LABELS = {
+  FINTECH: 'Fintech',
+  BANK: 'Banks',
+  SACCO: 'SACCO apps',
+  LOAN: 'Loan apps',
+} as const;
+
+// A date without a time is read as UTC, so it is formatted in UTC too.
+function format(iso: string, options: Intl.DateTimeFormatOptions) {
+  const dateOnly = iso.length === 10;
+  return new Intl.DateTimeFormat('en-GB', { ...options, timeZone: dateOnly ? 'UTC' : undefined }).format(
+    new Date(iso),
+  );
+}
+
+/** "30 Nov" */
+export function dayMonth(iso: string) {
+  return format(iso, { day: 'numeric', month: 'short' });
+}
+
+/** "Nov", or "Sep–Nov" for a statement over several months. Null before the dates are read. */
+export function periodLabel({ periodStart, periodEnd }: Statement): string | null {
+  const end = periodEnd ?? periodStart;
+  if (!end) return null;
+  const short = (iso: string) => format(iso, { month: 'short' });
+  const first = short(periodStart ?? end);
+  const last = short(end);
+  // Two statements a year apart would otherwise look the same.
+  const year = end.slice(0, 4) === String(new Date().getFullYear()) ? '' : ` ${end.slice(0, 4)}`;
+  return `${first === last ? last : `${first}–${last}`}${year}`;
+}
+
+export function balanceText(account: Account) {
+  const amount = account.latestClosingBalance;
+  if (amount == null) return null;
+  if (!account.currency || account.currency === 'KES') return formatMoney(amount);
+  return `${account.currency} ${formatMoney(amount, { currency: false })}`;
+}
+
+/** "Reading page 2 of 4", or "Reading" before the pages are counted. */
+export function readingText({ pagesRead, pagesTotal }: { pagesRead?: number; pagesTotal?: number }) {
+  if (!pagesTotal) return 'Reading';
+  return `Reading page ${Math.min((pagesRead ?? 0) + 1, pagesTotal)} of ${pagesTotal}`;
+}
+
+export function needsCheck(statement: Statement) {
+  return statement.readingCheckStatus === 'NEEDS_CHECK' || statement.readingCheckStatus === 'FAILED';
+}
+
+export function checkReason(statement: Statement) {
+  return (
+    statement.readingCheck?.find((check) => check.ok === false && check.detail)?.detail ??
+    'The balances do not add up.'
+  );
+}
