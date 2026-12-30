@@ -4,6 +4,38 @@
  */
 
 export interface paths {
+    "/api/v1/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getAccounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["renameAccount"];
+        trace?: never;
+    };
     "/api/v1/agent/chat": {
         parameters: {
             query?: never;
@@ -93,6 +125,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** @description Stores the file and returns at once; it is read in the background. Send declaredType, or the older source field. An error stores nothing. For a locked PDF, send it again with password or vaultProfileId. The password is saved to the vault only with savePassword=true. */
         post: operations["uploadDocument"];
         delete?: never;
         options?: never;
@@ -372,6 +405,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/google/senders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listEmailSenders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/google/senders/scan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["scanEmailSenders"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/google/senders/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateEmailSender"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/google/status": {
         parameters: {
             query?: never;
@@ -632,6 +713,32 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AccountGroupResponse: {
+            accounts?: components["schemas"]["AccountResponse"][];
+            /** @enum {string} */
+            type?: "FINTECH" | "BANK" | "SACCO" | "LOAN";
+        };
+        AccountListResponse: {
+            groups?: components["schemas"]["AccountGroupResponse"][];
+            statementsWithoutAccount?: components["schemas"]["StatementResponse"][];
+        };
+        AccountResponse: {
+            currency?: string;
+            displayName?: string;
+            /** Format: uuid */
+            id?: string;
+            institution?: string;
+            latestClosingBalance?: number;
+            /** Format: date */
+            latestClosingDate?: string;
+            /** Format: date-time */
+            nameConfirmedAt?: string;
+            nameOnStatement?: string;
+            numberLast4?: string;
+            statements?: components["schemas"]["StatementResponse"][];
+            /** @enum {string} */
+            type?: "FINTECH" | "BANK" | "SACCO" | "LOAN";
+        };
         AddSenderRequest: {
             /** Format: uuid */
             integrationId?: string;
@@ -668,6 +775,18 @@ export interface components {
             field?: string;
             message?: string;
         };
+        ApiResponseAccountListResponse: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["AccountListResponse"];
+            message?: string;
+        };
+        ApiResponseAccountResponse: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["AccountResponse"];
+            message?: string;
+        };
         ApiResponseCredentialProfileSenderDto: {
             /** Format: int32 */
             code?: number;
@@ -690,6 +809,12 @@ export interface components {
             /** Format: int32 */
             code?: number;
             data?: components["schemas"]["DocumentUploadResponse"];
+            message?: string;
+        };
+        ApiResponseEmailSenderDto: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["EmailSenderDto"];
             message?: string;
         };
         ApiResponseFeedbackStatusResponse: {
@@ -720,6 +845,12 @@ export interface components {
             /** Format: int32 */
             code?: number;
             data?: components["schemas"]["AdminUserTokenSummaryDto"][];
+            message?: string;
+        };
+        ApiResponseListEmailSenderDto: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["EmailSenderDto"][];
             message?: string;
         };
         ApiResponseListGoalOption: {
@@ -923,10 +1054,14 @@ export interface components {
             uploadedDate?: string;
         };
         DocumentUploadRequest: {
+            /** @enum {string} */
+            declaredType?: "FINTECH" | "BANK" | "SACCO" | "LOAN" | "OTHER";
             /** Format: binary */
             file?: string;
             password?: string;
-            source: string;
+            passwordLabel?: string;
+            savePassword?: boolean;
+            source?: string;
             title?: string;
             /** Format: uuid */
             vaultProfileId?: string;
@@ -939,6 +1074,30 @@ export interface components {
             fileType?: string;
             filename?: string;
             status?: string;
+        };
+        EmailSenderDto: {
+            /** Format: uuid */
+            credentialProfileId?: string;
+            /** Format: date-time */
+            discoveredAt?: string;
+            displayName?: string;
+            /** @enum {string} */
+            documentType?: "FINTECH" | "BANK" | "SACCO" | "LOAN" | "OTHER";
+            email?: string;
+            /** Format: uuid */
+            id?: string;
+            /** Format: date-time */
+            lastCheckedAt?: string;
+            /** Format: date-time */
+            lastDocumentAt?: string;
+            /** @description A locked file from this sender is waiting for a password */
+            needsPassword?: boolean;
+            /**
+             * Format: int32
+             * @description PDF emails seen; only from a scan
+             */
+            pdfCount?: number;
+            watched?: boolean;
         };
         ExtractedTransactionResponse: {
             amount?: number;
@@ -1089,6 +1248,8 @@ export interface components {
             email?: string;
             /** Format: uuid */
             id?: string;
+            /** Format: date-time */
+            lastCheckedAt?: string;
             status?: string;
         };
         LinkIntegrationRequest: {
@@ -1314,6 +1475,11 @@ export interface components {
         RagQueryResponse: {
             answer?: string;
         };
+        ReadingCheckResult: {
+            check?: string;
+            detail?: string;
+            ok?: boolean;
+        };
         ReleaseNoteRequest: {
             body: string;
             title: string;
@@ -1334,6 +1500,9 @@ export interface components {
             type?: "SHIPPED" | "COMING_SOON";
             version?: string;
         };
+        RenameAccountRequest: {
+            displayName: string;
+        };
         SelectTransactionsRequest: {
             selectedTransactions: components["schemas"]["SelectedTransaction"][];
         };
@@ -1350,6 +1519,36 @@ export interface components {
             /** Format: int32 */
             count?: number;
             email?: string;
+        };
+        StatementResponse: {
+            closingBalance?: number;
+            /** Format: double */
+            confidenceScore?: number;
+            currency?: string;
+            /** @enum {string} */
+            declaredType?: "FINTECH" | "BANK" | "SACCO" | "LOAN" | "OTHER";
+            /** Format: int32 */
+            extractedTransactions?: number;
+            filename?: string;
+            /** Format: uuid */
+            id?: string;
+            openingBalance?: number;
+            /** Format: date */
+            periodEnd?: string;
+            /** Format: date */
+            periodStart?: string;
+            readingCheck?: components["schemas"]["ReadingCheckResult"][];
+            /** @enum {string} */
+            readingCheckStatus?: "NOT_RUN" | "PASSED" | "NEEDS_CHECK" | "FAILED";
+            source?: string;
+            /** @enum {string} */
+            sourceChannel?: "UPLOAD" | "GMAIL";
+            /** @enum {string} */
+            status?: "UPLOADED" | "NEEDS_PASSWORD" | "PROCESSING" | "COMPLETED" | "FAILED" | "QUOTA_EXCEEDED" | "ARCHIVED";
+            summaryIn?: number;
+            summaryOut?: number;
+            /** Format: date-time */
+            uploadedDate?: string;
         };
         SyncSenderRequest: {
             senderEmail?: string;
@@ -1417,6 +1616,16 @@ export interface components {
         UnselectTransactionsRequest: {
             extractedTransactionIds: string[];
         };
+        UpdateSenderRequest: {
+            /**
+             * Format: uuid
+             * @description The vault key that opens its PDFs; absent means no password
+             */
+            credentialProfileId?: string;
+            /** @enum {string} */
+            documentType?: "FINTECH" | "BANK" | "SACCO" | "LOAN" | "OTHER";
+            watched: boolean;
+        };
         UserTokenSummaryDto: {
             /** Format: date-time */
             billingPeriodEnd?: string;
@@ -1445,6 +1654,88 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    getAccounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseAccountListResponse"];
+                };
+            };
+            /** @description No access token, or it is invalid or expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    renameAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RenameAccountRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseAccountResponse"];
+                };
+            };
+            /** @description No access token, or it is invalid or expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     chat: {
         parameters: {
             query?: never;
@@ -1676,8 +1967,26 @@ export interface operations {
                     "application/json": components["schemas"]["ApiResponseDocumentUploadResponse"];
                 };
             };
+            /** @description The file or a field is not valid. `code` is `PDF_PASSWORD_REQUIRED` (locked, no password or vault key sent), `PDF_PASSWORD_INCORRECT` (the one sent did not open it) or `PDF_UNREADABLE` (damaged, or a kind of lock we don't support); absent for other invalid input, which may list `fieldErrors`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
             /** @description No access token, or it is invalid or expired. */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The vault key doesn't exist or isn't yours. No `code`. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2781,6 +3090,126 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiResponsePaginatedResponseSenderCountDto"];
+                };
+            };
+            /** @description No access token, or it is invalid or expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    listEmailSenders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseListEmailSenderDto"];
+                };
+            };
+            /** @description No access token, or it is invalid or expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    scanEmailSenders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseListEmailSenderDto"];
+                };
+            };
+            /** @description No access token, or it is invalid or expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    updateEmailSender: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateSenderRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseEmailSenderDto"];
                 };
             };
             /** @description No access token, or it is invalid or expired. */

@@ -1,5 +1,7 @@
 import { Metadata } from 'next';
-import { DocumentUploadZone } from '@/components/documents/document-upload-zone';
+import Link from 'next/link';
+import { Upload } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { RecentDocumentsList } from '@/components/documents/recent-documents-list';
 
 export const metadata: Metadata = {
@@ -20,7 +22,12 @@ export default function DocumentsPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2">
-          <DocumentUploadZone />
+          <Button asChild size="lg">
+            <Link href="/statements/upload">
+              <Upload aria-hidden="true" />
+              Upload a statement
+            </Link>
+          </Button>
         </div>
         <div className="lg:col-span-1">
           <RecentDocumentsList />
