@@ -16,6 +16,7 @@ import { timeAgo } from '@/lib/time-ago';
 import { AccountGroups, isNewAccount } from './account-groups';
 import { dayMonth, readingText, TYPE_LABELS } from './format';
 import { OtherDocuments } from './other-documents';
+import { FailedStatementActions, UnlockStatement } from './statement-actions';
 
 /** How long a new account's first statement counts as "just uploaded". */
 const RECENT_MS = 7 * 24 * 60 * 60 * 1000;
@@ -38,6 +39,8 @@ export function StatementsView() {
   const google = useGoogleStatus();
   const connected = google.data?.status === 'CONNECTED';
   const checked = google.data?.lastCheckedAt;
+  // Kept here: the refused file is deleted, so the banner that asked for it goes away.
+  const [notice, setNotice] = useState<string | null>(null);
 
   return (
     <div className="mx-auto flex min-h-full max-w-[1180px] flex-col gap-6 p-4 sm:p-8">
@@ -66,6 +69,15 @@ export function StatementsView() {
         }
       />
 
+      {notice && (
+        <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-amber-300 p-4 text-sm">
+          <p className="min-w-0 flex-1">{notice}</p>
+          <Button variant="outline" onClick={() => setNotice(null)}>
+            Dismiss
+          </Button>
+        </div>
+      )}
+
       {isPending ? (
         <LoadingState label="Loading your statements…" />
       ) : isError ? (
@@ -76,7 +88,7 @@ export function StatementsView() {
           </Button>
         </div>
       ) : (
-        <Accounts data={data} />
+        <Accounts data={data} onRefused={setNotice} />
       )}
 
       <OtherDocuments />
@@ -84,8 +96,15 @@ export function StatementsView() {
   );
 }
 
-function Accounts({ data }: { data: ApiData<'getAccounts'> }) {
+function Accounts({
+  data,
+  onRefused,
+}: {
+  data: ApiData<'getAccounts'>;
+  onRefused: (message: string) => void;
+}) {
   const [now] = useState(() => Date.now());
+  const [renaming, setRenaming] = useState<string | null>(null);
   const all = flatten(data);
   const reading = all.filter(({ statement }) => isReading(statement.status));
   const created = all.filter(
@@ -145,6 +164,13 @@ function Accounts({ data }: { data: ApiData<'getAccounts'> }) {
                     {type ? ` under ${TYPE_LABELS[type]}` : ''}.
                   </p>
                 </div>
+                <a
+                  href={`#account-${account?.id}`}
+                  className="text-sm font-medium text-primary underline-offset-4 hover:underline"
+                  onClick={() => setRenaming(account?.id ?? null)}
+                >
+                  Check the name
+                </a>
               </li>
             ))}
           </ul>
@@ -166,10 +192,11 @@ function Accounts({ data }: { data: ApiData<'getAccounts'> }) {
               <Link href="/settings/email">Set up this sender</Link>
             </Button>
           )}
+          <UnlockStatement statement={statement} onRefused={onRefused} />
         </div>
       ))}
 
-      <AccountGroups groups={data.groups ?? []} />
+      <AccountGroups groups={data.groups ?? []} renaming={renaming} onRenaming={setRenaming} />
 
       {unfiled.length > 0 && (
         <section aria-label="Not filed under an account">
@@ -180,9 +207,12 @@ function Accounts({ data }: { data: ApiData<'getAccounts'> }) {
                 {statement.status === 'FAILED' || statement.status === 'QUOTA_EXCEEDED' ? (
                   <>
                     <span className="font-medium">{statement.filename}</span>
-                    <StatusPill tone="danger">
-                      {statement.status === 'FAILED' ? 'Couldn’t be read' : 'Not read, limit reached'}
-                    </StatusPill>
+                    <span className="flex flex-wrap items-center gap-2">
+                      <StatusPill tone="danger">
+                        {statement.status === 'FAILED' ? 'Couldn’t be read' : 'Not read, limit reached'}
+                      </StatusPill>
+                      <FailedStatementActions statement={statement} />
+                    </span>
                   </>
                 ) : (
                   <Link href={`/statements/${statement.id}`} className="font-medium underline-offset-4 hover:underline">

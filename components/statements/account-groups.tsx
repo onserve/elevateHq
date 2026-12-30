@@ -1,9 +1,12 @@
-import { Building2, Landmark, Mail, PiggyBank, Smartphone, Upload } from 'lucide-react';
+import { Building2, Landmark, Mail, Pencil, PiggyBank, Smartphone, Upload } from 'lucide-react';
 import Link from 'next/link';
+import { useState } from 'react';
 import { StatusPill } from '@/components/shared/status-pill';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import type { Account, Statement } from '@/lib/api/service/account-service';
 import type { Schema } from '@/lib/api/types';
-import { isReading } from '@/lib/query/use-accounts';
+import { isReading, useRenameAccount } from '@/lib/query/use-accounts';
 import { cn } from '@/lib/utils';
 import {
   balanceText,
@@ -14,6 +17,7 @@ import {
   readingText,
   TYPE_LABELS,
 } from './format';
+import { FailedStatementActions } from './statement-actions';
 
 type Group = Schema<'AccountGroupResponse'>;
 
@@ -24,7 +28,9 @@ export function isNewAccount(account: Account) {
   return !!account.createdFromDocumentId && !account.nameConfirmedAt;
 }
 
-export function AccountGroups({ groups }: { groups: Group[] }) {
+type Renaming = { renaming: string | null; onRenaming: (id: string | null) => void };
+
+export function AccountGroups({ groups, renaming, onRenaming }: { groups: Group[] } & Renaming) {
   return (
     <div className="grid gap-6 xl:grid-cols-2">
       {TYPES.map((type) => {
@@ -48,7 +54,12 @@ export function AccountGroups({ groups }: { groups: Group[] }) {
             </h2>
             <div className={cn('grid gap-4', full && 'md:grid-cols-2')}>
               {accounts.map((account) => (
-                <AccountCard key={account.id} account={account} />
+                <AccountCard
+                  key={account.id}
+                  account={account}
+                  renaming={!!account.id && renaming === account.id}
+                  onRenaming={onRenaming}
+                />
               ))}
             </div>
           </section>
@@ -58,7 +69,15 @@ export function AccountGroups({ groups }: { groups: Group[] }) {
   );
 }
 
-function AccountCard({ account }: { account: Account }) {
+function AccountCard({
+  account,
+  renaming,
+  onRenaming,
+}: {
+  account: Account;
+  renaming: boolean;
+  onRenaming: Renaming['onRenaming'];
+}) {
   // The API sends the latest first; the board reads left to right in time.
   const statements = [...(account.statements ?? [])].reverse();
   const latest = account.statements?.[0];
@@ -71,10 +90,22 @@ function AccountCard({ account }: { account: Account }) {
     <article id={`account-${account.id}`} className="flex min-w-0 flex-col gap-4 rounded-xl border bg-card p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <h3 className="truncate text-base font-semibold">{account.displayName}</h3>
-            {isNew && <StatusPill tone="brand">NEW</StatusPill>}
-          </div>
+          {renaming ? (
+            <RenameForm account={account} onDone={() => onRenaming(null)} />
+          ) : (
+            <div className="flex items-center gap-2">
+              <h3 className="truncate text-base font-semibold">{account.displayName}</h3>
+              {isNew && <StatusPill tone="brand">NEW</StatusPill>}
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={`Rename ${account.displayName}`}
+                onClick={() => onRenaming(account.id ?? null)}
+              >
+                <Pencil aria-hidden="true" className="size-3.5 text-muted-foreground" />
+              </Button>
+            </div>
+          )}
           <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
             <Source aria-hidden="true" className="size-3.5 shrink-0" />
             {isNew
@@ -113,6 +144,51 @@ function AccountCard({ account }: { account: Account }) {
   );
 }
 
+function RenameForm({ account, onDone }: { account: Account; onDone: () => void }) {
+  const [name, setName] = useState(account.displayName ?? '');
+  const [error, setError] = useState<string | null>(null);
+  const { mutate, isPending } = useRenameAccount();
+
+  return (
+    <form
+      className="flex flex-wrap items-center gap-2"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!account.id || !name.trim()) return;
+        setError(null);
+        // Saved even when unchanged: that is how the name is confirmed.
+        mutate(
+          { id: account.id, name: name.trim() },
+          {
+            onSuccess: (result) => (result.ok ? onDone() : setError(result.message)),
+            onError: () => setError('The name could not be saved.'),
+          },
+        );
+      }}
+    >
+      <Input
+        aria-label="Account name"
+        className="w-52"
+        autoFocus
+        maxLength={255}
+        value={name}
+        onChange={(event) => setName(event.target.value)}
+      />
+      <Button type="submit" size="sm" disabled={isPending || !name.trim()}>
+        Save
+      </Button>
+      <Button type="button" variant="outline" size="sm" disabled={isPending} onClick={onDone}>
+        Cancel
+      </Button>
+      {error && (
+        <p role="alert" className="w-full text-xs text-red-700 dark:text-red-300">
+          {error}
+        </p>
+      )}
+    </form>
+  );
+}
+
 function MonthChip({ statement }: { statement: Statement }) {
   const label = periodLabel(statement) ?? statement.filename ?? 'Statement';
   const chip = 'inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs';
@@ -126,9 +202,10 @@ function MonthChip({ statement }: { statement: Statement }) {
   }
   if (statement.status === 'FAILED' || statement.status === 'QUOTA_EXCEEDED') {
     return (
-      <span className={cn(chip, 'border-red-300 text-red-700 dark:text-red-300')}>
+      <span className={cn(chip, 'flex-wrap border-red-300 text-red-700 dark:text-red-300')}>
         <strong>{label}</strong>
         {statement.status === 'FAILED' ? 'couldn’t be read' : 'not read, limit reached'}
+        <FailedStatementActions statement={statement} />
       </span>
     );
   }
