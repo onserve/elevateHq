@@ -18,7 +18,7 @@ export default function EmailStatementsPage() {
       />
       <PageHeader
         title="Statements by email"
-        subtitle="Pick the senders whose statements we read for you. We check them every 6 hours, so new statements arrive on their own."
+        subtitle="Pick the senders whose statements we read for you. We'll read your last 3 statements, then new ones as they arrive. We check for new ones every 6 hours."
       />
       {/* EmailStatements reads the query string Google sends the user back with. */}
       <Suspense fallback={<LoadingState />}>
