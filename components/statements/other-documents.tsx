@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import type { RegistryDocument } from '@/lib/api/service/account-service';
 import { useOtherDocuments } from '@/lib/query/use-accounts';
 import { dayMonth } from './format';
+import { DeleteStatement, FailedStatementActions, UnlockStatement } from './statement-actions';
 
 const PAGE_SIZE = 10;
 
@@ -23,10 +24,13 @@ function statusOf(document: RegistryDocument): [string, StatusTone] {
   return ['Reading', 'info'];
 }
 
-export function OtherDocuments() {
+export function OtherDocuments({ onRefused }: { onRefused: (message: string) => void }) {
   const [page, setPage] = useState(0);
   const { data, isPending, isError, refetch } = useOtherDocuments(page, PAGE_SIZE);
   const documents = data?.content ?? [];
+
+  // The last row of the last page was deleted: go back to the page that is now last.
+  if (page > 0 && data && !documents.length) setPage(Math.max(0, (data.totalPages ?? 1) - 1));
 
   // Nothing to show is the common case, and the board has no empty state for it.
   if (isPending || (!isError && !data?.totalElements)) return null;
@@ -73,7 +77,18 @@ export function OtherDocuments() {
                       {document.uploadedDate && ` · ${dayMonth(document.uploadedDate)}`}
                     </td>
                     <td className="px-4 py-3">
-                      <StatusPill tone={tone}>{label}</StatusPill>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <StatusPill tone={tone}>{label}</StatusPill>
+                        {(document.status === 'FAILED' || document.status === 'QUOTA_EXCEEDED') && (
+                          <FailedStatementActions statement={document} />
+                        )}
+                        {document.status === 'NEEDS_PASSWORD' && (
+                          <>
+                            <UnlockStatement statement={document} onRefused={onRefused} />
+                            <DeleteStatement statement={document} />
+                          </>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 );

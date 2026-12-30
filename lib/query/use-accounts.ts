@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import {
   deleteDocument,
   getAccounts,
@@ -42,13 +43,25 @@ export function useOtherDocuments(page: number, size: number) {
   });
 }
 
-/** A refusal resolves with `ok: false`. The lists are refreshed either way. */
-function useStatementAction<Input>(action: (input: Input) => Promise<ActionResult>) {
+/**
+ * A refusal resolves with `ok: false`. The lists are refreshed either way.
+ *
+ * With `failure`, a refusal or an error is toasted here, so it is said even when the refresh
+ * has removed the button. Without it, the caller says it where it happened. Either way there
+ * is an `onError`, so QueryProvider's default handler doesn't toast a second time.
+ */
+function useStatementAction<Input>(action: (input: Input) => Promise<ActionResult>, failure?: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: action,
     // The variables may hold a statement password: don't keep them.
     gcTime: 0,
+    onSuccess: (result) => {
+      if (!result.ok && failure) toast.error(result.message ?? failure);
+    },
+    onError: () => {
+      if (failure) toast.error(failure);
+    },
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['documents'] }),
   });
 }
@@ -58,11 +71,11 @@ export function useRenameAccount() {
 }
 
 export function useReprocessDocument() {
-  return useStatementAction((id: string) => reprocessDocument(id));
+  return useStatementAction((id: string) => reprocessDocument(id), 'The file could not be read again.');
 }
 
 export function useDeleteDocument() {
-  return useStatementAction((id: string) => deleteDocument(id));
+  return useStatementAction((id: string) => deleteDocument(id), 'The file could not be deleted.');
 }
 
 export function useUnlockDocument() {

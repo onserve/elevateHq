@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import { toast } from 'sonner';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -16,61 +15,51 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import type { ActionResult, Statement } from '@/lib/api/service/account-service';
+import type { Statement } from '@/lib/api/service/account-service';
 import { useDeleteDocument, useReprocessDocument, useUnlockDocument } from '@/lib/query/use-accounts';
 import { useVaultProfiles } from '@/lib/query/use-vault';
 
-function toastRefusal(fallback: string) {
-  return {
-    onSuccess: (result: ActionResult) => {
-      if (!result.ok) toast.error(result.message);
-    },
-    onError: () => {
-      toast.error(fallback);
-    },
-  };
-}
+type ActedOn = Pick<Statement, 'id' | 'filename'>;
 
-/** For a statement that was not read: try it again, or delete it. */
-export function FailedStatementActions({ statement }: { statement: Statement }) {
+/** For a file that was not read: try it again, or delete it. */
+export function FailedStatementActions({ statement }: { statement: ActedOn }) {
   const reprocess = useReprocessDocument();
-  const remove = useDeleteDocument();
-  const busy = reprocess.isPending || remove.isPending;
   const id = statement.id;
   if (!id) return null;
 
   return (
     <span className="flex items-center gap-1">
-      <Button
-        variant="ghost"
-        size="sm"
-        disabled={busy}
-        onClick={() => reprocess.mutate(id, toastRefusal('The statement could not be read again.'))}
-      >
+      <Button variant="ghost" size="sm" disabled={reprocess.isPending} onClick={() => reprocess.mutate(id)}>
         Try again
       </Button>
-      <AlertDialog>
-        <AlertDialogTrigger asChild>
-          <Button variant="ghost" size="sm" disabled={busy}>
-            Delete
-          </Button>
-        </AlertDialogTrigger>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete {statement.filename}?</AlertDialogTitle>
-            <AlertDialogDescription>The file is removed for good.</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => remove.mutate(id, toastRefusal('The statement could not be deleted.'))}
-            >
-              Delete
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <DeleteStatement statement={statement} disabled={reprocess.isPending} />
     </span>
+  );
+}
+
+export function DeleteStatement({ statement, disabled }: { statement: ActedOn; disabled?: boolean }) {
+  const remove = useDeleteDocument();
+  const id = statement.id;
+  if (!id) return null;
+
+  return (
+    <AlertDialog>
+      <AlertDialogTrigger asChild>
+        <Button variant="ghost" size="sm" disabled={disabled || remove.isPending}>
+          Delete
+        </Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Delete {statement.filename}?</AlertDialogTitle>
+          <AlertDialogDescription>The file is removed for good.</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction onClick={() => remove.mutate(id)}>Delete</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }
 
@@ -79,7 +68,7 @@ export function UnlockStatement({
   statement,
   onRefused,
 }: {
-  statement: Statement;
+  statement: ActedOn;
   onRefused: (message: string) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -99,7 +88,7 @@ function UnlockForm({
   onRefused,
   onClose,
 }: {
-  statement: Statement;
+  statement: ActedOn;
   onRefused: (message: string) => void;
   onClose: () => void;
 }) {
@@ -120,10 +109,10 @@ function UnlockForm({
         ...(keyId ? { vaultProfileId: keyId } : { password, savePassword: false }),
       });
       if (result.ok) return;
-      if (result.code === 'NOT_FINANCIAL') onRefused(result.message);
+      if (result.code === 'NOT_FINANCIAL' && result.message) onRefused(result.message);
       else if (result.code === 'PDF_PASSWORD_INCORRECT') {
         setError(keyId ? 'That saved password didn’t open this file.' : 'Incorrect password. Please try again.');
-      } else setError(result.message);
+      } else setError(result.message ?? 'The file could not be unlocked.');
     } catch {
       setError('The file could not be unlocked.');
     }

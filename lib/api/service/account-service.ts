@@ -24,14 +24,17 @@ export async function getOtherDocuments(page: number, size: number): Promise<Api
 }
 
 /** Returned, not thrown: a server action's thrown error loses its `code` and message. */
-export type ActionResult = { ok: true } | { ok: false; code?: string; message: string };
+// No `message` when the backend could not be reached: the screen then uses its own words.
+export type ActionResult = { ok: true } | { ok: false; code?: string; message?: string };
 
 async function attempt(request: () => Promise<unknown>): Promise<ActionResult> {
   try {
     await request();
     return { ok: true };
   } catch (error) {
-    if (error instanceof ApiError) return { ok: false, code: error.code, message: error.message };
+    if (error instanceof ApiError) {
+      return { ok: false, code: error.code, message: error.status === 0 ? undefined : error.message };
+    }
     throw error;
   }
 }

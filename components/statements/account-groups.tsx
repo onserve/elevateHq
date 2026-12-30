@@ -160,7 +160,7 @@ function RenameForm({ account, onDone }: { account: Account; onDone: () => void 
         mutate(
           { id: account.id, name: name.trim() },
           {
-            onSuccess: (result) => (result.ok ? onDone() : setError(result.message)),
+            onSuccess: (result) => (result.ok ? onDone() : setError(result.message ?? 'The name could not be saved.')),
             onError: () => setError('The name could not be saved.'),
           },
         );

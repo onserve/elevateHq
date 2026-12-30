@@ -50,9 +50,10 @@ export function needsCheck(statement: Statement) {
   return statement.readingCheckStatus === 'NEEDS_CHECK' || statement.readingCheckStatus === 'FAILED';
 }
 
+/** Says the balances don't add up only when a check really failed (`ok: false`). */
 export function checkReason(statement: Statement) {
-  return (
-    statement.readingCheck?.find((check) => check.ok === false && check.detail)?.detail ??
-    'The balances do not add up.'
-  );
+  const detail = (ok: boolean | null) =>
+    // A check that could not run has no `ok`, or a null one.
+    statement.readingCheck?.find((check) => (check.ok ?? null) === ok && check.detail)?.detail;
+  return detail(false) ?? detail(null) ?? 'This statement could not be fully checked.';
 }

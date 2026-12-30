@@ -14,9 +14,9 @@ import { isReading, useAccounts } from '@/lib/query/use-accounts';
 import { useGoogleStatus } from '@/lib/query/use-integration';
 import { timeAgo } from '@/lib/time-ago';
 import { AccountGroups, isNewAccount } from './account-groups';
-import { dayMonth, readingText, TYPE_LABELS } from './format';
+import { checkReason, dayMonth, needsCheck, readingText, TYPE_LABELS } from './format';
 import { OtherDocuments } from './other-documents';
-import { FailedStatementActions, UnlockStatement } from './statement-actions';
+import { DeleteStatement, FailedStatementActions, UnlockStatement } from './statement-actions';
 
 /** How long a new account's first statement counts as "just uploaded". */
 const RECENT_MS = 7 * 24 * 60 * 60 * 1000;
@@ -91,7 +91,7 @@ export function StatementsView() {
         <Accounts data={data} onRefused={setNotice} />
       )}
 
-      <OtherDocuments />
+      <OtherDocuments onRefused={setNotice} />
     </div>
   );
 }
@@ -112,7 +112,7 @@ function Accounts({
       account &&
       isNewAccount(account) &&
       account.createdFromDocumentId === statement.id &&
-      !isReading(statement.status) &&
+      statement.status === 'COMPLETED' &&
       statement.uploadedDate &&
       now - new Date(statement.uploadedDate).getTime() < RECENT_MS,
   );
@@ -184,7 +184,7 @@ function Accounts({
             <strong>{statement.filename} is locked.</strong>
             {statement.sourceChannel === 'GMAIL' &&
               ` It came by email${statement.uploadedDate ? ` on ${dayMonth(statement.uploadedDate)}` : ''} ${
-                statement.senderEmail ? `from ${statement.senderEmail}` : 'from a sender you don’t watch yet'
+                statement.senderEmail ? `from ${statement.senderEmail}` : 'from a sender that is not known'
               }.`}
           </p>
           {statement.sourceChannel === 'GMAIL' && (
@@ -193,6 +193,7 @@ function Accounts({
             </Button>
           )}
           <UnlockStatement statement={statement} onRefused={onRefused} />
+          <DeleteStatement statement={statement} />
         </div>
       ))}
 
@@ -218,6 +219,12 @@ function Accounts({
                   <Link href={`/statements/${statement.id}`} className="font-medium underline-offset-4 hover:underline">
                     {statement.filename}
                   </Link>
+                )}
+                {needsCheck(statement) && (
+                  <span className="flex w-full flex-wrap items-center gap-2 text-xs">
+                    <StatusPill tone="warning">Needs check</StatusPill>
+                    <span className="text-muted-foreground">{checkReason(statement)}</span>
+                  </span>
                 )}
               </li>
             ))}
