@@ -96,6 +96,8 @@ export function UploadStatement() {
   const [password, setPassword] = useState('');
   const [save, setSave] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // The server's reason for refusing a file as not financial; the user may send it regardless.
+  const [refusal, setRefusal] = useState<string | null>(null);
 
   // Chosen on reaching step 2, so a list that arrives later doesn't take over from typing.
   const useSaved = mode === 'saved' && keys.length > 0;
@@ -114,6 +116,7 @@ export function UploadStatement() {
       if (accepted.length > 0) {
         setFile(accepted[0]);
         setError(null);
+        setRefusal(null);
         return;
       }
       const codes = rejected[0]?.errors.map((e) => e.code) ?? [];
@@ -126,11 +129,13 @@ export function UploadStatement() {
     setStep(1);
     setPassword('');
     setError(null);
+    setRefusal(null);
   };
 
-  const send = () => {
+  const send = (uploadAnyway = false) => {
     if (!file || !type || busy) return;
     setError(null);
+    setRefusal(null);
     const unlock =
       step === 1
         ? {}
@@ -139,7 +144,7 @@ export function UploadStatement() {
           : { password, savePassword: save };
 
     upload(
-      { file, declaredType: type, ...unlock },
+      { file, declaredType: type, ...unlock, ...(uploadAnyway && { uploadAnyway }) },
       {
         onSuccess: () => router.push('/statements'),
         onError: (err) => {
@@ -149,6 +154,8 @@ export function UploadStatement() {
             back();
             setFile(null);
             setError(UNREADABLE);
+          } else if (problem === 'not-financial') {
+            setRefusal((err as Error).message);
           } else if (problem === 'duplicate') {
             setError(DUPLICATE);
           } else if (problem === 'other') {
@@ -165,6 +172,17 @@ export function UploadStatement() {
       },
     );
   };
+
+  const refused = refusal && (
+    <div className="flex flex-wrap items-center justify-between gap-2.5">
+      <p role="alert" className="text-sm text-destructive">
+        {refusal}
+      </p>
+      <Button type="button" variant="outline" className="min-h-11" disabled={busy} onClick={() => send(true)}>
+        Upload anyway
+      </Button>
+    </div>
+  );
 
   return (
     <section className="mx-auto flex w-full max-w-[760px] flex-col gap-6 rounded-xl border bg-card p-5 shadow-xs sm:px-8 sm:py-7">
@@ -234,6 +252,8 @@ export function UploadStatement() {
             )}
           </div>
 
+          {refused}
+
           {error && (
             <p role="alert" className="text-sm text-destructive">
               {error}
@@ -244,7 +264,7 @@ export function UploadStatement() {
             <Button asChild variant="outline" className="min-h-11">
               <Link href="/statements">Cancel</Link>
             </Button>
-            <Button className="min-h-11" disabled={!file || !type || busy} onClick={send}>
+            <Button className="min-h-11" disabled={!file || !type || busy} onClick={() => send()}>
               {type ? 'Upload' : 'Pick a type to continue'}
               {busy ? <Loader2 aria-hidden="true" className="animate-spin" /> : type && <ArrowRight aria-hidden="true" />}
             </Button>
@@ -347,6 +367,8 @@ export function UploadStatement() {
               </label>
             </div>
           )}
+
+          {refused}
 
           {error && (
             <p role="alert" className="text-sm text-destructive">
