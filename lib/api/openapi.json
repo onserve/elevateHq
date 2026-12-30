@@ -40,6 +40,16 @@
       },
       "AccountResponse": {
         "properties": {
+          "createdAt": {
+            "description": "When the account was created",
+            "format": "date-time",
+            "type": "string"
+          },
+          "createdFromDocumentId": {
+            "description": "The statement it was created from; null when not known or since deleted",
+            "format": "uuid",
+            "type": "string"
+          },
           "currency": {
             "type": "string"
           },
@@ -209,6 +219,21 @@
           },
           "data": {
             "$ref": "#/components/schemas/AccountResponse"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ApiResponseCredentialProfileDto": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/CredentialProfileDto"
           },
           "message": {
             "type": "string"
@@ -855,6 +880,11 @@
             ],
             "type": "string"
           },
+          "emailSenderId": {
+            "description": "The email sender it came from; null for an upload, or when the sender is not known",
+            "format": "uuid",
+            "type": "string"
+          },
           "embeddingStatus": {
             "enum": [
               "PENDING",
@@ -878,10 +908,12 @@
             "type": "string"
           },
           "pagesRead": {
+            "description": "How many pages are done, not the page being read. An estimate, from the share of the lines read. While PROCESSING, show \"Reading page min(pagesRead + 1, pagesTotal) of pagesTotal\". Null when pagesTotal is.",
             "format": "int32",
             "type": "integer"
           },
           "pagesTotal": {
+            "description": "How many pages it has; null until reading starts, and for a file without pages (a CSV) or an OTHER document",
             "format": "int32",
             "type": "integer"
           },
@@ -896,6 +928,10 @@
           "selectedTransactions": {
             "format": "int32",
             "type": "integer"
+          },
+          "senderEmail": {
+            "description": "That sender's email address",
+            "type": "string"
           },
           "source": {
             "type": "string"
@@ -2296,6 +2332,19 @@
         ],
         "type": "object"
       },
+      "RenameCredentialRequest": {
+        "properties": {
+          "label": {
+            "maxLength": 255,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "label"
+        ],
+        "type": "object"
+      },
       "SelectTransactionsRequest": {
         "properties": {
           "selectedTransactions": {
@@ -2368,6 +2417,11 @@
             ],
             "type": "string"
           },
+          "emailSenderId": {
+            "description": "The email sender it came from; null for an upload, or when the sender is not known",
+            "format": "uuid",
+            "type": "string"
+          },
           "extractedTransactions": {
             "format": "int32",
             "type": "integer"
@@ -2381,6 +2435,16 @@
           },
           "openingBalance": {
             "type": "number"
+          },
+          "pagesRead": {
+            "description": "How many pages are done, not the page being read. An estimate, from the share of the lines read. While PROCESSING, show \"Reading page min(pagesRead + 1, pagesTotal) of pagesTotal\". Null when pagesTotal is.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "pagesTotal": {
+            "description": "How many pages it has; null until reading starts, and for a file without pages (a CSV)",
+            "format": "int32",
+            "type": "integer"
           },
           "periodEnd": {
             "format": "date",
@@ -2403,6 +2467,10 @@
               "NEEDS_CHECK",
               "FAILED"
             ],
+            "type": "string"
+          },
+          "senderEmail": {
+            "description": "That sender's email address",
             "type": "string"
           },
           "source": {
@@ -3301,6 +3369,7 @@
     },
     "/api/v1/documents/{documentId}/reprocess": {
       "post": {
+        "description": "For a document in FAILED or QUOTA_EXCEEDED. Returns at once with the document back in UPLOADED; it is read again in the background.",
         "operationId": "reprocessDocument",
         "parameters": [
           {
@@ -3314,7 +3383,7 @@
           }
         ],
         "responses": {
-          "200": {
+          "202": {
             "content": {
               "application/json": {
                 "schema": {
@@ -3322,7 +3391,17 @@
                 }
               }
             },
-            "description": "OK"
+            "description": "Accepted"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "The document is in another status, for example already being read again. No `code`."
           },
           "401": {
             "content": {
@@ -3333,6 +3412,16 @@
               }
             },
             "description": "No access token, or it is invalid or expired."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "The document doesn't exist or isn't yours. No `code`."
           },
           "default": {
             "content": {
@@ -6156,6 +6245,65 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiResponseVoid"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
+          }
+        },
+        "tags": [
+          "vault"
+        ]
+      },
+      "patch": {
+        "operationId": "renameProfile",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profileId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenameCredentialRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseCredentialProfileDto"
                 }
               }
             },

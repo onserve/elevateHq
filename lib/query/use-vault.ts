@@ -5,6 +5,7 @@ import {
   getVaultProfiles,
   createVaultProfile,
   deleteVaultProfile,
+  renameVaultProfile,
   VaultProfile,
   CreateVaultProfileRequest,
 } from '@/lib/api/service/vault-service';
@@ -44,6 +45,25 @@ export function useDeleteVaultProfile() {
     },
     onError: (error: ApiError) => {
       toast.error(getErrorMessage(error, 'Failed to delete vault profile.'));
+    },
+  });
+}
+
+export function useRenameVaultProfile() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ profileId, label }: { profileId: string; label: string }) => {
+      const result = await renameVaultProfile(profileId, label);
+      if (!result.ok) throw new Error(result.message);
+      return result.profile;
+    },
+    onSuccess: (profile) => {
+      queryClient.invalidateQueries({ queryKey: ['vault-profiles'] });
+      toast.success(`Vault key renamed to "${profile.profileName}".`);
+    },
+    onError: (error: Error) => {
+      toast.error(error.message || 'Failed to rename vault key.');
     },
   });
 }

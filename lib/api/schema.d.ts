@@ -158,6 +158,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** @description For a document in FAILED or QUOTA_EXCEEDED. Returns at once with the document back in UPLOADED; it is read again in the background. */
         post: operations["reprocessDocument"];
         delete?: never;
         options?: never;
@@ -707,7 +708,7 @@ export interface paths {
         delete: operations["deleteProfile"];
         options?: never;
         head?: never;
-        patch?: never;
+        patch: operations["renameProfile"];
         trace?: never;
     };
     "/api/v1/vault/{profileId}/senders": {
@@ -740,6 +741,16 @@ export interface components {
             statementsWithoutAccount?: components["schemas"]["StatementResponse"][];
         };
         AccountResponse: {
+            /**
+             * Format: date-time
+             * @description When the account was created
+             */
+            createdAt?: string;
+            /**
+             * Format: uuid
+             * @description The statement it was created from; null when not known or since deleted
+             */
+            createdFromDocumentId?: string;
             currency?: string;
             displayName?: string;
             /** Format: uuid */
@@ -802,6 +813,12 @@ export interface components {
             /** Format: int32 */
             code?: number;
             data?: components["schemas"]["AccountResponse"];
+            message?: string;
+        };
+        ApiResponseCredentialProfileDto: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["CredentialProfileDto"];
             message?: string;
         };
         ApiResponseCredentialProfileSenderDto: {
@@ -1053,6 +1070,11 @@ export interface components {
             confidenceScore?: number;
             /** @enum {string} */
             documentClass?: "STATEMENT" | "OTHER";
+            /**
+             * Format: uuid
+             * @description The email sender it came from; null for an upload, or when the sender is not known
+             */
+            emailSenderId?: string;
             /** @enum {string} */
             embeddingStatus?: "PENDING" | "COMPLETED" | "FAILED";
             /** Format: int32 */
@@ -1061,9 +1083,15 @@ export interface components {
             /** Format: uuid */
             id?: string;
             otherKind?: string;
-            /** Format: int32 */
+            /**
+             * Format: int32
+             * @description How many pages are done, not the page being read. An estimate, from the share of the lines read. While PROCESSING, show "Reading page min(pagesRead + 1, pagesTotal) of pagesTotal". Null when pagesTotal is.
+             */
             pagesRead?: number;
-            /** Format: int32 */
+            /**
+             * Format: int32
+             * @description How many pages it has; null until reading starts, and for a file without pages (a CSV) or an OTHER document
+             */
             pagesTotal?: number;
             /** Format: int32 */
             processingProgress?: number;
@@ -1071,6 +1099,8 @@ export interface components {
             processingTime?: number;
             /** Format: int32 */
             selectedTransactions?: number;
+            /** @description That sender's email address */
+            senderEmail?: string;
             source?: string;
             /** @enum {string} */
             sourceChannel?: "UPLOAD" | "GMAIL";
@@ -1530,6 +1560,9 @@ export interface components {
         RenameAccountRequest: {
             displayName: string;
         };
+        RenameCredentialRequest: {
+            label: string;
+        };
         SelectTransactionsRequest: {
             selectedTransactions: components["schemas"]["SelectedTransaction"][];
         };
@@ -1554,12 +1587,27 @@ export interface components {
             currency?: string;
             /** @enum {string} */
             declaredType?: "FINTECH" | "BANK" | "SACCO" | "LOAN" | "OTHER";
+            /**
+             * Format: uuid
+             * @description The email sender it came from; null for an upload, or when the sender is not known
+             */
+            emailSenderId?: string;
             /** Format: int32 */
             extractedTransactions?: number;
             filename?: string;
             /** Format: uuid */
             id?: string;
             openingBalance?: number;
+            /**
+             * Format: int32
+             * @description How many pages are done, not the page being read. An estimate, from the share of the lines read. While PROCESSING, show "Reading page min(pagesRead + 1, pagesTotal) of pagesTotal". Null when pagesTotal is.
+             */
+            pagesRead?: number;
+            /**
+             * Format: int32
+             * @description How many pages it has; null until reading starts, and for a file without pages (a CSV)
+             */
+            pagesTotal?: number;
             /** Format: date */
             periodEnd?: string;
             /** Format: date */
@@ -1567,6 +1615,8 @@ export interface components {
             readingCheck?: components["schemas"]["ReadingCheckResult"][];
             /** @enum {string} */
             readingCheckStatus?: "NOT_RUN" | "PASSED" | "NEEDS_CHECK" | "FAILED";
+            /** @description That sender's email address */
+            senderEmail?: string;
             source?: string;
             /** @enum {string} */
             sourceChannel?: "UPLOAD" | "GMAIL";
@@ -2133,8 +2183,8 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
-            200: {
+            /** @description Accepted */
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2142,8 +2192,26 @@ export interface operations {
                     "application/json": components["schemas"]["ApiResponseVoid"];
                 };
             };
+            /** @description The document is in another status, for example already being read again. No `code`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
             /** @description No access token, or it is invalid or expired. */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The document doesn't exist or isn't yours. No `code`. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4237,6 +4305,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiResponseVoid"];
+                };
+            };
+            /** @description No access token, or it is invalid or expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    renameProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RenameCredentialRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseCredentialProfileDto"];
                 };
             };
             /** @description No access token, or it is invalid or expired. */

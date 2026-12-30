@@ -95,6 +95,7 @@ export function UploadStatement() {
   const [keyId, setKeyId] = useState<string | null>(null);
   const [password, setPassword] = useState('');
   const [save, setSave] = useState(true);
+  const [passwordName, setPasswordName] = useState('');
   const [error, setError] = useState<string | null>(null);
   // The server's reason for refusing a file as not financial; the user may send it regardless.
   const [refusal, setRefusal] = useState<string | null>(null);
@@ -128,6 +129,7 @@ export function UploadStatement() {
   const back = () => {
     setStep(1);
     setPassword('');
+    setPasswordName('');
     setError(null);
     setRefusal(null);
   };
@@ -141,7 +143,12 @@ export function UploadStatement() {
         ? {}
         : useSaved
           ? { vaultProfileId: selectedKey.id }
-          : { password, savePassword: save };
+          : {
+              password,
+              savePassword: save,
+              // Left empty, the backend names the key itself.
+              ...(save && passwordName.trim() && { passwordLabel: passwordName.trim() }),
+            };
 
     upload(
       { file, declaredType: type, ...unlock, ...(uploadAnyway && { uploadAnyway }) },
@@ -365,6 +372,20 @@ export function UploadStatement() {
                   </span>
                 </span>
               </label>
+              {save && (
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="password-name">Name for this password (optional)</Label>
+                  <Input
+                    id="password-name"
+                    autoComplete="off"
+                    className="h-11"
+                    maxLength={200}
+                    placeholder="e.g. Equity statements"
+                    value={passwordName}
+                    onChange={(event) => setPasswordName(event.target.value)}
+                  />
+                </div>
+              )}
             </div>
           )}
 

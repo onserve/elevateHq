@@ -1,17 +1,20 @@
 'use client';
 
 import { useState } from 'react';
-import { Lock, Plus, ShieldCheck, Trash2, Loader2, X, Eye, EyeOff } from 'lucide-react';
+import { Lock, Pencil, Plus, ShieldCheck, Trash2, Loader2, X, Eye, EyeOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { useVaultProfiles, useCreateVaultProfile, useDeleteVaultProfile } from '@/lib/query/use-vault';
+import { useVaultProfiles, useCreateVaultProfile, useDeleteVaultProfile, useRenameVaultProfile } from '@/lib/query/use-vault';
 
 export function VaultCard() {
   const { data: profiles = [], isLoading } = useVaultProfiles();
   const createProfileMutation = useCreateVaultProfile();
   const deleteProfileMutation = useDeleteVaultProfile();
 
+  const renameProfileMutation = useRenameVaultProfile();
+
+  const [editing, setEditing] = useState<{ id: string; name: string } | null>(null);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [newKeyName, setNewKeyName] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -31,6 +34,15 @@ export function VaultCard() {
     } catch (err) {
       console.error('Error adding key:', err);
     }
+  };
+
+  const handleRename = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editing || !editing.name.trim() || renameProfileMutation.isPending) return;
+    renameProfileMutation.mutate(
+      { profileId: editing.id, label: editing.name.trim() },
+      { onSuccess: () => setEditing(null) },
+    );
   };
 
   return (
@@ -80,21 +92,52 @@ export function VaultCard() {
                 key={item.id}
                 className="rounded-xl border border-border bg-background p-4 space-y-2 hover:border-border/80 transition-all shadow-xs"
               >
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Lock className="h-4 w-4 text-foreground/80" />
-                    <span className="text-sm font-bold text-foreground">{item.profileName}</span>
-                  </div>
-                  <div className="flex items-center gap-1 text-muted-foreground">
-                    <button
-                      aria-label={`Delete ${item.profileName}`}
-                      onClick={() => deleteProfileMutation.mutate(item.id)}
-                      className="p-1 hover:text-destructive transition-colors rounded-md hover:bg-muted"
+                {editing?.id === item.id ? (
+                  <form onSubmit={handleRename} className="flex items-center gap-2">
+                    <Input
+                      aria-label={`New name for ${item.profileName}`}
+                      value={editing.name}
+                      maxLength={255}
+                      autoFocus
+                      onChange={(e) => setEditing({ id: item.id, name: e.target.value })}
+                      onKeyDown={(e) => e.key === 'Escape' && setEditing(null)}
+                      className="h-8 text-sm bg-background"
+                    />
+                    <Button
+                      type="submit"
+                      size="sm"
+                      disabled={!editing.name.trim() || renameProfileMutation.isPending}
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
+                      {renameProfileMutation.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Save'}
+                    </Button>
+                    <Button type="button" size="sm" variant="outline" onClick={() => setEditing(null)}>
+                      Cancel
+                    </Button>
+                  </form>
+                ) : (
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <Lock className="h-4 w-4 text-foreground/80" />
+                      <span className="text-sm font-bold text-foreground">{item.profileName}</span>
+                    </div>
+                    <div className="flex items-center gap-1 text-muted-foreground">
+                      <button
+                        aria-label={`Rename ${item.profileName}`}
+                        onClick={() => setEditing({ id: item.id, name: item.profileName })}
+                        className="p-1 hover:text-foreground transition-colors rounded-md hover:bg-muted"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        aria-label={`Delete ${item.profileName}`}
+                        onClick={() => deleteProfileMutation.mutate(item.id)}
+                        className="p-1 hover:text-destructive transition-colors rounded-md hover:bg-muted"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
                   </div>
-                </div>
+                )}
 
                 <p className="text-xs text-muted-foreground">
                   {item.addedAt && `Added ${item.addedAt} · `}Used to unlock {item.unlockedCount} documents
