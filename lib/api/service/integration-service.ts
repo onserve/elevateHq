@@ -2,42 +2,12 @@
 
 import { serverApi } from '@/lib/api/server-api-client';
 import { revalidatePath } from 'next/cache';
-import type { ApiData, Schema } from '@/lib/api/types';
-
-export interface DiscoveredSender {
-  senderEmail: string;
-  senderName: string;
-  pdfCount: number;
-  latestSubject: string;
-}
-
-export interface DiscoveryResponse {
-  integrationId: string;
-  senders: DiscoveredSender[];
-}
-
-export interface SyncSenderRequest {
-  senderEmail: string;
-}
+import type { ApiData, RequestBody, Schema } from '@/lib/api/types';
 
 export type GoogleStatus = Schema<'IntegrationStatusDto'>;
-
-function formatSenderName(email: string): string {
-  const lower = email.toLowerCase();
-  if (lower.includes('equity')) return 'Equity Bank Customer Care';
-  if (lower.includes('safaricom') || lower.includes('m-pesa')) return 'Safaricom M-PESA';
-  if (lower.includes('dtb')) return 'DTB Africa';
-  if (lower.includes('myworkpay')) return 'MyWorkPay';
-  if (lower.includes('contabo')) return 'Contabo';
-  if (lower.includes('jetbrains')) return 'JetBrains';
-
-  const [localPart, domain] = email.split('@');
-  if (domain && !['gmail.com', 'yahoo.com', 'outlook.com', 'hotmail.com'].includes(domain.toLowerCase())) {
-    const brand = domain.split('.')[0];
-    return brand.charAt(0).toUpperCase() + brand.slice(1);
-  }
-  return email;
-}
+export type EmailSender = Schema<'EmailSenderDto'>;
+export type SenderDocumentType = NonNullable<EmailSender['documentType']>;
+export type SenderUpdate = RequestBody<'updateEmailSender'>;
 
 export async function getGoogleAuthorizeUrl(): Promise<string> {
   const response = await serverApi.get<string>('/google/authorize');
@@ -51,23 +21,30 @@ export async function getGoogleStatus(): Promise<GoogleStatus> {
 
 export async function confirmGoogleCallback(code: string, state: string): Promise<void> {
   await serverApi.get(`/google/callback?code=${encodeURIComponent(code)}&state=${encodeURIComponent(state)}`);
-  revalidatePath('/settings');
+  revalidatePath('/settings/email');
 }
 
-export async function getDiscoveredSenders(integrationId: string): Promise<DiscoveryResponse> {
-  const response = await serverApi.get<ApiData<'discoverSenders'>>('/google/discover-senders?size=100');
-
-  const senders: DiscoveredSender[] = (response.data.content ?? []).map(({ email = '', count = 0 }) => ({
-    senderEmail: email,
-    senderName: formatSenderName(email),
-    pdfCount: count,
-    latestSubject: 'Financial PDF Statement',
-  }));
-
-  return { integrationId, senders };
+export async function disconnectGoogle(): Promise<void> {
+  await serverApi.post('/google/disconnect');
+  revalidatePath('/settings/email');
 }
 
-export async function syncSender(integrationId: string, senderEmail: string): Promise<void> {
-  await serverApi.post(`/google/${integrationId}/sync-sender`, { senderEmail });
-  revalidatePath('/settings');
+/** The senders saved so far, without PDF counts. */
+export async function getEmailSenders(): Promise<EmailSender[]> {
+  const response = await serverApi.get<ApiData<'listEmailSenders'>>('/google/senders');
+  return response.data ?? [];
+}
+
+/** Looks through the mailbox again; the senders it returns carry `pdfCount`. */
+export async function scanEmailSenders(): Promise<EmailSender[]> {
+  // Reading the mailbox is slow, and a second scan while the first runs helps nobody.
+  const response = await serverApi.post<ApiData<'scanEmailSenders'>>('/google/senders/scan', undefined, {
+    timeout: 120_000,
+    retries: 0,
+  });
+  return response.data ?? [];
+}
+
+export async function updateEmailSender(id: string, update: SenderUpdate): Promise<void> {
+  await serverApi.put(`/google/senders/${id}`, update);
 }

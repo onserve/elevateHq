@@ -1,10 +1,18 @@
 import { http } from 'msw/http';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiUrl } from '@/test/api';
 import { apiError, apiOk } from '@/test/msw/responses';
 import { server } from '@/test/msw/server';
 import { setTestSession, testSession } from '@/test/session';
-import { getDiscoveredSenders, getGoogleStatus, syncSender } from './integration-service';
+import {
+  disconnectGoogle,
+  getEmailSenders,
+  getGoogleStatus,
+  scanEmailSenders,
+  updateEmailSender,
+} from './integration-service';
+
+vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
 
 /** Copies of the requests sent from now on, so their bodies can be read. */
 function recordRequests(): Request[] {
@@ -25,36 +33,44 @@ describe('integration-service', () => {
     await expect(getGoogleStatus()).resolves.toEqual(status);
   });
 
-  it('reads discovered senders from the page the backend returns', async () => {
+  it('reads the saved and the scanned senders', async () => {
+    const sender = { id: 's1', email: 'a@b.test', watched: false, needsPassword: false };
     server.use(
-      http.get(apiUrl('/google/discover-senders'), () =>
-        apiOk({ content: [{ email: 'statements@equitybank.test', count: 3 }] }),
-      ),
+      http.get(apiUrl('/google/senders'), () => apiOk([sender])),
+      http.post(apiUrl('/google/senders/scan'), () => apiOk([{ ...sender, pdfCount: 3 }])),
     );
 
-    const { senders } = await getDiscoveredSenders('g1');
-
-    expect(senders).toMatchObject([{ senderEmail: 'statements@equitybank.test', pdfCount: 3 }]);
+    await expect(getEmailSenders()).resolves.toEqual([sender]);
+    await expect(scanEmailSenders()).resolves.toEqual([{ ...sender, pdfCount: 3 }]);
   });
 
-  it('passes on a failed discovery instead of inventing senders', async () => {
-    server.use(http.get(apiUrl('/google/discover-senders'), () => apiError(400, 'Not connected')));
+  it('passes on a failed scan instead of inventing senders', async () => {
+    server.use(
+      http.post(apiUrl('/google/senders/scan'), () => apiError(400, 'Connect Gmail first')),
+    );
 
-    await expect(getDiscoveredSenders('g1')).rejects.toMatchObject({ status: 400 });
+    await expect(scanEmailSenders()).rejects.toMatchObject({ status: 400 });
   });
 
-  it('syncs a sender on /google/{id}/sync-sender', async () => {
-    server.use(http.post(apiUrl('/google/g1/sync-sender'), () => apiOk('queued')));
+  it('saves a sender and disconnects', async () => {
+    server.use(
+      http.put(apiUrl('/google/senders/s1'), () => apiOk({})),
+      http.post(apiUrl('/google/disconnect'), () => apiOk('ok')),
+    );
     const requests = recordRequests();
 
-    await syncSender('g1', 'a@b.test');
+    await updateEmailSender('s1', { watched: true, documentType: 'BANK' });
+    await disconnectGoogle();
 
-    expect(await requests[0].json()).toEqual({ senderEmail: 'a@b.test' });
+    expect(await requests[0].json()).toEqual({ watched: true, documentType: 'BANK' });
+    expect(new URL(requests[1].url).pathname).toBe('/api/v1/google/disconnect');
   });
 
-  it("reports a sync on someone else's integration", async () => {
-    server.use(http.post(apiUrl('/google/other/sync-sender'), () => apiError(404, 'Integration not found')));
+  it("reports a change to someone else's sender", async () => {
+    server.use(http.put(apiUrl('/google/senders/other'), () => apiError(404, 'Sender not found')));
 
-    await expect(syncSender('other', 'a@b.test')).rejects.toMatchObject({ status: 404 });
+    await expect(updateEmailSender('other', { watched: true })).rejects.toMatchObject({
+      status: 404,
+    });
   });
 });

@@ -4,11 +4,9 @@ import { getErrorMessage } from '@/lib/hooks/use-api-error';
 import {
   getVaultProfiles,
   createVaultProfile,
-  linkSenderToVaultProfile,
   deleteVaultProfile,
   VaultProfile,
   CreateVaultProfileRequest,
-  LinkSenderRequest,
 } from '@/lib/api/service/vault-service';
 import { toast } from 'sonner';
 
@@ -31,22 +29,6 @@ export function useCreateVaultProfile() {
     },
     onError: (error: ApiError) => {
       toast.error(getErrorMessage(error, 'Failed to create vault key.'));
-    },
-  });
-}
-
-export function useLinkSenderToVault() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: ({ profileId, input }: { profileId: string; input: LinkSenderRequest }) =>
-      linkSenderToVaultProfile(profileId, input),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['vault-profiles'] });
-      toast.success('Sender linked to vault profile successfully.');
-    },
-    onError: (error: ApiError) => {
-      toast.error(getErrorMessage(error, 'Failed to link sender to vault key.'));
     },
   });
 }
