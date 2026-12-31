@@ -115,11 +115,20 @@
             "type": "string"
           },
           "latestClosingBalance": {
+            "description": "Of a SACCO account whose statement has sections, the deposits; null when they are not clear",
             "type": "number"
           },
           "latestClosingDate": {
             "format": "date",
             "type": "string"
+          },
+          "latestLoanOwed": {
+            "description": "What was still owed on a SACCO account's loans on latestClosingDate, never below zero; null when there is none or it is not clear",
+            "type": "number"
+          },
+          "latestSharesBalance": {
+            "description": "A SACCO account's share capital on latestClosingDate; null when there is none or it is not clear",
+            "type": "number"
           },
           "nameConfirmedAt": {
             "format": "date-time",
@@ -203,7 +212,7 @@
             "type": "number"
           },
           "totalIn": {
-            "description": "All money in, imported or not",
+            "description": "All money in, imported or not. No amount here counts the lines in the loan section of a SACCO statement",
             "type": "number"
           },
           "totalOut": {
@@ -4142,6 +4151,7 @@
       "StatementResponse": {
         "properties": {
           "closingBalance": {
+            "description": "Of a SACCO statement with sections, that of the deposits",
             "type": "number"
           },
           "confidenceScore": {
@@ -4192,7 +4202,12 @@
             "format": "int32",
             "type": "integer"
           },
+          "loanOwed": {
+            "description": "What is still owed on a SACCO statement's loans, never below zero; null when it has none or it is not clear",
+            "type": "number"
+          },
           "openingBalance": {
+            "description": "Of a SACCO statement with sections, that of the deposits",
             "type": "number"
           },
           "pagesRead": {
@@ -4231,6 +4246,10 @@
           "senderEmail": {
             "description": "That sender's email address",
             "type": "string"
+          },
+          "sharesBalance": {
+            "description": "The closing balance of a SACCO statement's share capital; null when it has none or it is not clear",
+            "type": "number"
           },
           "source": {
             "type": "string"
@@ -4304,6 +4323,7 @@
             "$ref": "#/components/schemas/ReviewTab"
           },
           "totalIn": {
+            "description": "Without the lines in the loan section of a SACCO statement, as are totalOut, moneyIn and moneyOut",
             "type": "number"
           },
           "totalOut": {
@@ -4713,7 +4733,7 @@
     },
     "/api/v1/accounts/{accountId}/type": {
       "put": {
-        "description": "Changes the account's type, and that of an email sender whose statements are all on this account. Changing to or from LOAN also checks the statements again and starts over with what their lines mean: to LOAN every line becomes Loan and leaves the totals; from LOAN every line becomes Not sure yet and goes back to review. So warn first when there are imported lines. 409 when their number is no longer importedLines, or when the user already has that account under the new type.",
+        "description": "Changes the account's type, and that of an email sender whose statements are all on this account. Changing to or from LOAN also checks the statements again and starts over with what their lines mean: to LOAN every line becomes Loan and leaves the totals; from LOAN every line becomes Not sure yet and goes back to review. Either way its category and what it is part of go. So warn first when there are imported lines. 409 when their number is no longer importedLines, or when the user already has that account under the new type.",
         "operationId": "changeAccountType",
         "parameters": [
           {
@@ -8234,7 +8254,7 @@
     },
     "/api/v1/questions/{questionId}/undo": {
       "post": {
-        "description": "Takes the answer back: its rule is removed and the question is open again. Imported lines that the rule labelled keep their label. 409 when it has no answer, or the line was changed since.",
+        "description": "Takes the answer back: its rule is removed and the question is open again. Imported lines that the rule labelled keep their label. 409 when it has no answer, or the line was changed or imported since.",
         "operationId": "undoAnswer",
         "parameters": [
           {

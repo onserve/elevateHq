@@ -44,7 +44,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** @description Changes the account's type, and that of an email sender whose statements are all on this account. Changing to or from LOAN also checks the statements again and starts over with what their lines mean: to LOAN every line becomes Loan and leaves the totals; from LOAN every line becomes Not sure yet and goes back to review. So warn first when there are imported lines. 409 when their number is no longer importedLines, or when the user already has that account under the new type. */
+        /** @description Changes the account's type, and that of an email sender whose statements are all on this account. Changing to or from LOAN also checks the statements again and starts over with what their lines mean: to LOAN every line becomes Loan and leaves the totals; from LOAN every line becomes Not sure yet and goes back to review. Either way its category and what it is part of go. So warn first when there are imported lines. 409 when their number is no longer importedLines, or when the user already has that account under the new type. */
         put: operations["changeAccountType"];
         post?: never;
         delete?: never;
@@ -780,7 +780,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Takes the answer back: its rule is removed and the question is open again. Imported lines that the rule labelled keep their label. 409 when it has no answer, or the line was changed since. */
+        /** @description Takes the answer back: its rule is removed and the question is open again. Imported lines that the rule labelled keep their label. 409 when it has no answer, or the line was changed or imported since. */
         post: operations["undoAnswer"];
         delete?: never;
         options?: never;
@@ -1206,9 +1206,14 @@ export interface components {
             /** Format: uuid */
             id?: string;
             institution?: string;
+            /** @description Of a SACCO account whose statement has sections, the deposits; null when they are not clear */
             latestClosingBalance?: number;
             /** Format: date */
             latestClosingDate?: string;
+            /** @description What was still owed on a SACCO account's loans on latestClosingDate, never below zero; null when there is none or it is not clear */
+            latestLoanOwed?: number;
+            /** @description A SACCO account's share capital on latestClosingDate; null when there is none or it is not clear */
+            latestSharesBalance?: number;
             /** Format: date-time */
             nameConfirmedAt?: string;
             nameOnStatement?: string;
@@ -1238,7 +1243,7 @@ export interface components {
             /** @description Money in of the lines still to review, whatever their kind */
             toReviewIn?: number;
             toReviewOut?: number;
-            /** @description All money in, imported or not */
+            /** @description All money in, imported or not. No amount here counts the lines in the loan section of a SACCO statement */
             totalIn?: number;
             totalOut?: number;
         };
@@ -2708,6 +2713,7 @@ export interface components {
             time?: string;
         };
         StatementResponse: {
+            /** @description Of a SACCO statement with sections, that of the deposits */
             closingBalance?: number;
             /** Format: double */
             confidenceScore?: number;
@@ -2734,6 +2740,9 @@ export interface components {
              * @description How many of its lines are imported. Deleting it removes them from Finance, so warn with this number
              */
             importedTransactions?: number;
+            /** @description What is still owed on a SACCO statement's loans, never below zero; null when it has none or it is not clear */
+            loanOwed?: number;
+            /** @description Of a SACCO statement with sections, that of the deposits */
             openingBalance?: number;
             /**
              * Format: int32
@@ -2754,6 +2763,8 @@ export interface components {
             readingCheckStatus?: "NOT_RUN" | "PASSED" | "NEEDS_CHECK" | "FAILED";
             /** @description That sender's email address */
             senderEmail?: string;
+            /** @description The closing balance of a SACCO statement's share capital; null when it has none or it is not clear */
+            sharesBalance?: number;
             source?: string;
             /** @enum {string} */
             sourceChannel?: "UPLOAD" | "GMAIL";
@@ -2779,6 +2790,7 @@ export interface components {
             moneyOut?: components["schemas"]["KindTotal"][];
             statement?: components["schemas"]["StatementResponse"];
             toReview?: components["schemas"]["ReviewTab"];
+            /** @description Without the lines in the loan section of a SACCO statement, as are totalOut, moneyIn and moneyOut */
             totalIn?: number;
             totalOut?: number;
         };
