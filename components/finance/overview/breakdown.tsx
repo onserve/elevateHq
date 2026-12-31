@@ -78,8 +78,8 @@ export function Breakdown({ summary, income, spending }: {
   spending: SpendingRow[];
 }) {
   const month = monthName(summary.month);
-  const { groups } = summary.groupMoney;
-  const owner = groups.length === 1 ? `${groups[0]} members’` : 'Group members’';
+  const { groups, groupsNotKnown } = summary.groupMoney;
+  const owner = groups.length === 1 && !groupsNotKnown.length ? `${groups[0]} members’` : 'Group members’';
   return (
     <div className="grid items-start gap-6 lg:grid-cols-2">
       <Rows

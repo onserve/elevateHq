@@ -211,6 +211,20 @@ describe('FinanceOverview', () => {
     expect(screen.getByRole('link', { name: 'All transactions' })).toHaveAttribute('href', '/finance/transactions');
   });
 
+  it.each([
+    ['interest', { borrowed: 10000, owed: 9000, interestRate: 10 }],
+    ['a fee', { borrowed: 10000, owed: 9000, feeAmount: 500 }],
+    ['charges', { borrowed: 10000, owed: 11000 }],
+  ])('does not set owed against the amount borrowed when it may hold %s', async (_, amounts) => {
+    api({}, { ...cards, loans: [{ ...loan, ...amounts, loanId: 'e', name: 'Sacco loan' }] });
+    await show();
+
+    const loans = screen.getByRole('region', { name: 'Loans and credit' });
+    expect(loans).toHaveTextContent('owed');
+    expect(loans).not.toHaveTextContent('owed of');
+    expect(within(loans).queryByRole('img')).not.toBeInTheDocument();
+  });
+
   it('says when there are no loans', async () => {
     api({}, { month: '2026-11', costInMonth: 0, costsNotKnown: 0, loans: [] });
     await show();

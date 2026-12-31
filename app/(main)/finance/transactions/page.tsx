@@ -44,7 +44,7 @@ export default async function TransactionsPage({ searchParams }: {
         <h1 className="mt-2 text-3xl font-bold tracking-tight">All transactions</h1>
         <p className="mt-1 text-[15px] text-muted-foreground">
           {month || kind
-            ? 'Imported statement lines only. Typed entries show with no month or kind chosen.'
+            ? 'Statement lines and typed entries that match what you chose.'
             : 'Income and spending, with the entries you typed. Choose a month or kind to see other imported lines.'}
         </p>
       </div>
