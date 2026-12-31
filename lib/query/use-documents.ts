@@ -18,7 +18,7 @@ import type { Schema } from '@/lib/api/types';
 
 export type UploadInput = Pick<
   Schema<'DocumentUploadRequest'>,
-  'declaredType' | 'password' | 'savePassword' | 'vaultProfileId' | 'uploadAnyway'
+  'declaredType' | 'password' | 'savePassword' | 'passwordLabel' | 'vaultProfileId' | 'uploadAnyway'
 > & { file: File };
 
 export function useRecentDocuments(page = 0, size = 10) {

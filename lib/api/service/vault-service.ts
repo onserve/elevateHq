@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { serverApi } from '@/lib/api/server-api-client';
+import { ApiError, serverApi } from '@/lib/api/server-api-client';
 import type { ApiData, RequestBody, Schema } from '@/lib/api/types';
 
 export interface VaultProfile {
@@ -77,4 +77,19 @@ export async function linkSenderToVaultProfile(profileId: string, input: LinkSen
 export async function deleteVaultProfile(profileId: string): Promise<void> {
   await serverApi.delete(`/vault/${profileId}`);
   revalidatePath('/settings');
+}
+
+export type RenameVaultProfileResult = { ok: true; profile: VaultProfile } | { ok: false; message: string };
+
+/** Returns a refusal instead of throwing: a thrown server action loses its message in production. */
+export async function renameVaultProfile(profileId: string, label: string): Promise<RenameVaultProfileResult> {
+  try {
+    const body: RequestBody<'renameProfile'> = { label };
+    const response = await serverApi.patch<Schema<'CredentialProfileDto'>>(`/vault/${profileId}`, body);
+    revalidatePath('/settings');
+    return { ok: true, profile: toProfile(response.data) };
+  } catch (error) {
+    if (error instanceof ApiError) return { ok: false, message: error.message };
+    throw error;
+  }
 }

@@ -130,6 +130,38 @@ describe('UploadStatement', () => {
     expect(sent[2].get('declaredType')).toBe('BANK');
   });
 
+  it('sends the name typed for a saved password, trimmed and limited to 200', async () => {
+    answerUploads(refuse('PDF_PASSWORD_REQUIRED'), apiOk({ documentId: 'd1' }));
+    const user = await submit();
+
+    await user.type(await screen.findByLabelText('Statement password'), 'guess');
+    const name = screen.getByLabelText('Name for this password (optional)');
+    expect(name).toHaveAttribute('maxlength', '200');
+    await user.type(name, '  Equity statements ');
+    await user.click(unlockButton());
+
+    await waitFor(() => expect(push).toHaveBeenCalled());
+    expect(sent[1].get('passwordLabel')).toBe('Equity statements');
+  });
+
+  it('sends no name when the box is empty or the password is not saved', async () => {
+    answerUploads(refuse('PDF_PASSWORD_REQUIRED'), refuse('PDF_PASSWORD_INCORRECT'), apiOk({ documentId: 'd1' }));
+    const user = await submit();
+
+    await user.type(await screen.findByLabelText('Statement password'), 'guess');
+    await user.click(unlockButton());
+    await screen.findByRole('alert');
+    expect(sent[1].has('passwordLabel')).toBe(false);
+
+    await user.type(screen.getByLabelText('Name for this password (optional)'), 'Equity');
+    await user.click(screen.getByRole('checkbox', { name: /Save it to my vault/ }));
+    expect(screen.queryByLabelText('Name for this password (optional)')).not.toBeInTheDocument();
+    await user.click(unlockButton());
+
+    await waitFor(() => expect(push).toHaveBeenCalled());
+    expect(sent[2].has('passwordLabel')).toBe(false);
+  });
+
   it('does not save the password when unticked', async () => {
     answerUploads(refuse('PDF_PASSWORD_REQUIRED'), apiOk({ documentId: 'd1' }));
     const user = await submit();
