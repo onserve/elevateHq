@@ -10,7 +10,7 @@ import { server } from '@/test/msw/server';
 import { renderWithProviders } from '@/test/render';
 import { testSession } from '@/test/session';
 import { FinanceLoans } from './finance-loans';
-import { blankLoan, toRequest } from './loan-model';
+import { blankLoan, owedText, toRequest } from './loan-model';
 import { LoansView } from './loans-view';
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn() } }));
@@ -64,6 +64,20 @@ describe('toRequest', () => {
   it('leaves out what is not known', () => {
     const result = toRequest({ ...blankLoan(), name: ' Fuliza ', principal: '1,500', groupId: 'g1' });
     expect(result).toEqual({ body: { name: 'Fuliza', lenderType: 'LOAN_APP', principal: 1500, paidOff: false } });
+  });
+
+  it('refuses a comma in the interest', () => {
+    const result = toRequest({ ...blankLoan(), name: 'Fuliza', interestRate: '7,5' });
+    expect(result).toEqual({ errors: ['Write interest with a point, not a comma: 7.5.'] });
+  });
+});
+
+describe('owedText', () => {
+  it('sets owed against what was borrowed only when nothing else may be inside it', () => {
+    expect(owedText(loan)).toBe('27,300 owed of 30,000');
+    expect(owedText({ ...loan, owed: 33000, interestRate: 10 })).toBe('33,000 owed');
+    expect(owedText({ ...loan, feeAmount: 500 })).toBe('27,300 owed');
+    expect(owedText({ ...loan, owed: 33000 })).toBe('33,000 owed');
   });
 });
 

@@ -1,21 +1,15 @@
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import type { LoanCard, LoanCards } from '@/lib/api/service/overview-service';
-import { amount, monthName, monthShort } from './format';
+import { amount, comparableBorrowed, monthName, monthShort } from './format';
 
 const day = (date: string) => `${Number(date.slice(8, 10))} ${monthShort(date.slice(0, 7))}`;
-
-/** What owed can be set against: nothing when interest, fees or charges may be inside it. */
-function principal({ borrowed, owed, interestRate, feeAmount }: LoanCard) {
-  if (borrowed == null || interestRate || feeAmount) return null;
-  return owed != null && owed > borrowed ? null : borrowed;
-}
 
 /** What was repaid of a loan, only where both amounts are known. */
 function repaid(loan: LoanCard) {
   const { owed, status } = loan;
   if (status === 'PAID_OFF') return { share: 1, words: 'fully repaid' };
-  const borrowed = principal(loan);
+  const borrowed = comparableBorrowed(loan);
   if (borrowed == null || owed == null || borrowed <= 0) return null;
   const paid = Math.max(0, borrowed - owed);
   return {
@@ -51,7 +45,7 @@ function sentences(loan: LoanCard) {
 function Owed({ loan }: { loan: LoanCard }) {
   if (loan.status === 'PAID_OFF') return <strong>Paid off</strong>;
   if (loan.owed == null) return <span>Amount owed not known</span>;
-  const borrowed = principal(loan);
+  const borrowed = comparableBorrowed(loan);
   return (
     <span>
       <strong>{amount(loan.owed)}</strong> owed{borrowed != null && ` of ${amount(borrowed)}`}

@@ -1,4 +1,4 @@
-import { amount, monthShort } from '@/components/finance/overview/format';
+import { amount, comparableBorrowed, monthShort } from '@/components/finance/overview/format';
 import type { Loan, LoanRequest } from '@/lib/api/service/loan-service';
 
 export type LenderType = LoanRequest['lenderType'];
@@ -79,7 +79,12 @@ export function toRequest(form: LoanForm): { body: LoanRequest } | { errors: str
     return undefined;
   };
   const principal = number(form.principal, (n) => n > 0, 'The amount borrowed must be more than 0.');
-  const interestRate = number(form.interestRate, (n) => n <= 100, 'Interest must be from 0 to 100.');
+  // A comma here is a decimal mark, not thousands: dropping it would turn 7,5 into 75.
+  const commaInInterest = form.interestRate.includes(',');
+  if (commaInInterest) errors.push('Write interest with a point, not a comma: 7.5.');
+  const interestRate = commaInInterest
+    ? undefined
+    : number(form.interestRate, (n) => n <= 100, 'Interest must be from 0 to 100.');
   const feeAmount = number(form.feeAmount, () => true, 'The fee must be a sum of money.');
   const creditLimit = number(form.creditLimit, () => true, 'The limit must be a sum of money.');
   const instalments = number(
@@ -116,7 +121,8 @@ const date = (iso: string) => `${Number(iso.slice(8, 10))} ${monthShort(iso.slic
 export function owedText(loan: Loan) {
   if (loan.status === 'PAID_OFF') return 'Paid off';
   if (loan.owed == null) return 'Amount owed not known';
-  return `${amount(loan.owed)} owed${loan.principal ? ` of ${amount(loan.principal)}` : ''}`;
+  const borrowed = comparableBorrowed({ ...loan, borrowed: loan.principal });
+  return `${amount(loan.owed)} owed${borrowed ? ` of ${amount(borrowed)}` : ''}`;
 }
 
 /** What else is known of a loan, in a line. */
