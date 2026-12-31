@@ -98,6 +98,27 @@
         },
         "type": "object"
       },
+      "AddCategoryRequest": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "INCOME",
+              "SPENDING"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "name"
+        ],
+        "type": "object"
+      },
       "AddSenderRequest": {
         "properties": {
           "integrationId": {
@@ -219,6 +240,21 @@
           },
           "data": {
             "$ref": "#/components/schemas/AccountResponse"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ApiResponseCategoryResponse": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/CategoryResponse"
           },
           "message": {
             "type": "string"
@@ -376,6 +412,36 @@
         },
         "type": "object"
       },
+      "ApiResponseLineCheckedResponse": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/LineCheckedResponse"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ApiResponseLinesChangedResponse": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/LinesChangedResponse"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "ApiResponseListAdminUserTokenSummaryDto": {
         "properties": {
           "code": {
@@ -385,6 +451,24 @@
           "data": {
             "items": {
               "$ref": "#/components/schemas/AdminUserTokenSummaryDto"
+            },
+            "type": "array"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ApiResponseListCategoryResponse": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/CategoryResponse"
             },
             "type": "array"
           },
@@ -421,6 +505,24 @@
           "data": {
             "items": {
               "$ref": "#/components/schemas/GoalOption"
+            },
+            "type": "array"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ApiResponseListPartOfResponse": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/PartOfResponse"
             },
             "type": "array"
           },
@@ -565,6 +667,21 @@
         },
         "type": "object"
       },
+      "ApiResponsePaginatedResponseStatementLineResponse": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PaginatedResponseStatementLineResponse"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "ApiResponsePaginatedResponseTaskListView": {
         "properties": {
           "code": {
@@ -603,6 +720,36 @@
           },
           "data": {
             "$ref": "#/components/schemas/ReleaseNoteResponse"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ApiResponseStatementLineResponse": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/StatementLineResponse"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ApiResponseStatementReviewResponse": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/StatementReviewResponse"
           },
           "message": {
             "type": "string"
@@ -772,6 +919,79 @@
         ],
         "type": "object"
       },
+      "CategoryChoice": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CategoryResponse": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "INCOME",
+              "SPENDING"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "starter": {
+            "description": "From the list every user starts with",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "ChangeLinesRequest": {
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/CategoryChoice",
+            "description": "Send it without an id for no category"
+          },
+          "kind": {
+            "enum": [
+              "INCOME",
+              "SPENDING",
+              "SAVED",
+              "LOAN",
+              "GROUP_MONEY",
+              "MOVED",
+              "NOT_SURE"
+            ],
+            "type": "string"
+          },
+          "partOf": {
+            "$ref": "#/components/schemas/PartOfChoice",
+            "description": "Send it empty for part of nothing"
+          },
+          "selection": {
+            "$ref": "#/components/schemas/LineSelection"
+          }
+        },
+        "required": [
+          "selection"
+        ],
+        "type": "object"
+      },
+      "CheckLineRequest": {
+        "properties": {
+          "amount": {
+            "description": "The right amount. Not sent when the amount that was read is right",
+            "exclusiveMinimum": 0,
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
       "CredentialProfileDto": {
         "properties": {
           "createdAt": {
@@ -897,6 +1117,16 @@
             "format": "int32",
             "type": "integer"
           },
+          "failureReason": {
+            "description": "Why it could not be read, when FAILED; null otherwise, and for a failure from before this was kept",
+            "enum": [
+              "FILE_MISSING",
+              "NO_TEXT",
+              "READER_UNAVAILABLE",
+              "UNEXPECTED"
+            ],
+            "type": "string"
+          },
           "filename": {
             "type": "string"
           },
@@ -926,6 +1156,7 @@
             "type": "number"
           },
           "selectedTransactions": {
+            "description": "How many of its lines are imported. Deleting it removes them from Finance, so warn with this number",
             "format": "int32",
             "type": "integer"
           },
@@ -1123,6 +1354,9 @@
       },
       "FeaturesResponse": {
         "properties": {
+          "meaning": {
+            "type": "boolean"
+          },
           "projects": {
             "type": "boolean"
           },
@@ -1530,6 +1764,202 @@
           },
           "status": {
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "KindCount": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "INCOME",
+              "SPENDING",
+              "SAVED",
+              "LOAN",
+              "GROUP_MONEY",
+              "MOVED",
+              "NOT_SURE"
+            ],
+            "type": "string"
+          },
+          "lines": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "KindTotal": {
+        "properties": {
+          "amount": {
+            "type": "number"
+          },
+          "kind": {
+            "enum": [
+              "INCOME",
+              "SPENDING",
+              "SAVED",
+              "LOAN",
+              "GROUP_MONEY",
+              "MOVED",
+              "NOT_SURE"
+            ],
+            "type": "string"
+          },
+          "lines": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "LineCheck": {
+        "properties": {
+          "amountAsRead": {
+            "description": "The amount as read, e.g. 1,4?0.00",
+            "type": "string"
+          },
+          "amountFromBalance": {
+            "description": "The amount that the balances before and after the line give, when it needs a check and they do",
+            "type": "number"
+          },
+          "asRead": {
+            "description": "The line as read from the file",
+            "type": "string"
+          },
+          "confidence": {
+            "description": "0 to 1; null when it was not worked out",
+            "format": "double",
+            "type": "number"
+          },
+          "confirmedAt": {
+            "description": "When the user confirmed or fixed it",
+            "format": "date-time",
+            "type": "string"
+          },
+          "correction": {
+            "enum": [
+              "NONE",
+              "FIXED_FROM_BALANCE",
+              "USER"
+            ],
+            "type": "string"
+          },
+          "needed": {
+            "description": "Read with low confidence and not confirmed by the user yet",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "LineCheckedResponse": {
+        "properties": {
+          "line": {
+            "$ref": "#/components/schemas/StatementLineResponse"
+          },
+          "review": {
+            "$ref": "#/components/schemas/StatementReviewResponse"
+          }
+        },
+        "type": "object"
+      },
+      "LineFilter": {
+        "properties": {
+          "direction": {
+            "description": "Money in and out when not sent",
+            "enum": [
+              "DEBIT",
+              "CREDIT"
+            ],
+            "type": "string"
+          },
+          "expectedCount": {
+            "description": "How many lines the user was told match. If it is no longer so, nothing is changed and the answer is 409",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "kind": {
+            "description": "All kinds when not sent",
+            "enum": [
+              "INCOME",
+              "SPENDING",
+              "SAVED",
+              "LOAN",
+              "GROUP_MONEY",
+              "MOVED",
+              "NOT_SURE"
+            ],
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "TO_REVIEW",
+              "IMPORTED"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "expectedCount",
+          "state"
+        ],
+        "type": "object"
+      },
+      "LineSelection": {
+        "description": "Send lineIds, or filter to take every line that matches it and not only those of one page",
+        "properties": {
+          "filter": {
+            "$ref": "#/components/schemas/LineFilter"
+          },
+          "lineIds": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 1000,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "LineSelectionRequest": {
+        "properties": {
+          "selection": {
+            "$ref": "#/components/schemas/LineSelection"
+          }
+        },
+        "required": [
+          "selection"
+        ],
+        "type": "object"
+      },
+      "LineToCheck": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "TO_REVIEW",
+              "IMPORTED"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "LinesChangedResponse": {
+        "properties": {
+          "changed": {
+            "description": "How many lines were changed; those that already were as asked are not counted",
+            "format": "int64",
+            "type": "integer"
+          },
+          "review": {
+            "$ref": "#/components/schemas/StatementReviewResponse"
           }
         },
         "type": "object"
@@ -1978,6 +2408,52 @@
         ],
         "type": "object"
       },
+      "PaginatedResponseStatementLineResponse": {
+        "properties": {
+          "content": {
+            "items": {
+              "$ref": "#/components/schemas/StatementLineResponse"
+            },
+            "type": "array"
+          },
+          "empty": {
+            "type": "boolean"
+          },
+          "first": {
+            "type": "boolean"
+          },
+          "last": {
+            "type": "boolean"
+          },
+          "number": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "size": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "totalElements": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "totalPages": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "content",
+          "empty",
+          "first",
+          "last",
+          "number",
+          "size",
+          "totalElements",
+          "totalPages"
+        ],
+        "type": "object"
+      },
       "PaginatedResponseTaskListView": {
         "properties": {
           "content": {
@@ -2022,6 +2498,45 @@
           "totalElements",
           "totalPages"
         ],
+        "type": "object"
+      },
+      "PartOfChoice": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "GROUP",
+              "LOAN",
+              "WORK",
+              "GOAL"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "PartOfResponse": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "GROUP",
+              "LOAN",
+              "WORK",
+              "GOAL"
+            ],
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "ProjectFilterView": {
@@ -2345,6 +2860,21 @@
         ],
         "type": "object"
       },
+      "ReviewTab": {
+        "properties": {
+          "byKind": {
+            "items": {
+              "$ref": "#/components/schemas/KindCount"
+            },
+            "type": "array"
+          },
+          "lines": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "SelectTransactionsRequest": {
         "properties": {
           "selectedTransactions": {
@@ -2363,6 +2893,7 @@
       "SelectedTransaction": {
         "properties": {
           "category": {
+            "minLength": 1,
             "type": "string"
           },
           "extractedTransactionId": {
@@ -2379,6 +2910,7 @@
           }
         },
         "required": [
+          "category",
           "extractedTransactionId"
         ],
         "type": "object"
@@ -2390,6 +2922,123 @@
             "type": "integer"
           },
           "email": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "StatementAccount": {
+        "properties": {
+          "displayName": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "numberLast4": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "FINTECH",
+              "BANK",
+              "SACCO",
+              "LOAN"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "StatementLineResponse": {
+        "properties": {
+          "amount": {
+            "description": "Always positive; direction says which way",
+            "type": "number"
+          },
+          "category": {
+            "$ref": "#/components/schemas/CategoryResponse"
+          },
+          "check": {
+            "$ref": "#/components/schemas/LineCheck"
+          },
+          "counterparty": {
+            "type": "string"
+          },
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "direction": {
+            "enum": [
+              "DEBIT",
+              "CREDIT"
+            ],
+            "type": "string"
+          },
+          "id": {
+            "description": "The line's id, as in the document's extracted transactions",
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "INCOME",
+              "SPENDING",
+              "SAVED",
+              "LOAN",
+              "GROUP_MONEY",
+              "MOVED",
+              "NOT_SURE"
+            ],
+            "type": "string"
+          },
+          "kindFixed": {
+            "description": "True for a line of a loan itself: it is always LOAN, without a category",
+            "type": "boolean"
+          },
+          "labelledBy": {
+            "description": "Who said what it means; null when nobody has yet",
+            "enum": [
+              "RULE",
+              "SUGGESTION",
+              "MATCH",
+              "ANSWER",
+              "USER"
+            ],
+            "type": "string"
+          },
+          "lineNo": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "partOf": {
+            "$ref": "#/components/schemas/PartOfResponse",
+            "description": "Null when it is part of nothing"
+          },
+          "reason": {
+            "description": "Why it has this kind, in a sentence to show",
+            "type": "string"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "runningBalance": {
+            "type": "number"
+          },
+          "state": {
+            "enum": [
+              "TO_REVIEW",
+              "IMPORTED"
+            ],
+            "type": "string"
+          },
+          "time": {
+            "format": "time-local",
             "type": "string"
           }
         },
@@ -2426,12 +3075,27 @@
             "format": "int32",
             "type": "integer"
           },
+          "failureReason": {
+            "description": "Why it could not be read, when FAILED; null otherwise, and for a failure from before this was kept",
+            "enum": [
+              "FILE_MISSING",
+              "NO_TEXT",
+              "READER_UNAVAILABLE",
+              "UNEXPECTED"
+            ],
+            "type": "string"
+          },
           "filename": {
             "type": "string"
           },
           "id": {
             "format": "uuid",
             "type": "string"
+          },
+          "importedTransactions": {
+            "description": "How many of its lines are imported. Deleting it removes them from Finance, so warn with this number",
+            "format": "int32",
+            "type": "integer"
           },
           "openingBalance": {
             "type": "number"
@@ -2504,6 +3168,51 @@
           "uploadedDate": {
             "format": "date-time",
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "StatementReviewResponse": {
+        "properties": {
+          "account": {
+            "$ref": "#/components/schemas/StatementAccount",
+            "description": "Null when the statement is under no account"
+          },
+          "firstLineToCheck": {
+            "$ref": "#/components/schemas/LineToCheck",
+            "description": "The first of those; null when there is none"
+          },
+          "imported": {
+            "$ref": "#/components/schemas/ReviewTab"
+          },
+          "linesToCheck": {
+            "description": "How many lines were read with low confidence and are not confirmed yet",
+            "format": "int64",
+            "type": "integer"
+          },
+          "moneyIn": {
+            "items": {
+              "$ref": "#/components/schemas/KindTotal"
+            },
+            "type": "array"
+          },
+          "moneyOut": {
+            "items": {
+              "$ref": "#/components/schemas/KindTotal"
+            },
+            "type": "array"
+          },
+          "statement": {
+            "$ref": "#/components/schemas/StatementResponse"
+          },
+          "toReview": {
+            "$ref": "#/components/schemas/ReviewTab"
+          },
+          "totalIn": {
+            "type": "number"
+          },
+          "totalOut": {
+            "type": "number"
           }
         },
         "type": "object"
@@ -2964,6 +3673,94 @@
         },
         "tags": [
           "agent"
+        ]
+      }
+    },
+    "/api/v1/categories": {
+      "get": {
+        "operationId": "getCategories",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListCategoryResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
+          }
+        },
+        "tags": [
+          "categories"
+        ]
+      },
+      "post": {
+        "operationId": "addCategory",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddCategoryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseCategoryResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
+          }
+        },
+        "tags": [
+          "categories"
         ]
       }
     },
@@ -5135,6 +5932,46 @@
         ]
       }
     },
+    "/api/v1/part-of-options": {
+      "get": {
+        "operationId": "getPartOfOptions",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListPartOfResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
+          }
+        },
+        "tags": [
+          "part-of-options"
+        ]
+      }
+    },
     "/api/v1/projects": {
       "get": {
         "operationId": "getProjectsFiltered",
@@ -5529,6 +6366,499 @@
         },
         "tags": [
           "projects"
+        ]
+      }
+    },
+    "/api/v1/statements/{statementId}": {
+      "get": {
+        "operationId": "getStatement",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "statementId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseStatementReviewResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
+          }
+        },
+        "tags": [
+          "statements"
+        ]
+      }
+    },
+    "/api/v1/statements/{statementId}/lines": {
+      "get": {
+        "description": "By date unless sorted by txnDate, amount, description or lineNo. A filter that is not sent takes all.",
+        "operationId": "getStatementLines",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "statementId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "schema": {
+              "enum": [
+                "TO_REVIEW",
+                "IMPORTED"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "enum": [
+                "INCOME",
+                "SPENDING",
+                "SAVED",
+                "LOAN",
+                "GROUP_MONEY",
+                "MOVED",
+                "NOT_SURE"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "direction",
+            "required": false,
+            "schema": {
+              "enum": [
+                "DEBIT",
+                "CREDIT"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Zero-based page index (0..N)",
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The size of the page to be returned",
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponsePaginatedResponseStatementLineResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
+          }
+        },
+        "tags": [
+          "statements"
+        ]
+      },
+      "patch": {
+        "description": "Changes the kind, category or Part of. All selected lines are changed, or none. 400 with `code` `LOAN_LINE` when one is a line of a loan itself, which is always Loan without a category, or `CATEGORY_DOES_NOT_FIT` when the category is not for the line's kind. A category that no longer fits a new kind is removed. 409 when a filter no longer matches expectedCount lines.",
+        "operationId": "changeStatementLines",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "statementId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeLinesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseLinesChangedResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
+          }
+        },
+        "tags": [
+          "statements"
+        ]
+      }
+    },
+    "/api/v1/statements/{statementId}/lines/import": {
+      "post": {
+        "description": "Imports the selected lines into Finance as they are labelled; ones already imported stay as they are. 409 when a filter no longer matches expectedCount lines.",
+        "operationId": "importStatementLines",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "statementId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LineSelectionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseLinesChangedResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
+          }
+        },
+        "tags": [
+          "statements"
+        ]
+      }
+    },
+    "/api/v1/statements/{statementId}/lines/undo-import": {
+      "post": {
+        "description": "Moves the selected lines back to review; what they mean is kept. 409 when a filter no longer matches expectedCount lines.",
+        "operationId": "undoStatementLinesImport",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "statementId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LineSelectionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseLinesChangedResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
+          }
+        },
+        "tags": [
+          "statements"
+        ]
+      }
+    },
+    "/api/v1/statements/{statementId}/lines/{lineId}": {
+      "get": {
+        "operationId": "getStatementLine",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "statementId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "lineId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseStatementLineResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
+          }
+        },
+        "tags": [
+          "statements"
+        ]
+      }
+    },
+    "/api/v1/statements/{statementId}/lines/{lineId}/check": {
+      "post": {
+        "description": "Confirms a line that was read with low confidence, or fixes its amount, and runs the statement's reading check again. A line already confirmed can be fixed again. 400 with `code` `LINE_NEEDS_NO_CHECK` for a line that was read clearly.",
+        "operationId": "checkStatementLine",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "statementId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "lineId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckLineRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseLineCheckedResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
+          }
+        },
+        "tags": [
+          "statements"
         ]
       }
     },
@@ -6415,6 +7745,9 @@
       "name": "agent"
     },
     {
+      "name": "categories"
+    },
+    {
       "name": "dashboard"
     },
     {
@@ -6436,7 +7769,13 @@
       "name": "google"
     },
     {
+      "name": "part-of-options"
+    },
+    {
       "name": "projects"
+    },
+    {
+      "name": "statements"
     },
     {
       "name": "tasks"

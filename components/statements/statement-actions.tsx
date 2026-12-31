@@ -19,7 +19,16 @@ import type { Statement } from '@/lib/api/service/account-service';
 import { useDeleteDocument, useReprocessDocument, useUnlockDocument } from '@/lib/query/use-accounts';
 import { useVaultProfiles } from '@/lib/query/use-vault';
 
-type ActedOn = Pick<Statement, 'id' | 'filename'>;
+type ActedOn = Pick<Statement, 'id' | 'filename' | 'importedTransactions'> & {
+  /** What a document outside the statement lists calls its imported lines. */
+  selectedTransactions?: number;
+};
+
+function deleteWarning(imported: number) {
+  if (imported <= 0) return 'The file is removed for good.';
+  const lines = imported === 1 ? '1 transaction' : `${imported.toLocaleString('en-US')} transactions`;
+  return `The file is removed for good, and so ${imported === 1 ? 'is' : 'are'} the ${lines} imported from it into Finance. This cannot be undone.`;
+}
 
 /** For a file that was not read: try it again, or delete it. */
 export function FailedStatementActions({ statement }: { statement: ActedOn }) {
@@ -52,7 +61,9 @@ export function DeleteStatement({ statement, disabled }: { statement: ActedOn; d
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>Delete {statement.filename}?</AlertDialogTitle>
-          <AlertDialogDescription>The file is removed for good.</AlertDialogDescription>
+          <AlertDialogDescription>
+            {deleteWarning(statement.importedTransactions ?? statement.selectedTransactions ?? 0)}
+          </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>

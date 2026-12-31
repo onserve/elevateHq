@@ -7,7 +7,7 @@ import { StatusPill, type StatusTone } from '@/components/shared/status-pill';
 import { Button } from '@/components/ui/button';
 import type { RegistryDocument } from '@/lib/api/service/account-service';
 import { useOtherDocuments } from '@/lib/query/use-accounts';
-import { dayMonth } from './format';
+import { failureText, dayMonth } from './format';
 import { DeleteStatement, FailedStatementActions, UnlockStatement } from './statement-actions';
 
 const PAGE_SIZE = 10;
@@ -79,6 +79,9 @@ export function OtherDocuments({ onRefused }: { onRefused: (message: string) => 
                     <td className="px-4 py-3">
                       <div className="flex flex-wrap items-center gap-2">
                         <StatusPill tone={tone}>{label}</StatusPill>
+                        {document.status === 'FAILED' && failureText(document.failureReason) && (
+                          <span className="text-xs text-muted-foreground">{failureText(document.failureReason)}</span>
+                        )}
                         {(document.status === 'FAILED' || document.status === 'QUOTA_EXCEEDED') && (
                           <FailedStatementActions statement={document} />
                         )}

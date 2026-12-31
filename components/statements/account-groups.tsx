@@ -9,6 +9,7 @@ import type { Schema } from '@/lib/api/types';
 import { isReading, useRenameAccount } from '@/lib/query/use-accounts';
 import { cn } from '@/lib/utils';
 import {
+  failureText,
   balanceText,
   checkReason,
   dayMonth,
@@ -205,6 +206,9 @@ function MonthChip({ statement }: { statement: Statement }) {
       <span className={cn(chip, 'flex-wrap border-red-300 text-red-700 dark:text-red-300')}>
         <strong>{label}</strong>
         {statement.status === 'FAILED' ? 'couldn’t be read' : 'not read, limit reached'}
+        {statement.status === 'FAILED' && failureText(statement.failureReason) && (
+          <span>({failureText(statement.failureReason)})</span>
+        )}
         <FailedStatementActions statement={statement} />
       </span>
     );

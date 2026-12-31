@@ -57,3 +57,15 @@ export function checkReason(statement: Statement) {
     statement.readingCheck?.find((check) => (check.ok ?? null) === ok && check.detail)?.detail;
   return detail(false) ?? detail(null) ?? 'This statement could not be fully checked.';
 }
+
+const FAILURES = {
+  FILE_MISSING: 'the file is missing',
+  NO_TEXT: 'no text could be read from it',
+  READER_UNAVAILABLE: 'the reader was unavailable',
+  UNEXPECTED: 'something went wrong',
+} as const;
+
+/** Why a file was not read, or null when the backend did not say. */
+export function failureText(reason: keyof typeof FAILURES | undefined) {
+  return reason ? FAILURES[reason] : null;
+}
