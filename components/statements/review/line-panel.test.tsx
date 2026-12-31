@@ -95,6 +95,7 @@ function mock({
       apiOk([
         { id: 'c1', name: 'Rent', kind: 'SPENDING' },
         { id: 'c2', name: 'Groceries', kind: 'SPENDING' },
+        { id: 'c3', name: 'Salary', kind: 'INCOME' },
       ]),
     ),
     http.get(apiUrl('/part-of-options'), () => apiOk([{ id: 'g1', name: 'Odocks Chama', type: 'GROUP' }])),
@@ -184,7 +185,7 @@ describe('Statement side panel', () => {
     await user.click(aside.getByRole('button', { name: 'Fix it' }));
     const input = aside.getByRole('textbox', { name: 'Amount, KES' });
     expect(input).toHaveValue('1450');
-    for (const bad of ['0', '-5', '1.234', 'abc']) {
+    for (const bad of ['0', '-5', '1.234', 'abc', '1450,50', '1,45.00']) {
       await user.clear(input);
       await user.type(input, bad);
       await user.click(aside.getByRole('button', { name: 'Save' }));
@@ -207,11 +208,101 @@ describe('Statement side panel', () => {
   });
 
   it('undoes an answered question', async () => {
-    mock({ lines: [{ ...unknown, kind: 'SPENDING', question: { ...unknown.question!, status: 'ANSWERED' } }] });
+    mock({ lines: [{ ...unknown, kind: 'SPENDING', labelledBy: 'ANSWER', question: { ...unknown.question!, status: 'ANSWERED' } }] });
     const { user } = show();
     const aside = await panel('Sent to J. Doe');
     await user.click(aside.getByRole('button', { name: 'Undo' }));
     await waitFor(() => expect(sent.map((s) => s.path)).toEqual(['POST /questions/q1/undo']));
+  });
+
+  it('offers no undo once the line was changed by hand', async () => {
+    mock({ lines: [{ ...unknown, kind: 'SPENDING', labelledBy: 'USER', question: { ...unknown.question!, status: 'ANSWERED' } }] });
+    show();
+    const aside = await panel('Sent to J. Doe');
+    expect(aside.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument();
+  });
+
+  it('dismisses a question', async () => {
+    const success = vi.spyOn(toast, 'success');
+    mock({ lines: [unknown] });
+    const { user } = show();
+    const aside = await panel('Sent to J. Doe');
+    await user.click(aside.getByRole('button', { name: 'Don’t ask me' }));
+    await waitFor(() => expect(success).toHaveBeenCalledWith('You will not be asked about this payee.'));
+    expect(sent.map((s) => s.path)).toEqual(['POST /questions/q1/dismiss']);
+  });
+
+  it('offers only the categories of the kind', async () => {
+    mock();
+    show();
+    const aside = await panel('Pay bill: Rent');
+    await aside.findByRole('option', { name: 'Groceries' });
+    expect(aside.queryByRole('option', { name: 'Salary' })).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['no category fits', { ...rent, kind: 'SAVED' as const, category: undefined }],
+    ['the kind is fixed', { ...rent, kindFixed: true }],
+  ])('disables the category when %s', async (_, line) => {
+    mock({ lines: [line] });
+    show();
+    const aside = await panel('Pay bill: Rent');
+    await waitFor(() => expect(aside.getByRole('combobox', { name: 'Category' })).toBeDisabled());
+  });
+
+  it('fixes a line that was already checked', async () => {
+    mock({ lines: [{ ...faint, check: { needed: false, confirmedAt: '2026-12-02T08:00:00Z' } }] });
+    const { user } = show();
+    const aside = await panel('Buy goods: Naivas');
+    await user.click(aside.getByRole('button', { name: 'Fix it' }));
+    const input = aside.getByRole('textbox', { name: 'Amount, KES' });
+    await user.clear(input);
+    await user.type(input, '1450');
+    await user.click(aside.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(aside.queryByRole('textbox')).not.toBeInTheDocument());
+    expect(sent.map((s) => s.body)).toEqual([{ amount: 1450 }]);
+  });
+
+  describe('a rule that matches imported lines', () => {
+    const learnt = () => apiOk({ changed: 1, rules: [{ id: 'r1', linesLabelled: 2, importedLines: 3 }] });
+
+    async function change(apply: () => Response = () => apiOk({})) {
+      const success = vi.spyOn(toast, 'success');
+      mock({ answer: learnt });
+      server.use(
+        http.post(apiUrl('/rules/r1/apply'), async ({ request }) => {
+          sent.push({ path: 'POST /rules/r1/apply', body: await request.json() });
+          return apply();
+        }),
+      );
+      const { user } = show();
+      const aside = await panel('Pay bill: Rent');
+      await user.click(aside.getByRole('button', { name: 'Saved' }));
+      const dialog = await screen.findByRole('alertdialog', { name: 'Also change 3 imported transactions?' });
+      expect(success).toHaveBeenCalledWith('2 other lines to review labelled too.');
+      return { user, dialog: within(dialog), success };
+    }
+
+    it('changes them when the user agrees', async () => {
+      const { user, dialog, success } = await change();
+      await user.click(dialog.getByRole('button', { name: 'Change them' }));
+      await waitFor(() => expect(success).toHaveBeenCalledWith('3 imported transactions changed.'));
+      expect(sent[1]).toEqual({ path: 'POST /rules/r1/apply', body: { importedLines: 3 } });
+    });
+
+    it('leaves them when the user declines', async () => {
+      const { user, dialog } = await change();
+      await user.click(dialog.getByRole('button', { name: 'Keep them' }));
+      await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+      expect(sent).toHaveLength(1);
+    });
+
+    it('says so when their number changed', async () => {
+      const message = 'The number of imported lines changed';
+      const { user, dialog } = await change(() => HttpResponse.json({ code: 409, message }, { status: 409 }));
+      await user.click(dialog.getByRole('button', { name: 'Change them' }));
+      await waitFor(() => expect(toast.error).toHaveBeenCalledWith(message));
+    });
   });
 
   it('turns to the page of the line to check', async () => {
