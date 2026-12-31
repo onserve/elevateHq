@@ -5,11 +5,12 @@ import Link from 'next/link';
 import { LoadingState } from '@/components/shared/loading-state';
 import { Button } from '@/components/ui/button';
 import { useGroupFigures, useGroups } from '@/lib/query/use-groups';
+import { cn } from '@/lib/utils';
 import { GroupCard } from './group-card';
 import { toForm } from './group-model';
 
 /** "Your groups" on Finance. */
-export function FinanceGroups() {
+export function FinanceGroups({ className }: { className?: string } = {}) {
   const groups = useGroups();
   const figures = useGroupFigures();
   const retry = () => {
@@ -18,7 +19,7 @@ export function FinanceGroups() {
   };
 
   return (
-    <section aria-label="Your groups" className="mb-10 flex flex-col gap-3">
+    <section aria-label="Your groups" className={cn('mb-10 flex flex-col gap-3', className)}>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="text-xl font-bold">Your groups</h2>

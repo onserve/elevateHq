@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import { http } from 'msw/http';
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { IncomeRow, MonthSummary, MonthTotals } from '@/lib/api/service/overview-service';
+import type { IncomeRow, LoanCards, MonthSummary, MonthTotals, SpendingRow } from '@/lib/api/service/overview-service';
 import { apiUrl } from '@/test/api';
 import { apiError, apiOk } from '@/test/msw/responses';
 import { server } from '@/test/msw/server';
@@ -57,16 +57,44 @@ const series: MonthTotals[] = ['06', '07', '08', '09', '10', '11'].map((m, i) =>
   statementsAddUpTo: i === 5 ? 254500 : 205000,
 }));
 
+const spending: SpendingRow[] = [
+  { name: 'Rent', amount: 18000, accounts: [], work: [] },
+  { name: 'Fees', amount: 1016, accounts: [{ name: 'Bank', amount: 366 }, { name: 'M-Pesa', amount: 650 }], work: [] },
+];
+
+const loan = { lenderType: 'OTHER' as const, costInMonth: 0, followedByAnother: false, timesRepaidOnTime: 0, status: 'ACTIVE' as const };
+const cards: LoanCards = {
+  month: '2026-11',
+  costInMonth: 1300,
+  costsNotKnown: 1,
+  loans: [
+    {
+      ...loan,
+      loanId: 'a',
+      name: 'SHOFCO loan',
+      borrowed: 30000,
+      owed: 27300,
+      costInMonth: 1300,
+      nextPayment: { amount: 3200, on: '2026-12-25', expected: false },
+      paidOut: { accountName: 'M-Pesa', amount: 30000, on: '2026-11-12' },
+    },
+    { ...loan, loanId: 'b', name: 'Table banking' },
+    { ...loan, loanId: 'c', name: 'Loan app', status: 'PAID_OFF', timesRepaidOnTime: 4, limitChange: { from: 8000, to: 10000 } },
+    { ...loan, loanId: 'd', name: 'Old loan app', status: 'PAID_OFF', followedByAnother: true },
+  ],
+};
+
 let asked: (string | null)[] = [];
-function api(data: Partial<MonthSummary> = {}) {
+function api(data: Partial<MonthSummary> = {}, loans: LoanCards = cards) {
   server.use(
+    http.get(apiUrl('/finance/loans'), () => apiOk(loans)),
     http.get(apiUrl('/finance/summary'), ({ request }) => {
       asked.push(new URL(request.url).searchParams.get('month'));
       return apiOk({ ...summary, ...data });
     }),
     http.get(apiUrl('/finance/breakdown'), ({ request }) => {
       asked.push(new URL(request.url).searchParams.get('month'));
-      return apiOk({ month: '2026-11', series, income, spending: [] });
+      return apiOk({ month: '2026-11', series, income, spending });
     }),
   );
 }
@@ -159,6 +187,35 @@ describe('FinanceOverview', () => {
     expect(chart()).toHaveAccessibleName(/Statements add up to: .*254,500\./);
     expect(screen.getByText(/November also has 38,000 borrowed/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Hide what statements add up to' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('shows income, spending and loans, without inventing amounts', async () => {
+    api();
+    await show();
+
+    const came = screen.getByRole('list', { name: 'Income by source' });
+    expect(came).toHaveTextContent('94,000');
+    const went = screen.getByRole('list', { name: 'Spending by category' });
+    expect(went).toHaveTextContent('Bank 366 · M-Pesa 650');
+    expect(screen.getByText(/43,000 is not here: it is the group’s money/)).toBeInTheDocument();
+
+    const loans = screen.getByRole('region', { name: 'Loans and credit' });
+    expect(loans).toHaveTextContent('27,300 owed of 30,000');
+    expect(loans).toHaveTextContent('Next: 3,200 on 25 Dec. Paid out to M-Pesa on 12 Nov.');
+    expect(within(loans).getByRole('img', { name: 'SHOFCO loan: 2,700 of 30,000 repaid' })).toBeInTheDocument();
+    expect(loans).toHaveTextContent('Table bankingAmount owed not known');
+    expect(loans).toHaveTextContent('Repaid on time 4 times in a row. Your limit went up from 8,000 to 10,000.');
+    expect(loans).not.toHaveTextContent('Old loan app');
+    expect(loans).toHaveTextContent('Borrowing cost you 1,300 in November: 1,300 on SHOFCO loan.');
+    expect(loans).toHaveTextContent('The cost of 1 repayment is not known');
+    expect(screen.getByRole('link', { name: 'All transactions' })).toHaveAttribute('href', '/finance/transactions');
+  });
+
+  it('says when there are no loans', async () => {
+    api({}, { month: '2026-11', costInMonth: 0, costsNotKnown: 0, loans: [] });
+    await show();
+
+    expect(screen.getByRole('region', { name: 'Loans and credit' })).toHaveTextContent('No loans recorded.');
   });
 
   it('offers an upload when nothing is imported', async () => {
