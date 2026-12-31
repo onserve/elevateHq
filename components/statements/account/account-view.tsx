@@ -14,6 +14,7 @@ import { balanceText, dayMonth, periodTitle, TYPE_LABELS } from '../format';
 import { AccountAbout } from './account-about';
 import { AccountChart } from './account-chart';
 import { AccountStatements } from './account-statements';
+import { FoundAcross } from './found-across';
 
 const CARD = 'rounded-xl border bg-card shadow-sm';
 
@@ -72,7 +73,7 @@ export function AccountView({ accountId }: { accountId: string }) {
       )}
       {statements.length > 0 && <AccountChart page={page} />}
       <AccountStatements page={page} />
-      {/* "Found across these statements" joins this row in C18. */}
+      <FoundAcross accountId={accountId} />
       <AccountAbout page={page} />
     </div>
   );

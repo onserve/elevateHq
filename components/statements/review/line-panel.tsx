@@ -17,6 +17,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import {
+  answerMemberQuestion,
   answerQuestion,
   applyRule,
   changeLine,
@@ -31,6 +32,7 @@ import {
 } from '@/lib/api/service/statement-service';
 import { useLineOptions, useLineWrite, useStatementLine } from '@/lib/query/use-statement';
 import { cn } from '@/lib/utils';
+import { LineLinks } from './line-links';
 
 const PANEL = 'flex min-w-0 flex-[1_1_340px] flex-col gap-[18px] rounded-xl border bg-muted/40 p-[22px] shadow-sm';
 const LABEL = 'text-xs font-bold tracking-wider text-muted-foreground uppercase';
@@ -163,9 +165,9 @@ function Line({
   const credit = line.direction === 'CREDIT';
   const currency = review.statement?.currency || 'KES';
   const account = review.account;
-  // Only payment questions are answered here; the group ones come with the groups.
   const question = line.question?.type === 'NOT_SURE_PAYMENT' ? line.question : undefined;
   const asking = question?.status === 'OPEN';
+  const member = line.question?.type === 'GROUP_MEMBER' ? line.question : undefined;
   const why = line.labelledBy !== 'USER' && line.reason ? line.reason : `${KINDS[kind].label}: ${MEANS[kind]}`;
   const part = line.partOf ? `${line.partOf.type}:${line.partOf.id}` : '';
   // The line's own choice is listed even while the options are loading.
@@ -226,6 +228,32 @@ function Line({
         <div className={cn(DONE, 'items-start justify-between')}>
           <p>Answered. Payments like this are filed the same way from now on.</p>
           <Button variant="outline" size="sm" className="text-foreground" disabled={pending} onClick={() => run(() => closeQuestion(question.id!, 'undo'))}>
+            Undo
+          </Button>
+        </div>
+      )}
+
+      {member?.status === 'OPEN' && (
+        <div className={WARNING}>
+          <p className="flex items-center gap-2 text-sm font-bold">
+            <CircleHelp aria-hidden="true" className="size-4 shrink-0 text-amber-700" />
+            {member.prompt}
+          </p>
+          {member.detail && <p className="text-[13px]">{member.detail}</p>}
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" disabled={pending} onClick={() => run(() => answerMemberQuestion(member.id!, true))}>
+              Yes, a member
+            </Button>
+            <Button variant="outline" size="sm" disabled={pending} onClick={() => run(() => answerMemberQuestion(member.id!, false))}>
+              No, it is mine
+            </Button>
+          </div>
+        </div>
+      )}
+      {member?.status === 'ANSWERED' && (
+        <div className={cn(DONE, 'items-start justify-between')}>
+          <p>Answered.</p>
+          <Button variant="outline" size="sm" className="text-foreground" disabled={pending} onClick={() => run(() => closeQuestion(member.id!, 'undo'))}>
             Undo
           </Button>
         </div>
@@ -303,6 +331,8 @@ function Line({
           </select>
         </label>
       </div>
+
+      <LineLinks line={line} accountName={account?.displayName} />
     </>
   );
 }

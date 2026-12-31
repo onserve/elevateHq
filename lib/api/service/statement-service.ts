@@ -141,16 +141,22 @@ export async function checkLine(id: string, lineId: string, amount?: number): Pr
 
 const question = (id: string) => `/questions/${encodeURIComponent(id)}`;
 
-export async function answerQuestion(questionId: string, answer: QuestionAnswer): Promise<WriteResult> {
+/** An answer may make a rule, which the user is told about. */
+function answered(path: string, body: unknown): Promise<WriteResult> {
   return write(async () => {
-    const response = await serverApi.post<Schema<'QuestionAnsweredResponse'>>(
-      `${question(questionId)}/answer`,
-      answer,
-      { retries: 0 },
-    );
+    const response = await serverApi.post<Schema<'QuestionAnsweredResponse'>>(path, body, { retries: 0 });
     const rule = response.data?.rule;
     return rule ? [rule] : [];
   });
+}
+
+export async function answerMemberQuestion(questionId: string, member: boolean): Promise<WriteResult> {
+  const body: Schema<'AnswerMemberRequest'> = { member };
+  return answered(`${question(questionId)}/answer-member`, body);
+}
+
+export async function answerQuestion(questionId: string, answer: QuestionAnswer): Promise<WriteResult> {
+  return answered(`${question(questionId)}/answer`, answer);
 }
 
 export async function closeQuestion(questionId: string, how: 'dismiss' | 'undo'): Promise<WriteResult> {

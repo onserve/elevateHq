@@ -4,6 +4,7 @@ import {
   changeAccountType,
   deleteDocument,
   getAccount,
+  getAccountFindings,
   getAccounts,
   getOtherDocuments,
   renameAccount,
@@ -19,6 +20,10 @@ const POLL_MS = 10_000;
 /** True while the backend is still reading the file. */
 export function isReading(status: string | undefined) {
   return status === 'UPLOADED' || status === 'PROCESSING';
+}
+
+export function useAccountFindings(id: string) {
+  return useQuery({ queryKey: ['documents', 'findings', id], queryFn: () => getAccountFindings(id) });
 }
 
 // Both keys start with 'documents', so an upload or import refreshes them.

@@ -1,3 +1,5 @@
+import type { GroupFigures } from '@/lib/api/service/group-service';
+import { GroupSeen } from './group-figures';
 import { MONTHS, toNumber, turnDate, type ContributionForm, type GroupForm, type PaidTo } from './group-model';
 
 const PAID: Record<PaidTo, string> = {
@@ -147,7 +149,18 @@ function labelRules(form: GroupForm, keptIn?: string) {
 }
 
 /** What Finance will show for the group as the form describes it. */
-export function GroupCard({ form, keptIn, today = new Date() }: { form: GroupForm; keptIn?: string; today?: Date }) {
+export function GroupCard({
+  form,
+  keptIn,
+  today = new Date(),
+  figures,
+}: {
+  form: GroupForm;
+  keptIn?: string;
+  today?: Date;
+  /** What the statements show. Left out in the form's preview. */
+  figures?: GroupFigures;
+}) {
   const treasurer = form.role === 'TREASURER';
   const rate = toNumber(form.lendingRate);
   const extras = [
@@ -191,9 +204,19 @@ export function GroupCard({ form, keptIn, today = new Date() }: { form: GroupFor
           </span>
         </p>
       )}
-      <p className="rounded-lg bg-muted px-3.5 py-2.5 text-[13px]">
-        Payments found on your statements will show here.
-      </p>
+      {figures ? (
+        <GroupSeen
+          figures={figures}
+          treasurer={treasurer}
+          keptIn={keptIn}
+          frequencies={form.contributions.map((c) => c.frequency)}
+          members={form.contributions.map((c) => toNumber(c.members))}
+        />
+      ) : (
+        <p className="rounded-lg bg-muted px-3.5 py-2.5 text-[13px]">
+          Payments found on your statements will show here.
+        </p>
+      )}
       {extras.length > 0 && <p className="text-[13px]">{extras.join(' · ')}</p>}
       <div className="border-t pt-3.5">
         <p className="mb-2 text-xs font-bold tracking-wide text-muted-foreground uppercase">

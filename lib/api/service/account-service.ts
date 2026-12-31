@@ -27,6 +27,13 @@ export async function getAccount(id: string): Promise<AccountPage | null> {
   }
 }
 
+export type AccountFindings = Schema<'AccountFindings'>;
+
+export async function getAccountFindings(id: string): Promise<AccountFindings> {
+  const response = await serverApi.get<AccountFindings>(`/accounts/${encodeURIComponent(id)}/findings`);
+  return response.data;
+}
+
 export async function getOtherDocuments(page: number, size: number): Promise<ApiData<'getAllDocuments'>> {
   const query = new URLSearchParams({
     documentClass: 'OTHER',

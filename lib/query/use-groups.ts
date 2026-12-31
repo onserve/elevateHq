@@ -4,6 +4,9 @@ import {
   applyGroup,
   createGroup,
   deleteGroup,
+  getGroup,
+  getGroupFigures,
+  getGroupFiguresFor,
   getGroups,
   updateGroup,
   type GroupRequest,
@@ -12,6 +15,19 @@ import {
 
 export function useGroups() {
   return useQuery({ queryKey: ['groups'], queryFn: () => getGroups() });
+}
+
+// Figures sit under 'documents', so an import or a relabelled line refreshes them.
+export function useGroupFigures() {
+  return useQuery({ queryKey: ['documents', 'group-figures'], queryFn: () => getGroupFigures() });
+}
+
+export function useGroup(id: string) {
+  return useQuery({ queryKey: ['groups', id], queryFn: () => getGroup(id) });
+}
+
+export function useGroupFiguresFor(id: string, month: string) {
+  return useQuery({ queryKey: ['documents', 'group-figures', id, month], queryFn: () => getGroupFiguresFor(id, month) });
 }
 
 /** A refusal or an error is toasted here. A group's rules change labels, so those lists refresh. */

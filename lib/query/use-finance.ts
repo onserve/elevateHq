@@ -110,6 +110,7 @@ export function useUpdateTransaction() {
     onSettled: (_data, _error, variables) => {
       queryClient.invalidateQueries({ queryKey: FINANCE_KEYS.all });
       queryClient.invalidateQueries({ queryKey: FINANCE_KEYS.transaction(variables.id) });
+      queryClient.invalidateQueries({ queryKey: ['documents'] });
     },
 
     onSuccess: () => {
@@ -125,6 +126,8 @@ export function useDeleteTransaction() {
     mutationFn: (id: string) => deleteTransaction(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: FINANCE_KEYS.all });
+      // Group, loan and account figures are built from the transactions.
+      queryClient.invalidateQueries({ queryKey: ['documents'] });
       toast.success('Transaction deleted.');
     },
     onError: (error: ApiError) => {
