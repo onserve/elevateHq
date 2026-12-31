@@ -27,7 +27,7 @@ function useGroupAction<Input, T>(action: (input: Input) => Promise<GroupResult<
     },
     onSettled: () =>
       Promise.all(
-        ['groups', 'documents', 'finance', 'dashboard'].map((key) =>
+        ['groups', 'documents', 'finance', 'dashboard', 'part-of-options'].map((key) =>
           queryClient.invalidateQueries({ queryKey: [key] }),
         ),
       ),

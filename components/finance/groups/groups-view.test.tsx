@@ -1,4 +1,5 @@
 import { configure, screen, waitFor, within } from '@testing-library/react';
+import { HttpResponse } from 'msw';
 import { http } from 'msw/http';
 import { toast } from 'sonner';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -134,6 +135,72 @@ describe('GroupsView', () => {
 
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith(message));
     expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('Odocks Chama 2');
+  });
+
+  it('keeps the first unsaved form when another group is added', async () => {
+    mock([]);
+    const { user } = show();
+
+    await user.type(await name(), 'Olals');
+    await user.click(screen.getByRole('button', { name: 'Add a group' }));
+    expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('');
+    await user.click(screen.getByRole('button', { name: 'Olals' }));
+
+    expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('Olals');
+  });
+
+  it('says which fields the backend refused', async () => {
+    mock([chama]);
+    server.use(
+      http.put(apiUrl('/groups/g1'), () =>
+        HttpResponse.json(
+          {
+            timestamp: '2026-12-31T00:00:00Z',
+            status: 400,
+            error: 'Bad Request',
+            message: 'Request validation failed',
+            path: '/api/v1/groups/g1',
+            fieldErrors: [{ field: 'paidToRef', message: 'size must be between 0 and 100' }],
+          },
+          { status: 400 },
+        ),
+      ),
+    );
+    const { user } = show();
+
+    await user.type(await name(), ' 2');
+    await user.click(screen.getByRole('button', { name: 'Save group' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('paidToRef: size must be between 0 and 100');
+  });
+
+  it('offers a waiting change again, and asks anew when the number has moved', async () => {
+    const sent: unknown[] = [];
+    let count = 4;
+    mock([]);
+    server.use(
+      http.get(apiUrl('/groups'), () => apiOk([{ ...chama, importedLinesToChange: count }])),
+      http.post(apiUrl('/groups/g1/apply'), async ({ request }) => {
+        sent.push(await request.json());
+        if (sent.length === 1) {
+          count = 6;
+          // `never`: a refusal doesn't decide the handler's inferred body type.
+          return apiError(409, 'The number of lines has changed') as never;
+        }
+        count = 0;
+        return apiOk({ group: chama, importedLines: 0, linesLabelled: 6 });
+      }),
+    );
+    const { user } = show();
+    await name();
+
+    await user.click(screen.getByRole('button', { name: 'Change them…' }));
+    await user.click(screen.getByRole('button', { name: 'Change them' }));
+    await waitFor(() => expect(screen.getByRole('alertdialog')).toHaveTextContent('6 imported lines'));
+    await user.click(screen.getByRole('button', { name: 'Change them' }));
+
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Change them…' })).not.toBeInTheDocument());
+    expect(sent).toEqual([{ importedLines: 4 }, { importedLines: 6 }]);
   });
 
   it('deletes after a warning, sending the number of imported lines', async () => {

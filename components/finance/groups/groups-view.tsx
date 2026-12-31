@@ -45,8 +45,8 @@ export function GroupsView() {
 
   const saved: Group[] = groups.data ?? [];
   const ids = [...saved.map((g) => g.id), ...added];
-  // With no group yet, the form for the first one is already open.
-  if (groups.data && ids.length === 0) ids.push('new-0');
+  // With no group yet, the form for the first one is already open. What was typed there stays.
+  if (groups.data && (drafts['new-0'] || ids.length === 0)) ids.unshift('new-0');
   const id = selected && ids.includes(selected) ? selected : ids[0];
   const group = saved.find((g) => g.id === id);
   const formOf = (key: string) => {
@@ -76,7 +76,7 @@ export function GroupsView() {
   const options = (accounts.data?.groups ?? [])
     .filter((g) => g.type !== 'LOAN')
     .flatMap((g) => g.accounts ?? [])
-    .flatMap((a) => (a.id ? [{ id: a.id, name: a.displayName ?? a.nameOnStatement ?? 'Account' }] : []));
+    .flatMap((a) => (a.id ? [{ id: a.id, name: withNumber(a.displayName ?? a.nameOnStatement ?? 'Account', a.numberLast4) }] : []));
   if (group?.keptIn && !options.some((o) => o.id === group.keptIn?.accountId)) {
     options.push({ id: group.keptIn.accountId, name: withNumber(group.keptIn.name, group.keptIn.numberLast4) });
   }
@@ -96,7 +96,10 @@ export function GroupsView() {
       { id: group?.id, body: request.body },
       {
         onSuccess: (result) => {
-          if (!result.ok) return;
+          if (!result.ok) {
+            if (result.message) setErrors([result.message]);
+            return;
+          }
           discard(id);
           setSelected(result.data.group.id);
           if (result.data.importedLines > 0) {
@@ -106,6 +109,18 @@ export function GroupsView() {
       },
     );
   };
+
+  const applyLines = (change: { id: string; importedLines: number }) =>
+    apply.mutate(change, {
+      onSuccess: async (result) => {
+        if (result.ok || result.status !== 409) return;
+        // The number is out of date: ask again with what it is now.
+        const fresh = await groups.refetch();
+        const count = fresh.data?.find((g) => g.id === change.id)?.importedLinesToChange;
+        if (count) setConfirm({ id: change.id, importedLines: count });
+      },
+    });
+  const waiting = group?.importedLinesToChange ?? 0;
 
   return (
     <div className="mx-auto flex max-w-[1180px] flex-col gap-6 p-8">
@@ -177,11 +192,27 @@ export function GroupsView() {
                         : 'This is how the group is described today.'}
                     </p>
                   </div>
-                  <GroupFormFields
-                    form={form}
-                    accounts={options}
-                    onChange={(next) => setDrafts((all) => ({ ...all, [id]: next }))}
-                  />
+                  <fieldset disabled={busy} className="flex min-w-0 flex-col gap-4">
+                    <GroupFormFields
+                      form={form}
+                      accounts={options}
+                      onChange={(next) => setDrafts((all) => ({ ...all, [id]: next }))}
+                    />
+                  </fieldset>
+                  {group && waiting > 0 && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted px-3.5 py-2.5">
+                      <p className="text-[13px]">Its rules would also change {lines(waiting)}.</p>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={busy || apply.isPending}
+                        onClick={() => setConfirm({ id: group.id, importedLines: waiting })}
+                      >
+                        Change them…
+                      </Button>
+                    </div>
+                  )}
                   {errors.length > 0 && (
                     <ul role="alert" className="text-sm text-destructive">
                       {errors.map((error) => (
@@ -193,7 +224,7 @@ export function GroupsView() {
                     <Button type="submit" disabled={busy || (!!group && !drafts[id])}>
                       {save.isPending ? 'Saving…' : 'Save group'}
                     </Button>
-                    {(drafts[id] || added.includes(id)) && (group || added.includes(id)) && (
+                    {(drafts[id] || added.includes(id)) && (
                       <Button type="button" variant="outline" disabled={busy} onClick={() => discard(id)}>
                         {group ? 'Undo my changes' : 'Discard'}
                       </Button>
@@ -260,7 +291,7 @@ export function GroupsView() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Leave them</AlertDialogCancel>
-            <AlertDialogAction onClick={() => confirm && apply.mutate(confirm)}>Change them</AlertDialogAction>
+            <AlertDialogAction onClick={() => confirm && applyLines(confirm)}>Change them</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

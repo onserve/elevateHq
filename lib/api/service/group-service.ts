@@ -3,13 +3,24 @@
 import { ApiError, serverApi } from '@/lib/api/server-api-client';
 import type { Schema } from '@/lib/api/types';
 
-export type Group = Schema<'Group'>;
+/**
+ * `importedLinesToChange`: how many imported lines the group's rules would change now, the
+ * number POST /groups/{id}/apply checks. Declared here until the backend's description has it.
+ */
+export type Group = Schema<'Group'> & { importedLinesToChange?: number };
 export type GroupRequest = Schema<'GroupRequest'>;
 export type GroupChanged = Schema<'GroupChanged'>;
 
 export async function getGroups(): Promise<Group[]> {
   const response = await serverApi.get<Group[]>('/groups');
   return response.data ?? [];
+}
+
+/** "Request validation failed" says nothing: the fields say what is wrong. */
+function refusal(error: ApiError) {
+  const fields = (error.details as Schema<'ApiError'> | undefined)?.fieldErrors ?? [];
+  if (!fields.length) return error.message;
+  return fields.map((f) => `${f.field}: ${f.message}`).join('; ');
 }
 
 /** Returned, not thrown: a server action's thrown error loses its message. */
@@ -22,7 +33,7 @@ async function attempt<T>(request: () => Promise<{ data?: T }>): Promise<GroupRe
   } catch (error) {
     if (error instanceof ApiError) {
       // No message when the backend could not be reached: the screen uses its own words.
-      return { ok: false, status: error.status, message: error.status === 0 ? undefined : error.message };
+      return { ok: false, status: error.status, message: error.status === 0 ? undefined : refusal(error) };
     }
     throw error;
   }
