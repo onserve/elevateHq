@@ -6,6 +6,7 @@ import { apiError, apiOk } from '@/test/msw/responses';
 import { server } from '@/test/msw/server';
 import { renderWithProviders } from '@/test/render';
 import { testSession } from '@/test/session';
+import { FeaturesProvider } from '@/components/providers/features-provider';
 import { FoundAcross } from './found-across';
 
 configure({ asyncUtilTimeout: 5000 });
@@ -39,6 +40,30 @@ describe('FoundAcross', () => {
     findings(() => apiError(404, 'Account not found'));
     render();
     expect(await screen.findByRole('alert')).toHaveTextContent('These findings could not be loaded.');
+  });
+
+  it('offers to compare charges with another account when the overview flag is on', async () => {
+    findings(() => apiOk({ charges: { amount: 10 }, repeating: [] }));
+    server.use(
+      http.get(apiUrl('/accounts'), () =>
+        apiOk({
+          groups: [
+            { type: 'BANK', accounts: [{ id: 'a1', displayName: 'Salary' }] },
+            { type: 'FINTECH', accounts: [{ id: 'a2', displayName: 'Sare' }] },
+          ],
+        }),
+      ),
+    );
+    renderWithProviders(
+      <FeaturesProvider features={{ projects: false, tasks: false, overview: true }}>
+        <FoundAcross accountId="a1" />
+      </FeaturesProvider>,
+      { session: testSession() },
+    );
+    expect(await screen.findByRole('link', { name: 'Compare charges with Sare' })).toHaveAttribute(
+      'href',
+      '/statements?compare=a1,a2',
+    );
   });
 
   it('shows nothing when nothing was found', async () => {

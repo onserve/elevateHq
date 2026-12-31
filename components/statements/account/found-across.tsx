@@ -1,10 +1,11 @@
 'use client';
 
 import Link from 'next/link';
+import { useFeatures } from '@/components/providers/features-provider';
 import { formatMoney } from '@/components/shared/money';
 import { Button } from '@/components/ui/button';
 import type { AccountFindings } from '@/lib/api/service/account-service';
-import { useAccountFindings } from '@/lib/query/use-accounts';
+import { useAccountFindings, useAccounts } from '@/lib/query/use-accounts';
 
 const CHARGED = {
   SENDING: 'sends to people',
@@ -22,10 +23,11 @@ const sinceMonth = (iso: string) =>
 
 function found({ charges, fromOwnAccounts, repeating = [], since, currency = 'KES' }: AccountFindings) {
   const money = (n: number | undefined) => `${currency} ${formatMoney(n ?? 0, { currency: false })}`;
-  const items: { title: string; text: string; link?: { href: string; label: string } }[] = [];
+  const items: { title: string; text: string; charges?: boolean; link?: { href: string; label: string } }[] = [];
   if (charges?.amount) {
     const most = [...(charges.by ?? [])].sort((a, b) => (b.amount ?? 0) - (a.amount ?? 0)).slice(0, 2);
     items.push({
+      charges: true,
       title: `${money(charges.amount)} in charges${since ? ` since ${sinceMonth(since)}` : ''}`,
       text: most.length ? `Most of it on ${and(most.map((m) => CHARGED[m.what ?? 'OTHER']))}.` : '',
     });
@@ -55,8 +57,26 @@ function found({ charges, fromOwnAccounts, repeating = [], since, currency = 'KE
   return items;
 }
 
+/** Opens Statements with this account and one other ticked: a fintech when there is one. */
+function CompareCharges({ accountId }: { accountId: string }) {
+  const { data } = useAccounts();
+  const accounts = (data?.groups ?? []).flatMap((group) =>
+    (group.accounts ?? []).map((account) => ({ ...account, type: group.type })),
+  );
+  const currency = accounts.find((a) => a.id === accountId)?.currency ?? 'KES';
+  const others = accounts.filter((a) => a.id && a.id !== accountId && (a.currency ?? 'KES') === currency);
+  const other = others.find((a) => a.type === 'FINTECH') ?? others[0];
+  if (!other) return null;
+  return (
+    <Link className="text-[13px] font-semibold underline" href={`/statements?compare=${accountId},${other.id}`}>
+      Compare charges with {other.displayName}
+    </Link>
+  );
+}
+
 export function FoundAcross({ accountId }: { accountId: string }) {
   const { data, isPending, isError, refetch } = useAccountFindings(accountId);
+  const { overview } = useFeatures();
   if (isPending) return null;
   const items = data ? found(data) : [];
   const waiting = data?.linesToReview ?? 0;
@@ -76,6 +96,7 @@ export function FoundAcross({ accountId }: { accountId: string }) {
             <li key={item.title} className="py-2.5 first:pt-0 last:pb-0">
               <p className="text-sm font-bold">{item.title}</p>
               {item.text && <p className="text-[13px] text-muted-foreground">{item.text}</p>}
+              {item.charges && overview && <CompareCharges accountId={accountId} />}
               {item.link && (
                 <Link className="text-[13px] font-semibold underline" href={item.link.href}>
                   {item.link.label}

@@ -13,7 +13,9 @@ import type { ApiData, Schema } from '@/lib/api/types';
 import { isReading, useAccounts } from '@/lib/query/use-accounts';
 import { useGoogleStatus } from '@/lib/query/use-integration';
 import { timeAgo } from '@/lib/time-ago';
+import { useFeatures } from '@/components/providers/features-provider';
 import { AccountGroups, isNewAccount } from './account-groups';
+import { CompareBar } from './compare';
 import { checkReason, dayMonth, failureText, needsCheck, readingText, TYPE_LABELS } from './format';
 import { OtherDocuments } from './other-documents';
 import { DeleteStatement, FailedStatementActions, UnlockStatement } from './statement-actions';
@@ -34,7 +36,8 @@ function flatten(data: ApiData<'getAccounts'>): Filed[] {
   ];
 }
 
-export function StatementsView() {
+/** `compare` holds account ids ticked on arrival, from the address. */
+export function StatementsView({ compare = [] }: { compare?: string[] }) {
   const { data, isPending, isError, refetch } = useAccounts();
   const google = useGoogleStatus();
   const connected = google.data?.status === 'CONNECTED';
@@ -88,7 +91,7 @@ export function StatementsView() {
           </Button>
         </div>
       ) : (
-        <Accounts data={data} onRefused={setNotice} />
+        <Accounts data={data} compare={compare} onRefused={setNotice} />
       )}
 
       <OtherDocuments onRefused={setNotice} />
@@ -98,14 +101,23 @@ export function StatementsView() {
 
 function Accounts({
   data,
+  compare,
   onRefused,
 }: {
   data: ApiData<'getAccounts'>;
+  compare: string[];
   onRefused: (message: string) => void;
 }) {
   const [now] = useState(() => Date.now());
   const [renaming, setRenaming] = useState<string | null>(null);
   const all = flatten(data);
+  const { overview } = useFeatures();
+  const [ticked, setTicked] = useState(compare);
+  const [open, setOpen] = useState(compare.length > 1);
+  // In page order, and only accounts that still exist.
+  const picked = (data.groups ?? [])
+    .flatMap((group) => group.accounts ?? [])
+    .filter((account) => account.id && ticked.includes(account.id));
   const reading = all.filter(({ statement }) => isReading(statement.status));
   const created = all.filter(
     ({ statement, account }) =>
@@ -197,7 +209,32 @@ function Accounts({
         </div>
       ))}
 
-      <AccountGroups groups={data.groups ?? []} renaming={renaming} onRenaming={setRenaming} />
+      {overview && (
+        <CompareBar
+          picked={picked}
+          open={open}
+          onOpen={() => setOpen(true)}
+          onClear={() => {
+            setTicked([]);
+            setOpen(false);
+          }}
+        />
+      )}
+
+      <AccountGroups
+        groups={data.groups ?? []}
+        renaming={renaming}
+        onRenaming={setRenaming}
+        compare={
+          overview
+            ? {
+                ticked,
+                onToggle: (id) =>
+                  setTicked((ids) => (ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id])),
+              }
+            : undefined
+        }
+      />
 
       {unfiled.length > 0 && (
         <section aria-label="Not filed under an account">

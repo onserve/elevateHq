@@ -1255,6 +1255,21 @@
         },
         "type": "object"
       },
+      "ApiResponseLoanCards": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/LoanCards"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "ApiResponseLoanChanged": {
         "properties": {
           "code": {
@@ -1263,6 +1278,21 @@
           },
           "data": {
             "$ref": "#/components/schemas/LoanChanged"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ApiResponseMoneyMap": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/MoneyMap"
           },
           "message": {
             "type": "string"
@@ -3965,6 +3995,11 @@
               "$ref": "#/components/schemas/LearntRule"
             },
             "type": "array"
+          },
+          "skipped": {
+            "description": "How many lines were not imported because another statement of the same account has already imported them. They stay to review. Always 0 for a change other than an import",
+            "format": "int64",
+            "type": "integer"
           }
         },
         "type": "object"
@@ -4110,6 +4145,124 @@
         ],
         "type": "object"
       },
+      "LoanCard": {
+        "properties": {
+          "borrowed": {
+            "description": "What the user said it was, else what was paid out; null when neither is known",
+            "type": "number"
+          },
+          "borrowedOn": {
+            "description": "When it was paid out, as the user said, else by its first payout",
+            "format": "date",
+            "type": "string"
+          },
+          "costInMonth": {
+            "description": "Interest and fees inside the month's repayments, as far as known",
+            "type": "number"
+          },
+          "dueOn": {
+            "format": "date",
+            "type": "string"
+          },
+          "feeAmount": {
+            "type": "number"
+          },
+          "followedByAnother": {
+            "description": "Whether the user described a later loan of this lender",
+            "type": "boolean"
+          },
+          "interestRate": {
+            "description": "In % of the principal, for the whole loan",
+            "type": "number"
+          },
+          "lenderType": {
+            "enum": [
+              "LOAN_APP",
+              "SACCO",
+              "GROUP",
+              "BANK",
+              "OTHER"
+            ],
+            "type": "string"
+          },
+          "limitChange": {
+            "$ref": "#/components/schemas/LoanLimitChange",
+            "description": "Null when the loan before of this lender had the same limit, or none is known"
+          },
+          "loanId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "nextPayment": {
+            "$ref": "#/components/schemas/NextLoanPayment",
+            "description": "Null when it isn't known. Its day can have passed"
+          },
+          "owed": {
+            "description": "As on the loan itself; null when it isn't known",
+            "type": "number"
+          },
+          "paidOut": {
+            "$ref": "#/components/schemas/LoanPaidOut",
+            "description": "The latest payout found on one of the user's own statements"
+          },
+          "status": {
+            "enum": [
+              "ACTIVE",
+              "PAID_OFF"
+            ],
+            "type": "string"
+          },
+          "timesRepaidOnTime": {
+            "description": "How many loans of this lender in a row, up to this one, were repaid by their due date. Those without a due date don't count",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "costInMonth",
+          "followedByAnother",
+          "lenderType",
+          "loanId",
+          "name",
+          "status",
+          "timesRepaidOnTime"
+        ],
+        "type": "object"
+      },
+      "LoanCards": {
+        "properties": {
+          "costInMonth": {
+            "description": "Interest and fees inside the month's repayments, of all loans",
+            "type": "number"
+          },
+          "costsNotKnown": {
+            "description": "How many repayments of the month have a cost that isn't known, so it is not in costInMonth",
+            "format": "int32",
+            "type": "integer"
+          },
+          "loans": {
+            "description": "The active ones first, then the latest described first",
+            "items": {
+              "$ref": "#/components/schemas/LoanCard"
+            },
+            "type": "array"
+          },
+          "month": {
+            "example": "2026-11",
+            "type": "string"
+          }
+        },
+        "required": [
+          "costInMonth",
+          "costsNotKnown",
+          "loans",
+          "month"
+        ],
+        "type": "object"
+      },
       "LoanChanged": {
         "properties": {
           "linesLabelled": {
@@ -4140,6 +4293,41 @@
         "required": [
           "id",
           "name"
+        ],
+        "type": "object"
+      },
+      "LoanLimitChange": {
+        "properties": {
+          "from": {
+            "type": "number"
+          },
+          "to": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ],
+        "type": "object"
+      },
+      "LoanPaidOut": {
+        "properties": {
+          "accountName": {
+            "description": "Null when it isn't known whose statement it is",
+            "type": "string"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "on": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount",
+          "on"
         ],
         "type": "object"
       },
@@ -4175,6 +4363,10 @@
             "format": "uuid",
             "type": "string"
           },
+          "onLendersStatement": {
+            "description": "Whether only the lender's statement shows it, so that the user's own account isn't known",
+            "type": "boolean"
+          },
           "statementId": {
             "format": "uuid",
             "type": "string"
@@ -4195,6 +4387,7 @@
           "counted",
           "date",
           "lineId",
+          "onLendersStatement",
           "statementId",
           "type"
         ],
@@ -4311,6 +4504,126 @@
             "type": "integer"
           }
         },
+        "type": "object"
+      },
+      "MoneyMap": {
+        "properties": {
+          "borrowed": {
+            "description": "Not on the map: borrowed, which is not income",
+            "type": "number"
+          },
+          "groupMoney": {
+            "$ref": "#/components/schemas/MoneyMapFlows",
+            "description": "Money of groups, which is not the user's"
+          },
+          "month": {
+            "example": "2026-11",
+            "type": "string"
+          },
+          "moved": {
+            "description": "Not on the map: between the user's own accounts",
+            "type": "number"
+          },
+          "yours": {
+            "$ref": "#/components/schemas/MoneyMapFlows",
+            "description": "The user's own money"
+          }
+        },
+        "required": [
+          "borrowed",
+          "groupMoney",
+          "month",
+          "moved",
+          "yours"
+        ],
+        "type": "object"
+      },
+      "MoneyMapBand": {
+        "properties": {
+          "amount": {
+            "description": "More than zero",
+            "type": "number"
+          },
+          "category": {
+            "description": "Such as Dividends, for income that is not from work",
+            "type": "string"
+          },
+          "groupId": {
+            "description": "For group money, and income from a group",
+            "format": "uuid",
+            "type": "string"
+          },
+          "incomeSourceId": {
+            "description": "For income from the user's work",
+            "format": "uuid",
+            "type": "string"
+          },
+          "incomeSourceType": {
+            "enum": [
+              "EMPLOYMENT",
+              "GIG",
+              "BUSINESS"
+            ],
+            "type": "string"
+          },
+          "keptIn": {
+            "description": "For a group's pot: the account where the user said its money is kept",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "INCOME",
+              "SAVINGS_PAID_BACK",
+              "REFUNDS",
+              "FROM_BALANCE",
+              "SPENT",
+              "SAVED",
+              "LOAN_REPAYMENTS",
+              "STILL_IN_ACCOUNTS",
+              "GROUP_MEMBERS",
+              "GROUP_FROM_POT",
+              "GROUP_WENT_OUT",
+              "GROUP_TO_POT"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "description": "Of the income or the group. Null for the other kinds, and when it isn't known which group it is",
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount",
+          "kind"
+        ],
+        "type": "object"
+      },
+      "MoneyMapFlows": {
+        "description": "Both sides add up to the total",
+        "properties": {
+          "from": {
+            "description": "In the order to show. Without bands that are zero",
+            "items": {
+              "$ref": "#/components/schemas/MoneyMapBand"
+            },
+            "type": "array"
+          },
+          "to": {
+            "description": "In the order to show. Without bands that are zero",
+            "items": {
+              "$ref": "#/components/schemas/MoneyMapBand"
+            },
+            "type": "array"
+          },
+          "total": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "total"
+        ],
         "type": "object"
       },
       "MoneyNotSure": {
@@ -4522,6 +4835,27 @@
           "moved",
           "spent",
           "statementsAddUpTo"
+        ],
+        "type": "object"
+      },
+      "NextLoanPayment": {
+        "properties": {
+          "amount": {
+            "type": "number"
+          },
+          "expected": {
+            "description": "Whether it is expected from the two repayments before, and not described by the user",
+            "type": "boolean"
+          },
+          "on": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount",
+          "expected",
+          "on"
         ],
         "type": "object"
       },
@@ -6289,6 +6623,11 @@
         "properties": {
           "message": {
             "type": "string"
+          },
+          "skipped": {
+            "description": "How many lines were not imported because another statement of the same account has already imported them",
+            "format": "int64",
+            "type": "integer"
           }
         },
         "type": "object"
@@ -8167,6 +8506,112 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiResponseAccountComparison"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
+          }
+        },
+        "tags": [
+          "finance"
+        ]
+      }
+    },
+    "/api/v1/finance/loans": {
+      "get": {
+        "description": "The loan cards: what is owed and how it is going now, and what borrowing cost in the month.",
+        "operationId": "getLoanCards",
+        "parameters": [
+          {
+            "description": "The last finished month with imported lines when it is not sent",
+            "in": "query",
+            "name": "month",
+            "required": false,
+            "schema": {
+              "example": "2026-11",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseLoanCards"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
+          }
+        },
+        "tags": [
+          "finance"
+        ]
+      }
+    },
+    "/api/v1/finance/map": {
+      "get": {
+        "description": "Where a month's money came from and where it went. Both sides are equal, and group money is apart from the user's own.",
+        "operationId": "getMoneyMap",
+        "parameters": [
+          {
+            "description": "The last finished month with imported lines when it is not sent",
+            "in": "query",
+            "name": "month",
+            "required": false,
+            "schema": {
+              "example": "2026-11",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseMoneyMap"
                 }
               }
             },
@@ -11465,7 +11910,7 @@
     },
     "/api/v1/statements/{statementId}/lines/import": {
       "post": {
-        "description": "Imports the selected lines into Finance as they are labelled; ones already imported stay as they are. 409 when a filter no longer matches expectedCount lines.",
+        "description": "Imports the selected lines into Finance as they are labelled; ones already imported stay as they are. A line that another statement of the same account has already imported (same date, amount, direction and balance) stays to review and is counted in `skipped`. 409 when a filter no longer matches expectedCount lines.",
         "operationId": "importStatementLines",
         "parameters": [
           {

@@ -13,6 +13,7 @@ import {
   type AccountType,
   type ActionResult,
 } from '@/lib/api/service/account-service';
+import { compareAccounts } from '@/lib/api/service/compare-service';
 import type { Schema } from '@/lib/api/types';
 
 const POLL_MS = 10_000;
@@ -48,6 +49,14 @@ export function useAccount(id: string) {
     queryFn: () => getAccount(id),
     refetchInterval: (query) =>
       query.state.data?.account?.statements?.some((s) => isReading(s.status)) ? POLL_MS : false,
+  });
+}
+
+// Under 'finance', so an import or a delete refreshes it.
+export function useComparison(ids: string[], month: string | undefined) {
+  return useQuery({
+    queryKey: ['finance', 'compare', ids, month ?? null],
+    queryFn: () => compareAccounts(ids, month),
   });
 }
 
