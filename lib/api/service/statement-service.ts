@@ -53,14 +53,23 @@ export async function moveLines(
   to: 'import' | 'undo-import',
   selection: LineSelection,
 ): Promise<MoveResult> {
+  // The backend takes at most 1000 ids in one call.
+  const ids = selection.lineIds;
+  const batches: LineSelection[] = ids
+    ? Array.from({ length: Math.ceil(ids.length / 1000) }, (_, i) => ({ lineIds: ids.slice(i * 1000, (i + 1) * 1000) }))
+    : [selection];
+  let changed = 0;
   try {
-    // No retries: a second attempt after a slow first one would report the wrong count.
-    const response = await serverApi.post<Schema<'LinesChangedResponse'>>(
-      `${path(id)}/lines/${to}`,
-      { selection },
-      { retries: 0 },
-    );
-    return { ok: true, changed: response.data.changed ?? 0 };
+    for (const batch of batches) {
+      // No retries: a second attempt after a slow first one would report the wrong count.
+      const response = await serverApi.post<Schema<'LinesChangedResponse'>>(
+        `${path(id)}/lines/${to}`,
+        { selection: batch },
+        { retries: 0 },
+      );
+      changed += response.data.changed ?? 0;
+    }
+    return { ok: true, changed };
   } catch (error) {
     if (error instanceof ApiError) {
       return { ok: false, status: error.status, message: error.status === 0 ? undefined : error.message };

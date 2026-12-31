@@ -67,6 +67,7 @@ function useStatementAction<Input>(action: (input: Input) => Promise<ActionResul
       Promise.all([
         queryClient.invalidateQueries({ queryKey: ['documents'] }),
         queryClient.invalidateQueries({ queryKey: ['finance'] }),
+        queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
       ]),
   });
 }

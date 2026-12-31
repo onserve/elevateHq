@@ -1,7 +1,8 @@
 'use client';
 
 import { ArrowLeftRight, Check, CircleAlert, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { toast } from 'sonner';
 import { KindPill } from '@/components/shared/kind-pill';
 import { KINDS } from '@/components/shared/kinds';
 import { ListPagination } from '@/components/shared/list-pagination';
@@ -14,6 +15,7 @@ import type {
   StatementLine,
   StatementReview,
 } from '@/lib/api/service/statement-service';
+import { getStatementLines } from '@/lib/api/service/statement-service';
 import { useMoveLines, useStatementLines } from '@/lib/query/use-statement';
 import { cn } from '@/lib/utils';
 
@@ -47,6 +49,10 @@ export function StatementLines({
   const [page, setPage] = useState(0);
   const [selected, setSelected] = useState<Selected>(NONE);
 
+  const [expanding, setExpanding] = useState(false);
+  // Moves on when the list changes, so a slow answer doesn't select rows of the old one.
+  const listed = useRef(0);
+
   const lines = useStatementLines(statementId, { state, kind, page, size: PAGE_SIZE });
   const move = useMoveLines(statementId);
 
@@ -65,13 +71,36 @@ export function StatementLines({
 
   const isChecked = (line: StatementLine) =>
     'ids' in selected ? selected.ids.includes(line.id!) : !selected.direction || line.direction === selected.direction;
-  const toggle = (line: StatementLine) => {
-    const ids = 'ids' in selected ? selected.ids : content.filter(isChecked).map((l) => l.id!);
-    setSelected({ ids: ids.includes(line.id!) ? ids.filter((id) => id !== line.id) : [...ids, line.id!] });
+  const flip = (ids: string[], id: string) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]);
+  const toggle = async (line: StatementLine) => {
+    if ('ids' in selected) return setSelected({ ids: flip(selected.ids, line.id!) });
+    // Everything that matches is selected, also on other pages: fetch their ids to leave one out.
+    const list = listed.current;
+    setExpanding(true);
+    try {
+      const ids: string[] = [];
+      for (let next = 0, last = false; !last; next++) {
+        const found = await getStatementLines(statementId, {
+          state,
+          kind,
+          direction: selected.direction,
+          page: next,
+          size: 200,
+        });
+        ids.push(...(found.content ?? []).map((l) => l.id!));
+        last = found.last || !found.content?.length;
+      }
+      if (list === listed.current) setSelected({ ids: flip(ids, line.id!) });
+    } catch {
+      toast.error('The selection could not be changed. Please try again.');
+    } finally {
+      setExpanding(false);
+    }
   };
   const allChecked = 'all' in selected && !selected.direction;
 
   const show = (next: LineState, nextKind?: LineKind) => {
+    listed.current++;
     setState(next);
     setKind(nextKind);
     setPage(0);
@@ -151,7 +180,7 @@ export function StatementLines({
           </thead>
           <tbody>
             {content.map((line) => (
-              <Row key={line.id} line={line} checked={isChecked(line)} onToggle={() => toggle(line)} focused={line.id === focus.lineId} />
+              <Row key={line.id} line={line} checked={isChecked(line)} onToggle={() => void toggle(line)} disabled={expanding} focused={line.id === focus.lineId} />
             ))}
           </tbody>
         </table>
@@ -174,11 +203,11 @@ export function StatementLines({
             {count === 1 ? '1 transaction selected' : `${count.toLocaleString('en-US')} transactions selected`}
           </span>
           {state === 'TO_REVIEW' ? (
-            <Button disabled={move.isPending || counting} onClick={submit}>
+            <Button disabled={move.isPending || counting || expanding} onClick={submit}>
               Import Selected <Check aria-hidden="true" className="size-4" />
             </Button>
           ) : (
-            <Button variant="destructive" disabled={move.isPending || counting} onClick={submit}>
+            <Button variant="destructive" disabled={move.isPending || counting || expanding} onClick={submit}>
               Unselect &amp; Delete <Trash2 aria-hidden="true" className="size-4" />
             </Button>
           )}
@@ -207,8 +236,10 @@ function Row({
   line,
   checked,
   onToggle,
+  disabled,
   focused,
 }: {
+  disabled: boolean;
   line: StatementLine;
   checked: boolean;
   onToggle: () => void;
@@ -224,7 +255,7 @@ function Row({
   return (
     <tr aria-current={focused || undefined} className={cn('border-b last:border-0', focused && 'bg-[#e6efea] dark:bg-[#005d2d]/30')}>
       <td className="px-4 py-2.5">
-        <input type="checkbox" aria-label={`Select ${description}`} className="size-4 accent-foreground" checked={checked} onChange={onToggle} />
+        <input type="checkbox" aria-label={`Select ${description}`} className="size-4 accent-foreground" checked={checked} disabled={disabled} onChange={onToggle} />
       </td>
       <td className="px-2 py-2.5 text-[13px] font-medium whitespace-nowrap">{line.date ? day.format(new Date(line.date)) : '—'}</td>
       <td className="px-2 py-2.5">

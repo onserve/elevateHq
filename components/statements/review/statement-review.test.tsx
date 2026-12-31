@@ -152,6 +152,42 @@ describe('Statement page', () => {
     expect(posted[0].body).toEqual({ selection: { filter: { state: 'TO_REVIEW', direction: 'CREDIT', expectedCount: 45 } } });
   });
 
+  it('keeps the other pages selected when one row is unticked after select all', async () => {
+    mock();
+    const ids = Array.from({ length: 120 }, (_, i) => `l${i + 1}`);
+    server.use(
+      http.get(apiUrl('/statements/s1/lines'), ({ request }) => {
+        const query = new URL(request.url).searchParams;
+        const size = Number(query.get('size'));
+        const page = Number(query.get('page'));
+        const content = ids.slice(page * size, (page + 1) * size).map((id) => ({ ...lines[0], id, description: id }));
+        const totalPages = Math.ceil(ids.length / size);
+        return apiOk({ content, totalElements: ids.length, totalPages, number: page, size, first: page === 0, last: page + 1 >= totalPages });
+      }),
+    );
+    const { user } = show();
+
+    await screen.findByRole('checkbox', { name: 'Select l1' });
+    await user.click(screen.getByRole('checkbox', { name: 'Select all' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Select l1' }));
+    expect(await screen.findByText('119 transactions selected')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Import Selected' }));
+
+    await waitFor(() => expect(posted).toHaveLength(1));
+    expect(posted[0].body).toEqual({ selection: { lineIds: ids.slice(1) } });
+  });
+
+  it('refreshes the dashboard after an import', async () => {
+    mock();
+    const { user, queryClient } = show();
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
+
+    await user.click(await screen.findByRole('checkbox', { name: 'Select Pay bill: Rent' }));
+    await user.click(screen.getByRole('button', { name: 'Import Selected' }));
+
+    await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ['dashboard'] }));
+  });
+
   it('moves imported lines back to review', async () => {
     mock();
     const { user } = show();

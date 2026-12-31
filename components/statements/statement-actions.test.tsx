@@ -377,3 +377,16 @@ describe('Deleting a statement', () => {
     expect(screen.getByRole('alertdialog')).toHaveTextContent(warning);
   });
 });
+
+describe('A file that is not under an account', () => {
+  it.each([
+    ['NO_TEXT', 'no text could be read from it'],
+    ['FILE_MISSING', 'the file is missing'],
+  ] as const)('says why it was not read (%s)', async (failureReason, words) => {
+    mock({ current: { groups: [], statementsWithoutAccount: [statement({ status: 'FAILED', failureReason })] } });
+    show();
+
+    const section = await screen.findByRole('region', { name: 'Not filed under an account' });
+    expect(within(section).getByText(words)).toBeInTheDocument();
+  });
+});
