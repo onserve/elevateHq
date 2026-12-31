@@ -2,14 +2,27 @@
 
 import { CircleAlert, CircleCheck, CircleHelp } from 'lucide-react';
 import { useState } from 'react';
+import { toast } from 'sonner';
 import { KINDS } from '@/components/shared/kinds';
 import { formatMoney } from '@/components/shared/money';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import {
   answerQuestion,
+  applyRule,
   changeLine,
   checkLine,
   closeQuestion,
+  type LearntRule,
   type LineChange,
   type LineKind,
   type StatementLine,
@@ -47,6 +60,7 @@ const CATEGORY_GROUPS = [
 ] as const;
 
 const day = new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', timeZone: 'UTC' });
+const transactions = (n: number) => `${n.toLocaleString('en-US')} imported ${n === 1 ? 'transaction' : 'transactions'}`;
 const money = (value: number) => formatMoney(Math.abs(value), { currency: false, decimals: 2 });
 
 export function LinePanel({
@@ -63,12 +77,37 @@ export function LinePanel({
 }) {
   const fetched = useStatementLine(statementId, lineId);
   const line = fetched.data === undefined ? listed : fetched.data;
+  // Here rather than on the line, so the question about imported lines stays when another line is opened.
+  const write = useLineWrite();
+  const [ask, setAsk] = useState<LearntRule>();
+  const run: Run = (call, onOk) =>
+    write.mutate(call, {
+      onSuccess: (result) => {
+        if (!result.ok) return;
+        for (const rule of result.rules) {
+          const others = rule.linesLabelled ?? 0;
+          if (others > 0) {
+            toast.success(`${others.toLocaleString('en-US')} other ${others === 1 ? 'line' : 'lines'} to review labelled too.`);
+          }
+        }
+        // Imported lines change only when the user agrees to their number (ADR 0004).
+        const imported = result.rules.find((rule) => (rule.importedLines ?? 0) > 0);
+        if (imported) setAsk(imported);
+        onOk?.();
+      },
+    });
+  const apply = ({ id, importedLines }: LearntRule) =>
+    write.mutate(() => applyRule(id!, importedLines!), {
+      onSuccess: (result) => {
+        if (result.ok) toast.success(`${transactions(importedLines!)} changed.`);
+      },
+    });
 
   return (
     <aside aria-label="Selected transaction" className={PANEL}>
       {line ? (
         // Keyed, so a half-typed amount does not move to another line.
-        <Line key={line.id} statementId={statementId} review={review} line={line} />
+        <Line key={line.id} statementId={statementId} review={review} line={line} pending={write.isPending} run={run} />
       ) : (
         <>
           <p className={LABEL}>Selected transaction</p>
@@ -84,14 +123,40 @@ export function LinePanel({
           )}
         </>
       )}
+      <AlertDialog open={!!ask} onOpenChange={(open) => !open && setAsk(undefined)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Also change {transactions(ask?.importedLines ?? 0)}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {ask?.description ? `${ask.description}. ` : ''}They are already in Finance. If you keep them, they stay as they are.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep them</AlertDialogCancel>
+            <AlertDialogAction onClick={() => ask && apply(ask)}>Change them</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </aside>
   );
 }
 
-function Line({ statementId, review, line }: { statementId: string; review: StatementReview; line: StatementLine }) {
+type Run = (call: () => Promise<WriteResult>, onOk?: () => void) => void;
+
+function Line({
+  statementId,
+  review,
+  line,
+  pending,
+  run,
+}: {
+  statementId: string;
+  review: StatementReview;
+  line: StatementLine;
+  pending: boolean;
+  run: Run;
+}) {
   const { categories, partOf } = useLineOptions();
-  const write = useLineWrite();
-  const run = (call: () => Promise<WriteResult>) => write.mutate(call);
   const change = (value: LineChange) => run(() => changeLine(statementId, line.id!, value));
 
   const kind = line.kind ?? 'NOT_SURE';
@@ -105,7 +170,9 @@ function Line({ statementId, review, line }: { statementId: string; review: Stat
   const part = line.partOf ? `${line.partOf.type}:${line.partOf.id}` : '';
   // The line's own choice is listed even while the options are loading.
   const parts = line.partOf && !partOf.some((p) => p.id === line.partOf!.id) ? [...partOf, line.partOf] : partOf;
-  const cats = line.category && !categories.some((c) => c.id === line.category!.id) ? [...categories, line.category] : categories;
+  const own = line.category;
+  // Only the categories of the line's kind fit it.
+  const cats = (own && !categories.some((c) => c.id === own.id) ? [...categories, own] : categories).filter((c) => c.kind === kind);
 
   const pick = (next: LineKind) => {
     // With a question open, the choice is its answer, so it becomes a rule.
@@ -113,7 +180,7 @@ function Line({ statementId, review, line }: { statementId: string; review: Stat
       return run(() =>
         answerQuestion(question.id!, {
           kind: next,
-          categoryId: line.category?.id,
+          categoryId: own?.kind === next ? own.id : undefined,
           partOfType: line.partOf?.type,
           partOfId: line.partOf?.id,
         }),
@@ -150,25 +217,21 @@ function Line({ statementId, review, line }: { statementId: string; review: Stat
           <p className="text-xs text-muted-foreground">
             Choose what it is below. Your answer becomes a rule, so you are asked once.
           </p>
-          <Button variant="outline" size="sm" className="self-start" disabled={write.isPending} onClick={() => run(() => closeQuestion(question.id!, 'dismiss'))}>
+          <Button variant="outline" size="sm" className="self-start" disabled={pending} onClick={() => run(() => closeQuestion(question.id!, 'dismiss'), () => toast.success('You will not be asked about this payee.'))}>
             Don’t ask me
           </Button>
         </div>
       )}
-      {question && !asking && (
+      {question?.status === 'ANSWERED' && line.labelledBy === 'ANSWER' && (
         <div className={cn(DONE, 'items-start justify-between')}>
-          <p>
-            {question.status === 'ANSWERED'
-              ? 'Answered. Payments like this are filed the same way from now on.'
-              : 'You will not be asked about this payee.'}
-          </p>
-          <Button variant="outline" size="sm" className="text-foreground" disabled={write.isPending} onClick={() => run(() => closeQuestion(question.id!, 'undo'))}>
+          <p>Answered. Payments like this are filed the same way from now on.</p>
+          <Button variant="outline" size="sm" className="text-foreground" disabled={pending} onClick={() => run(() => closeQuestion(question.id!, 'undo'))}>
             Undo
           </Button>
         </div>
       )}
 
-      <Check statementId={statementId} line={line} currency={currency} pending={write.isPending} run={run} />
+      <Check statementId={statementId} line={line} currency={currency} pending={pending} run={run} />
 
       <div>
         <p className={cn(LABEL, 'mb-2')}>What it is</p>
@@ -178,7 +241,7 @@ function Line({ statementId, review, line }: { statementId: string; review: Stat
               key={k}
               type="button"
               aria-pressed={kind === k}
-              disabled={write.isPending || line.kindFixed}
+              disabled={pending || line.kindFixed}
               className={cn(
                 'flex min-h-10 items-center gap-1.5 rounded-lg border px-2.5 text-left text-[13px] disabled:cursor-not-allowed',
                 kind === k ? cn(KINDS[k].pill, 'font-bold') : 'bg-background font-medium disabled:opacity-50',
@@ -199,7 +262,7 @@ function Line({ statementId, review, line }: { statementId: string; review: Stat
           <select
             className="h-10 w-full rounded-lg border bg-background px-2 text-sm text-foreground"
             value={part}
-            disabled={write.isPending}
+            disabled={pending}
             onChange={(event) => {
               const chosen = parts.find((p) => `${p.type}:${p.id}` === event.target.value);
               change({ partOf: chosen ? { type: chosen.type, id: chosen.id } : {} });
@@ -222,8 +285,8 @@ function Line({ statementId, review, line }: { statementId: string; review: Stat
           Category
           <select
             className="h-10 w-full rounded-lg border bg-background px-2 text-sm text-foreground"
-            value={line.category?.id ?? ''}
-            disabled={write.isPending}
+            value={cats.find((c) => c.id === own?.id)?.id ?? ''}
+            disabled={pending || line.kindFixed || cats.length === 0}
             onChange={(event) => change({ category: event.target.value ? { id: event.target.value } : {} })}
           >
             <option value="">No category</option>
@@ -244,11 +307,13 @@ function Line({ statementId, review, line }: { statementId: string; review: Stat
   );
 }
 
-/** "1,450.50" as a number; undefined unless it is above zero with at most two decimals. */
+/** "1,450.50" or "1450.50" as a number; undefined unless it is above zero with at most two decimals. */
 function parseAmount(text: string) {
-  const plain = text.replace(/[,\s]/g, '');
-  const value = Number(plain);
-  return /^\d+(\.\d{1,2})?$/.test(plain) && value > 0 ? value : undefined;
+  const typed = text.trim();
+  // A comma is only a thousands separator: "1450,50" is not 145050.
+  if (!/^(\d+|\d{1,3}(,\d{3})+)(\.\d{1,2})?$/.test(typed)) return undefined;
+  const value = Number(typed.replaceAll(',', ''));
+  return value > 0 ? value : undefined;
 }
 
 function Check({
@@ -262,29 +327,39 @@ function Check({
   line: StatementLine;
   currency: string;
   pending: boolean;
-  run: (call: () => Promise<WriteResult>) => void;
+  run: Run;
 }) {
   const [draft, setDraft] = useState<string>();
   const [invalid, setInvalid] = useState(false);
   const { check, amount } = line;
 
-  if (check?.confirmedAt) {
-    return (
-      <p className={DONE}>
-        <CircleCheck aria-hidden="true" className="size-4 shrink-0" />
-        You checked this line.{amount != null && ` Amount: ${money(amount)}.`}
-      </p>
-    );
-  }
-  if (!check?.needed || amount == null) return null;
+  const checked = !!check?.confirmedAt;
+  if (!check || amount == null || (!check.needed && !checked)) return null;
 
   const fromBalance = check.amountFromBalance;
   const save = () => {
     const value = parseAmount(draft ?? '');
     if (value === undefined) return setInvalid(true);
     setInvalid(false);
-    run(() => checkLine(statementId, line.id!, value));
+    run(
+      () => checkLine(statementId, line.id!, value),
+      () => setDraft(undefined),
+    );
   };
+
+  if (checked && draft === undefined) {
+    return (
+      <div className={cn(DONE, 'justify-between')}>
+        <p className="flex items-center gap-2">
+          <CircleCheck aria-hidden="true" className="size-4 shrink-0" />
+          You checked this line. Amount: {money(amount)}.
+        </p>
+        <Button variant="outline" size="sm" className="text-foreground" onClick={() => setDraft(String(amount))}>
+          Fix it
+        </Button>
+      </div>
+    );
+  }
 
   return (
     <div className={WARNING}>

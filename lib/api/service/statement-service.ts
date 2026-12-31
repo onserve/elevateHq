@@ -104,13 +104,15 @@ export async function getPartOfOptions(): Promise<LinePartOf[]> {
   return (await serverApi.get<LinePartOf[]>('/part-of-options')).data;
 }
 
-export type WriteResult = { ok: true } | { ok: false; status: number; message?: string };
+/** A rule the backend learnt from a change. */
+export type LearntRule = Schema<'LearntRule'>;
+
+export type WriteResult = { ok: true; rules: LearntRule[] } | { ok: false; status: number; message?: string };
 
 /** Refusals are returned, not thrown: a server action loses the message of an error. */
-async function write(call: () => Promise<unknown>): Promise<WriteResult> {
+async function write(call: () => Promise<LearntRule[] | void>): Promise<WriteResult> {
   try {
-    await call();
-    return { ok: true };
+    return { ok: true, rules: (await call()) || [] };
   } catch (error) {
     if (error instanceof ApiError) {
       return { ok: false, status: error.status, message: error.status === 0 ? undefined : error.message };
@@ -120,24 +122,46 @@ async function write(call: () => Promise<unknown>): Promise<WriteResult> {
 }
 
 export async function changeLine(id: string, lineId: string, change: LineChange): Promise<WriteResult> {
-  return write(() =>
-    serverApi.patch(`${path(id)}/lines`, { selection: { lineIds: [lineId] }, ...change }, { retries: 0 }),
-  );
+  return write(async () => {
+    const response = await serverApi.patch<Schema<'LinesChangedResponse'>>(
+      `${path(id)}/lines`,
+      { selection: { lineIds: [lineId] }, ...change },
+      { retries: 0 },
+    );
+    return response.data?.rules;
+  });
 }
 
 /** Confirms a line read with low confidence; with an amount, corrects it first. */
 export async function checkLine(id: string, lineId: string, amount?: number): Promise<WriteResult> {
-  return write(() =>
-    serverApi.post(`${path(id)}/lines/${encodeURIComponent(lineId)}/check`, { amount }, { retries: 0 }),
-  );
+  return write(async () => {
+    await serverApi.post(`${path(id)}/lines/${encodeURIComponent(lineId)}/check`, { amount }, { retries: 0 });
+  });
 }
 
 const question = (id: string) => `/questions/${encodeURIComponent(id)}`;
 
 export async function answerQuestion(questionId: string, answer: QuestionAnswer): Promise<WriteResult> {
-  return write(() => serverApi.post(`${question(questionId)}/answer`, answer, { retries: 0 }));
+  return write(async () => {
+    const response = await serverApi.post<Schema<'QuestionAnsweredResponse'>>(
+      `${question(questionId)}/answer`,
+      answer,
+      { retries: 0 },
+    );
+    const rule = response.data?.rule;
+    return rule ? [rule] : [];
+  });
 }
 
 export async function closeQuestion(questionId: string, how: 'dismiss' | 'undo'): Promise<WriteResult> {
-  return write(() => serverApi.post(`${question(questionId)}/${how}`, {}, { retries: 0 }));
+  return write(async () => {
+    await serverApi.post(`${question(questionId)}/${how}`, {}, { retries: 0 });
+  });
+}
+
+/** Changes the imported lines a rule matches; 409 when their number is no longer `importedLines`. */
+export async function applyRule(ruleId: string, importedLines: number): Promise<WriteResult> {
+  return write(async () => {
+    await serverApi.post(`/rules/${encodeURIComponent(ruleId)}/apply`, { importedLines }, { retries: 0 });
+  });
 }
