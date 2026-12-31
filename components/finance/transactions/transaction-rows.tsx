@@ -20,18 +20,18 @@ function money({ amount, currency, direction }: FinanceLine) {
   return currency === 'KES' ? value : value.replace('KES', currency);
 }
 
-function EditTyped({ id, onDone }: { id: string; onDone: () => void }) {
+function EditTyped({ line: { id, currency }, onDone }: { line: FinanceLine; onDone: () => void }) {
   const { data, isError } = useTransaction(id);
   if (isError) return <p role="alert" className="text-sm">This transaction could not be loaded.</p>;
   if (!data) return <LoadingState label="Loading the transaction" />;
-  return <TransactionForm transactionData={data} onCancel={onDone} onSuccess={onDone} />;
+  return <TransactionForm transactionData={data} amountLabel={`Amount (${currency})`} onCancel={onDone} onSuccess={onDone} />;
 }
 
 /** The lines of one page. A statement line opens its statement; only a typed one is changed here. */
 export function TransactionRows({ lines }: { lines: FinanceLine[] }) {
   const router = useRouter();
   const remove = useDeleteTransaction();
-  const [editing, setEditing] = useState<string | null>(null);
+  const [editing, setEditing] = useState<FinanceLine | null>(null);
   const [removing, setRemoving] = useState<FinanceLine | null>(null);
 
   if (!lines.length) return <p className="text-sm text-muted-foreground">No transactions found.</p>;
@@ -64,7 +64,7 @@ export function TransactionRows({ lines }: { lines: FinanceLine[] }) {
                 </Button>
               ) : (
                 <>
-                  <Button variant="ghost" size="sm" aria-label={`Edit ${line.description}`} onClick={() => setEditing(line.id)}>
+                  <Button variant="ghost" size="sm" aria-label={`Edit ${line.description}`} onClick={() => setEditing(line)}>
                     Edit
                   </Button>
                   <Button variant="ghost" size="icon" aria-label={`Delete ${line.description}`} onClick={() => setRemoving(line)}>
@@ -84,7 +84,7 @@ export function TransactionRows({ lines }: { lines: FinanceLine[] }) {
           </DialogHeader>
           {editing && (
             <EditTyped
-              id={editing}
+              line={editing}
               onDone={() => {
                 setEditing(null);
                 router.refresh();
