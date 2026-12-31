@@ -352,9 +352,61 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description Without a month or kind, income and spending only. With one, imported transactions of every kind, or of that one. */
         get: operations["getFinanceTransactionsPaginated"];
         put?: never;
         post: operations["createFinanceTransaction"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/breakdown": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Six months of figures, and the income and spending of the month split up. The rows add up to the month summary. */
+        get: operations["getMonthBreakdown"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Two or more of the user's accounts side by side for a month. 400 for fewer than two different ones, or when they are not all in one currency. */
+        get: operations["compareAccounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The figures of a month, for Finance and the Dashboard. A month without imported lines has zeros. */
+        get: operations["getMonthSummary"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1311,6 +1363,15 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AccountAmount: {
+            /**
+             * Format: uuid
+             * @description Null when it isn't known, or the user typed the transaction
+             */
+            accountId?: string;
+            amount: number;
+            name?: string;
+        };
         AccountChargedFor: {
             amount: number;
             /** @enum {string} */
@@ -1321,6 +1382,18 @@ export interface components {
             amount: number;
             /** @description The most first */
             by: components["schemas"]["AccountChargedFor"][];
+        };
+        AccountComparison: {
+            /** @description In the order they were asked for */
+            accounts: components["schemas"]["ComparedAccount"][];
+            /** @description Of all of these accounts */
+            currency: string;
+            /** @example 2026-11 */
+            month: string;
+            /** @description The months in which one of these accounts has imported lines, the newest first */
+            months: string[];
+            /** @description One row per category that one of the accounts has spending in, the most first. Fees are in it too */
+            spending: components["schemas"]["ComparedCategory"][];
         };
         AccountFindings: {
             /** @description What using the account cost; null when no charge was found */
@@ -1359,6 +1432,15 @@ export interface components {
             accounts?: components["schemas"]["AccountResponse"][];
             /** @enum {string} */
             type?: "FINTECH" | "BANK" | "SACCO" | "LOAN";
+        };
+        AccountLeftOut: {
+            /**
+             * Format: uuid
+             * @description Null when it isn't known whose statement it is
+             */
+            accountId?: string;
+            currency: string;
+            name?: string;
         };
         AccountListResponse: {
             groups?: components["schemas"]["AccountGroupResponse"][];
@@ -1534,6 +1616,12 @@ export interface components {
         };
         ApiFieldError: {
             field?: string;
+            message?: string;
+        };
+        ApiResponseAccountComparison: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["AccountComparison"];
             message?: string;
         };
         ApiResponseAccountFindings: {
@@ -1752,6 +1840,18 @@ export interface components {
             data?: components["schemas"]["LoanChanged"];
             message?: string;
         };
+        ApiResponseMonthBreakdown: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["MonthBreakdown"];
+            message?: string;
+        };
+        ApiResponseMonthSummary: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["MonthSummary"];
+            message?: string;
+        };
         ApiResponsePaginatedResponseCredentialProfileDto: {
             /** Format: int32 */
             code?: number;
@@ -1776,10 +1876,10 @@ export interface components {
             data?: components["schemas"]["PaginatedResponseFeedbackListView"];
             message?: string;
         };
-        ApiResponsePaginatedResponseFinanceTransactionResponse: {
+        ApiResponsePaginatedResponseFinanceListItem: {
             /** Format: int32 */
             code?: number;
-            data?: components["schemas"]["PaginatedResponseFinanceTransactionResponse"];
+            data?: components["schemas"]["PaginatedResponseFinanceListItem"];
             message?: string;
         };
         ApiResponsePaginatedResponseGoalListView: {
@@ -1931,6 +2031,14 @@ export interface components {
              */
             importedLines: number;
         };
+        AverageSpent: {
+            amount: number;
+            /**
+             * Format: int32
+             * @description How many of the three months have imported lines: it is the average of those
+             */
+            months: number;
+        };
         BalanceBreak: {
             closingBalance?: number;
             nextOpeningBalance?: number;
@@ -1973,6 +2081,62 @@ export interface components {
         CheckLineRequest: {
             /** @description The right amount. Not sent when the amount that was read is right */
             amount?: number;
+        };
+        ComparedAccount: {
+            /** Format: uuid */
+            accountId: string;
+            /** @description Of the last statement that ended by the end of the month; null when none gives one. Of a SACCO account, the deposits */
+            closingBalance?: number;
+            /**
+             * Format: date
+             * @description The day of the closing balance, which can be before the month
+             */
+            closingBalanceOn?: string;
+            fees: components["schemas"]["ComparedFees"];
+            /**
+             * Format: int64
+             * @description How many lines are in in and out. With none the zeros say nothing about the account
+             */
+            importedLines: number;
+            /** @description All that came in on this account, also from the user's other accounts. Without the loan section of a SACCO statement */
+            in: number;
+            /**
+             * Format: int64
+             * @description Imported lines of the month that are not counted because their statement is in another currency
+             */
+            linesInOtherCurrency: number;
+            /**
+             * Format: int64
+             * @description Lines of the month that are not counted because they are not imported yet
+             */
+            linesToReview: number;
+            name: string;
+            numberLast4?: string;
+            /** @description All that went out, counted as in is */
+            out: number;
+            /** @description Less refunds, so it can be below zero. The account's part of Spent on Finance */
+            spent: number;
+            /** @enum {string} */
+            type: "FINTECH" | "BANK" | "SACCO" | "LOAN";
+        };
+        ComparedCategory: {
+            /** @description One per account, in the order of accounts; less refunds */
+            amounts: number[];
+            /**
+             * Format: uuid
+             * @description Null for lines without a category, when the user has none called Other expenses
+             */
+            categoryId?: string;
+            name: string;
+        };
+        ComparedFees: {
+            /** @description Less charges that were paid back */
+            amount: number;
+            /**
+             * Format: int64
+             * @description How many times the account charged
+             */
+            charges: number;
         };
         ContinuityResponse: {
             balanceBreaks?: components["schemas"]["BalanceBreak"][];
@@ -2149,6 +2313,7 @@ export interface components {
         };
         FeaturesResponse: {
             meaning?: boolean;
+            overview?: boolean;
             projects?: boolean;
             tasks?: boolean;
         };
@@ -2179,6 +2344,44 @@ export interface components {
             /** @enum {string} */
             status?: "OPEN" | "REVIEWED" | "PLANNED" | "DONE";
             title?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+        };
+        FinanceListItem: {
+            account?: string;
+            /** @description The account of that statement; null when it isn't known */
+            accountName?: string;
+            amount: number;
+            /** @description Empty when it has none */
+            category: string;
+            /** Format: date-time */
+            createdAt?: string;
+            currency: string;
+            /** Format: date */
+            date: string;
+            description: string;
+            /** @enum {string} */
+            direction: "IN" | "OUT";
+            /** Format: uuid */
+            goalId?: string;
+            goalName?: string;
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "INCOME" | "SPENDING" | "SAVED" | "LOAN" | "GROUP_MONEY" | "MOVED" | "NOT_SURE";
+            /** Format: uuid */
+            projectId?: string;
+            projectName?: string;
+            /**
+             * Format: uuid
+             * @description The statement it is on; null for one the user typed
+             */
+            statementId?: string;
+            /**
+             * @description Null for what is neither income that came in nor spending that went out
+             * @enum {string}
+             */
+            type?: "INCOME" | "EXPENSE";
             /** Format: date-time */
             updatedAt?: string;
         };
@@ -2478,6 +2681,14 @@ export interface components {
             /** @description Null when memberId is */
             name?: string;
         };
+        GroupMoneyLookedAfter: {
+            /** @description What their pots held at the end of the month, added up from the group cards; null when none is known */
+            amount?: number;
+            /** @description The groups whose money that is */
+            groups: string[];
+            /** @description Groups the user is treasurer of whose pot is not known */
+            groupsNotKnown: string[];
+        };
         GroupMyTurn: {
             /** @description What the other members pay together */
             expected: number;
@@ -2551,6 +2762,33 @@ export interface components {
             paidToRef?: string;
             /** @enum {string} */
             role: "MEMBER" | "TREASURER";
+        };
+        /** @description Income of one work, else of one group and category, else of one category */
+        IncomeRow: {
+            /** @description Before costs. Zero for work that only cost money this month */
+            amount: number;
+            /** @description Such as Dividends. Null for work, and when it has none */
+            category?: string;
+            /** @description Spending on that work, less refunds. It is in the spending too */
+            costs: number;
+            /**
+             * Format: uuid
+             * @description Null when it is not from a group
+             */
+            groupId?: string;
+            /**
+             * Format: uuid
+             * @description Null when it is not from the user's work
+             */
+            incomeSourceId?: string;
+            /** @enum {string} */
+            incomeSourceType?: "EMPLOYMENT" | "GIG" | "BUSINESS";
+            /** @description The work, the group or the category; Other income when there is none */
+            name: string;
+            /** @description Amount less costs */
+            net: number;
+            /** @description How much of the amount was paid straight into a SACCO */
+            straightToSavings: components["schemas"]["AccountAmount"][];
         };
         IncomeSource: {
             /** @description Spending marked against it, less what came back */
@@ -2826,6 +3064,98 @@ export interface components {
             /** Format: int64 */
             outputTokens?: number;
         };
+        MoneyNotSure: {
+            in: number;
+            /** Format: int64 */
+            lines: number;
+            out: number;
+        };
+        MonthBreakdown: {
+            /** @description The largest first. They add up to what was earned */
+            income: components["schemas"]["IncomeRow"][];
+            /** @example 2026-11 */
+            month: string;
+            /** @description This month and the five before, the oldest first */
+            series: components["schemas"]["MonthTotals"][];
+            /** @description The largest first. They add up to what was spent */
+            spending: components["schemas"]["SpendingRow"][];
+        };
+        MonthSummary: {
+            /**
+             * Format: int64
+             * @description How many accounts have imported lines in the month
+             */
+            accounts: number;
+            /** @description Null when neither this month nor the two before have imported lines */
+            averageSpent?: components["schemas"]["AverageSpent"];
+            borrowed: number;
+            earned: number;
+            /** @description Money of groups the user is treasurer of */
+            groupMoney: components["schemas"]["GroupMoneyLookedAfter"];
+            /** @description What members paid in the month */
+            groupMoneyIn: number;
+            /** @description With imported lines in the month in another currency than KES, which no figure counts */
+            leftOut: components["schemas"]["AccountLeftOut"][];
+            /**
+             * Format: int64
+             * @description Lines of the month that are not imported yet, so not counted. Without those whose other side is
+             */
+            linesToReview: number;
+            /** @description With the interest and fees inside them */
+            loanRepayments: number;
+            /** @example 2026-11 */
+            month: string;
+            /** @description The months with imported lines, the newest first */
+            months: string[];
+            /** @description Between the user's own accounts */
+            moved: number;
+            /** @description Imported, but in none of the figures */
+            notSure: components["schemas"]["MoneyNotSure"];
+            /**
+             * Format: int64
+             * @description How many documents that are not statements were read, of any month
+             */
+            otherDocuments: number;
+            /** @description On active loans now, whichever month is shown, as on the loan cards */
+            owed: components["schemas"]["OwedOnLoans"];
+            /** @description Put aside, with salary that went straight to a SACCO */
+            saved: number;
+            /** @description Savings that came back: not in earned, and not taken off saved */
+            savingsPaidBack: number;
+            /** @description Less refunds, so it can be below zero. Without the cost inside loan repayments */
+            spent: number;
+            /** @description Earned, group money in, borrowed and moved */
+            statementsAddUpTo: number;
+            /** @description Earned, less spent, saved and loan repayments. Below zero when more went out */
+            stillInAccounts: number;
+        };
+        MonthTotals: {
+            borrowed: number;
+            earned: number;
+            groupMoneyIn: number;
+            /** @description Whether the month has imported lines; without them its figures say nothing */
+            imported: boolean;
+            /** @example 2026-11 */
+            month: string;
+            moved: number;
+            /** @description Less refunds, so it can be below zero */
+            spent: number;
+            /** @description Earned, group money in, borrowed and moved */
+            statementsAddUpTo: number;
+        };
+        OwedOnLoans: {
+            amount: number;
+            /**
+             * Format: int32
+             * @description How many loans it is on
+             */
+            loans: number;
+            /**
+             * Format: int32
+             * @description Active loans for which it isn't known what is owed
+             */
+            loansNotKnown: number;
+        };
         PaginatedResponseCredentialProfileDto: {
             content: components["schemas"]["CredentialProfileDto"][];
             empty: boolean;
@@ -2882,8 +3212,8 @@ export interface components {
             /** Format: int32 */
             totalPages: number;
         };
-        PaginatedResponseFinanceTransactionResponse: {
-            content: components["schemas"]["FinanceTransactionResponse"][];
+        PaginatedResponseFinanceListItem: {
+            content: components["schemas"]["FinanceListItem"][];
             empty: boolean;
             first: boolean;
             last: boolean;
@@ -3236,6 +3566,21 @@ export interface components {
             count?: number;
             email?: string;
         };
+        SpendingRow: {
+            /** @description The amount by account, for fees only; empty for other categories */
+            accounts: components["schemas"]["AccountAmount"][];
+            /** @description Less refunds, so it can be below zero */
+            amount: number;
+            /**
+             * Format: uuid
+             * @description Null when these lines have no category
+             */
+            categoryId?: string;
+            /** @description Other expenses when there is none */
+            name: string;
+            /** @description How much of the amount was for the user's work */
+            work: components["schemas"]["WorkAmount"][];
+        };
         StatementAccount: {
             displayName?: string;
             /** Format: uuid */
@@ -3469,6 +3814,14 @@ export interface components {
             hasVoted?: boolean;
             /** Format: int32 */
             voteCount?: number;
+        };
+        WorkAmount: {
+            amount: number;
+            /** Format: uuid */
+            incomeSourceId: string;
+            name: string;
+            /** @enum {string} */
+            type: "EMPLOYMENT" | "GIG" | "BUSINESS";
         };
     };
     responses: never;
@@ -4611,6 +4964,8 @@ export interface operations {
     getFinanceTransactionsPaginated: {
         parameters: {
             query?: {
+                month?: string;
+                kind?: "INCOME" | "SPENDING" | "SAVED" | "LOAN" | "GROUP_MONEY" | "MOVED" | "NOT_SURE";
                 /** @description Zero-based page index (0..N) */
                 page?: number;
                 /** @description The size of the page to be returned */
@@ -4630,7 +4985,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiResponsePaginatedResponseFinanceTransactionResponse"];
+                    "application/json": components["schemas"]["ApiResponsePaginatedResponseFinanceListItem"];
                 };
             };
             /** @description No access token, or it is invalid or expired. */
@@ -4673,6 +5028,130 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiResponseFinanceTransactionResponse"];
+                };
+            };
+            /** @description No access token, or it is invalid or expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    getMonthBreakdown: {
+        parameters: {
+            query?: {
+                /** @description The last finished month with imported lines when it is not sent */
+                month?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseMonthBreakdown"];
+                };
+            };
+            /** @description No access token, or it is invalid or expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    compareAccounts: {
+        parameters: {
+            query: {
+                accountIds: string[];
+                /** @description The last finished month in which one of them has imported lines when it is not sent */
+                month?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseAccountComparison"];
+                };
+            };
+            /** @description No access token, or it is invalid or expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    getMonthSummary: {
+        parameters: {
+            query?: {
+                /** @description The last finished month with imported lines when it is not sent */
+                month?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseMonthSummary"];
                 };
             };
             /** @description No access token, or it is invalid or expired. */

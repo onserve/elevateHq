@@ -10,6 +10,8 @@ export interface Features {
   tasks: boolean;
   /** The new statement, account and groups screens. Left out when off. */
   meaning?: boolean;
+  /** The new Finance and Dashboard screens. Left out when off. */
+  overview?: boolean;
 }
 
 export type FeatureName = keyof Features;
@@ -24,5 +26,6 @@ export function toFeatures(data: unknown): Features {
     projects: body.projects === true,
     tasks: body.tasks === true,
     ...(body.meaning === true && { meaning: true }),
+    ...(body.overview === true && { overview: true }),
   };
 }
