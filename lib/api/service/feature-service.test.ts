@@ -166,3 +166,13 @@ describe('the meaning flag', () => {
     expect(toFeatures({ meaning: value }).meaning).toBe(expected);
   });
 });
+
+describe('the overview flag', () => {
+  it.each([
+    [true, true],
+    ['true', undefined],
+    [false, undefined],
+  ])('reads %s as %s', (value, expected) => {
+    expect(toFeatures({ overview: value }).overview).toBe(expected);
+  });
+});

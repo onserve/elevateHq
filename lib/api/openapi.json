@@ -1,6 +1,25 @@
 {
   "components": {
     "schemas": {
+      "AccountAmount": {
+        "properties": {
+          "accountId": {
+            "description": "Null when it isn't known, or the user typed the transaction",
+            "format": "uuid",
+            "type": "string"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount"
+        ],
+        "type": "object"
+      },
       "AccountChargedFor": {
         "properties": {
           "amount": {
@@ -40,6 +59,47 @@
         "required": [
           "amount",
           "by"
+        ],
+        "type": "object"
+      },
+      "AccountComparison": {
+        "properties": {
+          "accounts": {
+            "description": "In the order they were asked for",
+            "items": {
+              "$ref": "#/components/schemas/ComparedAccount"
+            },
+            "type": "array"
+          },
+          "currency": {
+            "description": "Of all of these accounts",
+            "type": "string"
+          },
+          "month": {
+            "example": "2026-11",
+            "type": "string"
+          },
+          "months": {
+            "description": "The months in which one of these accounts has imported lines, the newest first",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "spending": {
+            "description": "One row per category that one of the accounts has spending in, the most first. Fees are in it too",
+            "items": {
+              "$ref": "#/components/schemas/ComparedCategory"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "accounts",
+          "currency",
+          "month",
+          "months",
+          "spending"
         ],
         "type": "object"
       },
@@ -146,6 +206,25 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "AccountLeftOut": {
+        "properties": {
+          "accountId": {
+            "description": "Null when it isn't known whose statement it is",
+            "format": "uuid",
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "currency"
+        ],
         "type": "object"
       },
       "AccountListResponse": {
@@ -599,6 +678,21 @@
         "properties": {
           "field": {
             "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ApiResponseAccountComparison": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/AccountComparison"
           },
           "message": {
             "type": "string"
@@ -1176,6 +1270,36 @@
         },
         "type": "object"
       },
+      "ApiResponseMonthBreakdown": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/MonthBreakdown"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ApiResponseMonthSummary": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/MonthSummary"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "ApiResponsePaginatedResponseCredentialProfileDto": {
         "properties": {
           "code": {
@@ -1236,14 +1360,14 @@
         },
         "type": "object"
       },
-      "ApiResponsePaginatedResponseFinanceTransactionResponse": {
+      "ApiResponsePaginatedResponseFinanceListItem": {
         "properties": {
           "code": {
             "format": "int32",
             "type": "integer"
           },
           "data": {
-            "$ref": "#/components/schemas/PaginatedResponseFinanceTransactionResponse"
+            "$ref": "#/components/schemas/PaginatedResponseFinanceListItem"
           },
           "message": {
             "type": "string"
@@ -1622,6 +1746,23 @@
         ],
         "type": "object"
       },
+      "AverageSpent": {
+        "properties": {
+          "amount": {
+            "type": "number"
+          },
+          "months": {
+            "description": "How many of the three months have imported lines: it is the average of those",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "amount",
+          "months"
+        ],
+        "type": "object"
+      },
       "BalanceBreak": {
         "properties": {
           "closingBalance": {
@@ -1735,6 +1876,123 @@
             "type": "number"
           }
         },
+        "type": "object"
+      },
+      "ComparedAccount": {
+        "properties": {
+          "accountId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "closingBalance": {
+            "description": "Of the last statement that ended by the end of the month; null when none gives one. Of a SACCO account, the deposits",
+            "type": "number"
+          },
+          "closingBalanceOn": {
+            "description": "The day of the closing balance, which can be before the month",
+            "format": "date",
+            "type": "string"
+          },
+          "fees": {
+            "$ref": "#/components/schemas/ComparedFees"
+          },
+          "importedLines": {
+            "description": "How many lines are in in and out. With none the zeros say nothing about the account",
+            "format": "int64",
+            "type": "integer"
+          },
+          "in": {
+            "description": "All that came in on this account, also from the user's other accounts. Without the loan section of a SACCO statement",
+            "type": "number"
+          },
+          "linesInOtherCurrency": {
+            "description": "Imported lines of the month that are not counted because their statement is in another currency",
+            "format": "int64",
+            "type": "integer"
+          },
+          "linesToReview": {
+            "description": "Lines of the month that are not counted because they are not imported yet",
+            "format": "int64",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "numberLast4": {
+            "type": "string"
+          },
+          "out": {
+            "description": "All that went out, counted as in is",
+            "type": "number"
+          },
+          "spent": {
+            "description": "Less refunds, so it can be below zero. The account's part of Spent on Finance",
+            "type": "number"
+          },
+          "type": {
+            "enum": [
+              "FINTECH",
+              "BANK",
+              "SACCO",
+              "LOAN"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "accountId",
+          "fees",
+          "importedLines",
+          "in",
+          "linesInOtherCurrency",
+          "linesToReview",
+          "name",
+          "out",
+          "spent",
+          "type"
+        ],
+        "type": "object"
+      },
+      "ComparedCategory": {
+        "properties": {
+          "amounts": {
+            "description": "One per account, in the order of accounts; less refunds",
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "categoryId": {
+            "description": "Null for lines without a category, when the user has none called Other expenses",
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "amounts",
+          "name"
+        ],
+        "type": "object"
+      },
+      "ComparedFees": {
+        "properties": {
+          "amount": {
+            "description": "Less charges that were paid back",
+            "type": "number"
+          },
+          "charges": {
+            "description": "How many times the account charged",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "amount",
+          "charges"
+        ],
         "type": "object"
       },
       "ContinuityResponse": {
@@ -2142,6 +2400,9 @@
           "meaning": {
             "type": "boolean"
           },
+          "overview": {
+            "type": "boolean"
+          },
           "projects": {
             "type": "boolean"
           },
@@ -2241,6 +2502,103 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "FinanceListItem": {
+        "properties": {
+          "account": {
+            "type": "string"
+          },
+          "accountName": {
+            "description": "The account of that statement; null when it isn't known",
+            "type": "string"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "category": {
+            "description": "Empty when it has none",
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "direction": {
+            "enum": [
+              "IN",
+              "OUT"
+            ],
+            "type": "string"
+          },
+          "goalId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "goalName": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "INCOME",
+              "SPENDING",
+              "SAVED",
+              "LOAN",
+              "GROUP_MONEY",
+              "MOVED",
+              "NOT_SURE"
+            ],
+            "type": "string"
+          },
+          "projectId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "projectName": {
+            "type": "string"
+          },
+          "statementId": {
+            "description": "The statement it is on; null for one the user typed",
+            "format": "uuid",
+            "type": "string"
+          },
+          "type": {
+            "description": "Null for what is neither income that came in nor spending that went out",
+            "enum": [
+              "INCOME",
+              "EXPENSE"
+            ],
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount",
+          "category",
+          "currency",
+          "date",
+          "description",
+          "direction",
+          "id",
+          "kind"
+        ],
         "type": "object"
       },
       "FinanceTransactionRequest": {
@@ -3015,6 +3373,33 @@
         ],
         "type": "object"
       },
+      "GroupMoneyLookedAfter": {
+        "properties": {
+          "amount": {
+            "description": "What their pots held at the end of the month, added up from the group cards; null when none is known",
+            "type": "number"
+          },
+          "groups": {
+            "description": "The groups whose money that is",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "groupsNotKnown": {
+            "description": "Groups the user is treasurer of whose pot is not known",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "groups",
+          "groupsNotKnown"
+        ],
+        "type": "object"
+      },
       "GroupMyTurn": {
         "properties": {
           "expected": {
@@ -3200,6 +3585,64 @@
           "name",
           "paidTo",
           "role"
+        ],
+        "type": "object"
+      },
+      "IncomeRow": {
+        "description": "Income of one work, else of one group and category, else of one category",
+        "properties": {
+          "amount": {
+            "description": "Before costs. Zero for work that only cost money this month",
+            "type": "number"
+          },
+          "category": {
+            "description": "Such as Dividends. Null for work, and when it has none",
+            "type": "string"
+          },
+          "costs": {
+            "description": "Spending on that work, less refunds. It is in the spending too",
+            "type": "number"
+          },
+          "groupId": {
+            "description": "Null when it is not from a group",
+            "format": "uuid",
+            "type": "string"
+          },
+          "incomeSourceId": {
+            "description": "Null when it is not from the user's work",
+            "format": "uuid",
+            "type": "string"
+          },
+          "incomeSourceType": {
+            "enum": [
+              "EMPLOYMENT",
+              "GIG",
+              "BUSINESS"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "description": "The work, the group or the category; Other income when there is none",
+            "type": "string"
+          },
+          "net": {
+            "description": "Amount less costs",
+            "type": "number"
+          },
+          "straightToSavings": {
+            "description": "How much of the amount was paid straight into a SACCO",
+            "items": {
+              "$ref": "#/components/schemas/AccountAmount"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "amount",
+          "costs",
+          "name",
+          "net",
+          "straightToSavings"
         ],
         "type": "object"
       },
@@ -3870,6 +4313,241 @@
         },
         "type": "object"
       },
+      "MoneyNotSure": {
+        "properties": {
+          "in": {
+            "type": "number"
+          },
+          "lines": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "out": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "in",
+          "lines",
+          "out"
+        ],
+        "type": "object"
+      },
+      "MonthBreakdown": {
+        "properties": {
+          "income": {
+            "description": "The largest first. They add up to what was earned",
+            "items": {
+              "$ref": "#/components/schemas/IncomeRow"
+            },
+            "type": "array"
+          },
+          "month": {
+            "example": "2026-11",
+            "type": "string"
+          },
+          "series": {
+            "description": "This month and the five before, the oldest first",
+            "items": {
+              "$ref": "#/components/schemas/MonthTotals"
+            },
+            "type": "array"
+          },
+          "spending": {
+            "description": "The largest first. They add up to what was spent",
+            "items": {
+              "$ref": "#/components/schemas/SpendingRow"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "income",
+          "month",
+          "series",
+          "spending"
+        ],
+        "type": "object"
+      },
+      "MonthSummary": {
+        "properties": {
+          "accounts": {
+            "description": "How many accounts have imported lines in the month",
+            "format": "int64",
+            "type": "integer"
+          },
+          "averageSpent": {
+            "$ref": "#/components/schemas/AverageSpent",
+            "description": "Null when neither this month nor the two before have imported lines"
+          },
+          "borrowed": {
+            "type": "number"
+          },
+          "earned": {
+            "type": "number"
+          },
+          "groupMoney": {
+            "$ref": "#/components/schemas/GroupMoneyLookedAfter",
+            "description": "Money of groups the user is treasurer of"
+          },
+          "groupMoneyIn": {
+            "description": "What members paid in the month",
+            "type": "number"
+          },
+          "leftOut": {
+            "description": "With imported lines in the month in another currency than KES, which no figure counts",
+            "items": {
+              "$ref": "#/components/schemas/AccountLeftOut"
+            },
+            "type": "array"
+          },
+          "linesToReview": {
+            "description": "Lines of the month that are not imported yet, so not counted. Without those whose other side is",
+            "format": "int64",
+            "type": "integer"
+          },
+          "loanRepayments": {
+            "description": "With the interest and fees inside them",
+            "type": "number"
+          },
+          "month": {
+            "example": "2026-11",
+            "type": "string"
+          },
+          "months": {
+            "description": "The months with imported lines, the newest first",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "moved": {
+            "description": "Between the user's own accounts",
+            "type": "number"
+          },
+          "notSure": {
+            "$ref": "#/components/schemas/MoneyNotSure",
+            "description": "Imported, but in none of the figures"
+          },
+          "otherDocuments": {
+            "description": "How many documents that are not statements were read, of any month",
+            "format": "int64",
+            "type": "integer"
+          },
+          "owed": {
+            "$ref": "#/components/schemas/OwedOnLoans",
+            "description": "On active loans now, whichever month is shown, as on the loan cards"
+          },
+          "saved": {
+            "description": "Put aside, with salary that went straight to a SACCO",
+            "type": "number"
+          },
+          "savingsPaidBack": {
+            "description": "Savings that came back: not in earned, and not taken off saved",
+            "type": "number"
+          },
+          "spent": {
+            "description": "Less refunds, so it can be below zero. Without the cost inside loan repayments",
+            "type": "number"
+          },
+          "statementsAddUpTo": {
+            "description": "Earned, group money in, borrowed and moved",
+            "type": "number"
+          },
+          "stillInAccounts": {
+            "description": "Earned, less spent, saved and loan repayments. Below zero when more went out",
+            "type": "number"
+          }
+        },
+        "required": [
+          "accounts",
+          "borrowed",
+          "earned",
+          "groupMoney",
+          "groupMoneyIn",
+          "leftOut",
+          "linesToReview",
+          "loanRepayments",
+          "month",
+          "months",
+          "moved",
+          "notSure",
+          "otherDocuments",
+          "owed",
+          "saved",
+          "savingsPaidBack",
+          "spent",
+          "statementsAddUpTo",
+          "stillInAccounts"
+        ],
+        "type": "object"
+      },
+      "MonthTotals": {
+        "properties": {
+          "borrowed": {
+            "type": "number"
+          },
+          "earned": {
+            "type": "number"
+          },
+          "groupMoneyIn": {
+            "type": "number"
+          },
+          "imported": {
+            "description": "Whether the month has imported lines; without them its figures say nothing",
+            "type": "boolean"
+          },
+          "month": {
+            "example": "2026-11",
+            "type": "string"
+          },
+          "moved": {
+            "type": "number"
+          },
+          "spent": {
+            "description": "Less refunds, so it can be below zero",
+            "type": "number"
+          },
+          "statementsAddUpTo": {
+            "description": "Earned, group money in, borrowed and moved",
+            "type": "number"
+          }
+        },
+        "required": [
+          "borrowed",
+          "earned",
+          "groupMoneyIn",
+          "imported",
+          "month",
+          "moved",
+          "spent",
+          "statementsAddUpTo"
+        ],
+        "type": "object"
+      },
+      "OwedOnLoans": {
+        "properties": {
+          "amount": {
+            "type": "number"
+          },
+          "loans": {
+            "description": "How many loans it is on",
+            "format": "int32",
+            "type": "integer"
+          },
+          "loansNotKnown": {
+            "description": "Active loans for which it isn't known what is owed",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "amount",
+          "loans",
+          "loansNotKnown"
+        ],
+        "type": "object"
+      },
       "PaginatedResponseCredentialProfileDto": {
         "properties": {
           "content": {
@@ -4054,11 +4732,11 @@
         ],
         "type": "object"
       },
-      "PaginatedResponseFinanceTransactionResponse": {
+      "PaginatedResponseFinanceListItem": {
         "properties": {
           "content": {
             "items": {
-              "$ref": "#/components/schemas/FinanceTransactionResponse"
+              "$ref": "#/components/schemas/FinanceListItem"
             },
             "type": "array"
           },
@@ -5085,6 +5763,44 @@
         },
         "type": "object"
       },
+      "SpendingRow": {
+        "properties": {
+          "accounts": {
+            "description": "The amount by account, for fees only; empty for other categories",
+            "items": {
+              "$ref": "#/components/schemas/AccountAmount"
+            },
+            "type": "array"
+          },
+          "amount": {
+            "description": "Less refunds, so it can be below zero",
+            "type": "number"
+          },
+          "categoryId": {
+            "description": "Null when these lines have no category",
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "description": "Other expenses when there is none",
+            "type": "string"
+          },
+          "work": {
+            "description": "How much of the amount was for the user's work",
+            "items": {
+              "$ref": "#/components/schemas/WorkAmount"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "accounts",
+          "amount",
+          "name",
+          "work"
+        ],
+        "type": "object"
+      },
       "StatementAccount": {
         "properties": {
           "displayName": {
@@ -5683,6 +6399,35 @@
             "type": "integer"
           }
         },
+        "type": "object"
+      },
+      "WorkAmount": {
+        "properties": {
+          "amount": {
+            "type": "number"
+          },
+          "incomeSourceId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "EMPLOYMENT",
+              "GIG",
+              "BUSINESS"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount",
+          "incomeSourceId",
+          "name",
+          "type"
+        ],
         "type": "object"
       }
     },
@@ -7186,8 +7931,35 @@
     },
     "/api/v1/finance": {
       "get": {
+        "description": "Without a month or kind, income and spending only. With one, imported transactions of every kind, or of that one.",
         "operationId": "getFinanceTransactionsPaginated",
         "parameters": [
+          {
+            "in": "query",
+            "name": "month",
+            "required": false,
+            "schema": {
+              "example": "2026-11",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "enum": [
+                "INCOME",
+                "SPENDING",
+                "SAVED",
+                "LOAN",
+                "GROUP_MONEY",
+                "MOVED",
+                "NOT_SURE"
+              ],
+              "type": "string"
+            }
+          },
           {
             "description": "Zero-based page index (0..N)",
             "in": "query",
@@ -7228,7 +8000,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiResponsePaginatedResponseFinanceTransactionResponse"
+                  "$ref": "#/components/schemas/ApiResponsePaginatedResponseFinanceListItem"
                 }
               }
             },
@@ -7277,6 +8049,177 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiResponseFinanceTransactionResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
+          }
+        },
+        "tags": [
+          "finance"
+        ]
+      }
+    },
+    "/api/v1/finance/breakdown": {
+      "get": {
+        "description": "Six months of figures, and the income and spending of the month split up. The rows add up to the month summary.",
+        "operationId": "getMonthBreakdown",
+        "parameters": [
+          {
+            "description": "The last finished month with imported lines when it is not sent",
+            "in": "query",
+            "name": "month",
+            "required": false,
+            "schema": {
+              "example": "2026-11",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseMonthBreakdown"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
+          }
+        },
+        "tags": [
+          "finance"
+        ]
+      }
+    },
+    "/api/v1/finance/compare": {
+      "get": {
+        "description": "Two or more of the user's accounts side by side for a month. 400 for fewer than two different ones, or when they are not all in one currency.",
+        "operationId": "compareAccounts",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "accountIds",
+            "required": true,
+            "schema": {
+              "items": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          {
+            "description": "The last finished month in which one of them has imported lines when it is not sent",
+            "in": "query",
+            "name": "month",
+            "required": false,
+            "schema": {
+              "example": "2026-11",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseAccountComparison"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
+          }
+        },
+        "tags": [
+          "finance"
+        ]
+      }
+    },
+    "/api/v1/finance/summary": {
+      "get": {
+        "description": "The figures of a month, for Finance and the Dashboard. A month without imported lines has zeros.",
+        "operationId": "getMonthSummary",
+        "parameters": [
+          {
+            "description": "The last finished month with imported lines when it is not sent",
+            "in": "query",
+            "name": "month",
+            "required": false,
+            "schema": {
+              "example": "2026-11",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseMonthSummary"
                 }
               }
             },

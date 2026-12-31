@@ -1,5 +1,6 @@
 import { getTransactions } from '@/lib/api/service/finance-service';
 import { FinanceGroups } from '@/components/finance/groups/finance-groups';
+import { FinanceOverview } from '@/components/finance/overview/finance-overview';
 import { getFeatures } from '@/lib/api/service/feature-service';
 import { TransactionList } from '@/components/finance/transaction-list';
 import type { TransactionType } from '@/lib/api/service/finance-service';
@@ -8,6 +9,7 @@ export default async function FinancePage({
   searchParams,
 }: {
   searchParams: Promise<{
+    month?: string;
     page?: string;
     size?: string;
     sort?: string;
@@ -36,7 +38,19 @@ export default async function FinancePage({
     endDate: params.endDate,
   });
 
-  const { meaning } = await getFeatures();
+  const { meaning, overview } = await getFeatures();
+
+  if (overview) {
+    return (
+      <div className="flex min-h-full flex-col gap-6 p-4 sm:p-8">
+        <FinanceOverview month={params.month} groupsLink={meaning === true} />
+        {meaning && <FinanceGroups />}
+        <div id="transactions">
+          <TransactionList initialData={initialData} />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-full p-8">
