@@ -2,6 +2,7 @@
 
 import { Plus, Trash2 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
+import { toast } from 'sonner';
 import { KINDS } from '@/components/shared/kinds';
 import {
   AlertDialog,
@@ -26,6 +27,8 @@ import {
 } from '@/lib/query/use-categories';
 
 const money = (n: number) => n.toLocaleString('en-US');
+const monthName = (month: string) =>
+  new Date(`${month}-01T00:00:00Z`).toLocaleString('en-US', { month: 'long', timeZone: 'UTC' });
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /** Where a rule came from, in words. */
@@ -103,13 +106,23 @@ export function CategoriesView() {
   const otherIncome = (categories.data ?? []).filter(
     (c) => c.kind === 'INCOME' && c.name !== 'Salary' && c.name !== 'Side gig',
   );
-  const all = sources.data ?? [];
+  const all = sources.data?.sources ?? [];
+  const month = sources.data?.month;
   const own = all.filter((s) => s.type !== 'EMPLOYMENT');
 
   const submitCategory = () => {
     const name = draft.trim();
     if (!name) return;
-    addCategory.mutate({ name, kind: 'SPENDING' }, { onSuccess: (r) => r.ok && setDraft('') });
+    addCategory.mutate(
+      { name, kind: 'SPENDING' },
+      {
+        onSuccess: (r) => {
+          if (!r.ok) return;
+          if (categories.data?.some((c) => c.id === r.id)) toast.error('You already have this category');
+          else setDraft('');
+        },
+      },
+    );
   };
   const submitWork = () => {
     const name = work?.name.trim();
@@ -124,7 +137,10 @@ export function CategoriesView() {
           if (result.ok || result.status !== 409) return;
           // The number is out of date: ask again with what it is now.
           const fresh = await rules.refetch();
-          setConfirm(fresh.data?.find((r) => r.id === rule.id));
+          const now = fresh.data?.find((r) => r.id === rule.id);
+          // No imported line is left to ask about: just remove it.
+          if (now && now.importedLines === 0) removeRule(now, 0);
+          else setConfirm(now);
         },
       },
     );
@@ -160,7 +176,10 @@ export function CategoriesView() {
           </Loaded>
         </Panel>
 
-        <Panel title="Income sources" note="Where money you earn comes from">
+        <Panel
+          title="Income sources"
+          note={`Where money you earn comes from${month ? `. ${monthName(month)} totals shown.` : ''}`}
+        >
           <Loaded query={sources} what="income sources">
             <ul className={LIST}>
               {all.map((s) => (

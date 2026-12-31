@@ -17,7 +17,7 @@ export const useIncomeSources = () => useQuery({ queryKey: ['income-sources'], q
 export const useRules = () => useQuery({ queryKey: ['rules'], queryFn: () => getRules() });
 
 /** A refusal or an error is toasted here. */
-function useAction<Input>(action: (input: Input) => Promise<ActionResult>, failure: string, keys: string[]) {
+function useAction<Input, Result extends ActionResult>(action: (input: Input) => Promise<Result>, failure: string, keys: string[]) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: action,
@@ -48,6 +48,6 @@ export function useDeleteRule() {
   return useAction(
     ({ id, importedLines }: { id: string; importedLines: number }) => deleteRule(id, importedLines),
     'The rule could not be removed.',
-    ['rules', 'groups', 'documents', 'finance', 'dashboard'],
+    ['rules', 'groups', 'income-sources', 'documents', 'finance', 'dashboard'],
   );
 }

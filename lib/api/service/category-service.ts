@@ -1,6 +1,6 @@
 'use server';
 
-import { ApiError, serverApi } from '@/lib/api/server-api-client';
+import { ApiError, serverApi, type PaginatedResponse } from '@/lib/api/server-api-client';
 import type { Schema } from '@/lib/api/types';
 
 export type Category = Schema<'CategoryResponse'>;
@@ -17,8 +17,31 @@ export async function getCategories() {
   return list<Category>('/categories');
 }
 
+/**
+ * The month figures are shown for (ADR 0012): the latest month that has ended and has
+ * imported lines, else the latest with any. GET /finance has no date filter, so this
+ * reads the newest lines until it passes the current month.
+ */
+async function shownMonth(): Promise<string | undefined> {
+  const current = new Date().toISOString().slice(0, 7);
+  let latest: string | undefined;
+  for (let page = 0; ; page++) {
+    const { data } = await serverApi.get<PaginatedResponse<{ date: string }>>(
+      `/finance?sort=txnDate,desc&size=200&page=${page}`,
+    );
+    const months = (data?.content ?? []).map((line) => line.date.slice(0, 7));
+    latest ??= months[0];
+    const ended = months.find((month) => month < current);
+    if (ended) return ended;
+    if (!months.length || data.last) return latest;
+  }
+}
+
+/** `month` is YYYY-MM, or undefined when there are no lines yet. */
 export async function getIncomeSources() {
-  return list<IncomeSource>('/income-sources');
+  const month = await shownMonth();
+  const sources = await list<IncomeSource>(month ? `/income-sources?month=${month}` : '/income-sources');
+  return { month, sources };
 }
 
 export async function getRules() {
@@ -44,8 +67,13 @@ async function attempt(request: () => Promise<unknown>): Promise<ActionResult> {
 // No retries: a second attempt after a slow first one would add it twice.
 const ONCE = { retries: 0 };
 
+/** A name the user already has answers 200 with that category, so its id comes back. */
 export async function addCategory(body: Schema<'AddCategoryRequest'>) {
-  return attempt(() => serverApi.post('/categories', body, ONCE));
+  let id: string | undefined;
+  const result = await attempt(async () => {
+    id = (await serverApi.post<Category>('/categories', body, ONCE)).data?.id;
+  });
+  return result.ok ? { ...result, id } : result;
 }
 
 export async function addIncomeSource(body: IncomeSourceRequest) {

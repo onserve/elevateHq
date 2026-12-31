@@ -33,6 +33,7 @@ function mock(rules: Rule[] = [rule]) {
         { id: 'c2', name: 'Dividends', kind: 'INCOME', starter: true },
       ]),
     ),
+    http.get(apiUrl('/finance'), () => apiOk({ content: [{ date: '2025-11-14' }], last: true })),
     http.get(apiUrl('/income-sources'), () =>
       apiOk([{ id: 's1', name: 'Design', type: 'GIG', income: 19500, costs: 1500, net: 18000 }]),
     ),
@@ -44,7 +45,7 @@ function mock(rules: Rule[] = [rule]) {
 function deletes(response: () => Response = () => apiOk(null)) {
   const seen: string[] = [];
   server.use(
-    http.delete(apiUrl('/rules/r1'), ({ request }) => {
+    http.delete(apiUrl('/rules/r1'), ({ request }): Response => {
       seen.push(new URL(request.url).search);
       return response();
     }),
@@ -100,16 +101,16 @@ describe('CategoriesView', () => {
     );
   });
 
-  it('keeps what was typed and says why when the backend refuses', async () => {
+  it('says when the category is already there', async () => {
     mock();
-    server.use(http.post(apiUrl('/categories'), () => apiError(409, 'You already have this category.')));
+    server.use(http.post(apiUrl('/categories'), () => apiOk({ id: 'c1', name: 'Rent', kind: 'SPENDING' })));
     const { user } = show();
 
     const field = await screen.findByRole('textbox', { name: 'New category' });
     await user.type(field, 'Rent');
     await user.click(screen.getByRole('button', { name: 'Add' }));
 
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('You already have this category.'));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('You already have this category'));
     expect(field).toHaveValue('Rent');
   });
 
@@ -137,6 +138,48 @@ describe('CategoriesView', () => {
     await user.click(screen.getByRole('button', { name: choice }));
 
     await waitFor(() => expect(seen).toEqual([query]));
+  });
+
+  it('asks for the month shown and refreshes the figures after a confirmed removal', async () => {
+    mock([{ ...rule, importedLines: 3 }]);
+    deletes();
+    const months: (string | null)[] = [];
+    let income = 19500;
+    server.use(
+      http.get(apiUrl('/income-sources'), ({ request }) => {
+        months.push(new URL(request.url).searchParams.get('month'));
+        return apiOk([{ id: 's1', name: 'Design', type: 'GIG', income, costs: 0, net: income }]);
+      }),
+    );
+    const { user } = show();
+    expect(await screen.findByText('Income 19,500 · costs 0')).toBeInTheDocument();
+    expect(screen.getByText('Where money you earn comes from. November totals shown.')).toBeInTheDocument();
+    expect(months).toEqual(['2025-11']);
+
+    income = 7000;
+    await user.click(await removeButton());
+    await user.click(screen.getByRole('button', { name: 'Remove and change them' }));
+
+    expect(await screen.findByText('Income 7,000 · costs 0')).toBeInTheDocument();
+  });
+
+  it('removes without asking again when no imported line is left', async () => {
+    mock([{ ...rule, importedLines: 3 }]);
+    const seen: string[] = [];
+    server.use(
+      http.delete(apiUrl('/rules/r1'), ({ request }): Response => {
+        seen.push(new URL(request.url).search);
+        return seen.length === 1 ? apiError(409, 'The number changed.') : apiOk(null);
+      }),
+    );
+    const { user } = show();
+
+    await user.click(await removeButton());
+    server.use(http.get(apiUrl('/rules'), () => apiOk([{ ...rule, importedLines: 0 }])));
+    await user.click(screen.getByRole('button', { name: 'Remove and change them' }));
+
+    await waitFor(() => expect(seen).toEqual(['?importedLines=3', '']));
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   });
 
   it('asks again when the number of imported lines changed', async () => {
