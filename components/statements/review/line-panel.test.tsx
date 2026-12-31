@@ -208,6 +208,15 @@ describe('Statement side panel', () => {
     await waitFor(() => expect(sent).toEqual([{ path: 'POST /questions/q1/answer', body: { kind: 'SPENDING' } }]));
   });
 
+  it('answers about a dropped match, also with the kind the line already has', async () => {
+    mock({ lines: [{ ...unknown, kind: 'SPENDING', question: { ...unknown.question!, type: 'MATCH_DROPPED' } }] });
+    const { user } = show();
+    const aside = await panel('Sent to J. Doe');
+    await user.click(aside.getByRole('button', { name: 'Spending' }));
+
+    await waitFor(() => expect(sent.map((s) => s.path)).toEqual(['POST /questions/q1/answer']));
+  });
+
   it('undoes an answered question', async () => {
     mock({ lines: [{ ...unknown, kind: 'SPENDING', labelledBy: 'ANSWER', question: { ...unknown.question!, status: 'ANSWERED' } }] });
     const { user } = show();

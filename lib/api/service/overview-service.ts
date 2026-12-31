@@ -52,3 +52,10 @@ export async function getMoneyMap(month?: string): Promise<MoneyMapData> {
   const response = await serverApi.get<ApiData<'getMoneyMap'>>(`/finance/map${query(month)}`);
   return response.data as MoneyMapData;
 }
+
+export type NeedsYouItem = Schema<'NeedsYouItem'>;
+
+export async function getNeedsYou(): Promise<NonNullable<ApiData<'getNeedsYou'>>> {
+  const response = await serverApi.get<ApiData<'getNeedsYou'>>('/needs-you');
+  return response.data as NonNullable<ApiData<'getNeedsYou'>>;
+}

@@ -882,6 +882,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/needs-you": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Open questions, statements waiting for a password, accounts whose name was never checked, and senders to watch. An item goes away once it is dealt with where it belongs; only questions can be dismissed. */
+        get: operations["getNeedsYou"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/part-of-options": {
         parameters: {
             query?: never;
@@ -1896,6 +1913,12 @@ export interface components {
             /** Format: int32 */
             code?: number;
             data?: components["schemas"]["MonthSummary"];
+            message?: string;
+        };
+        ApiResponseNeedsYouResponse: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["NeedsYouResponse"];
             message?: string;
         };
         ApiResponsePaginatedResponseCredentialProfileDto: {
@@ -3301,6 +3324,61 @@ export interface components {
             spent: number;
             /** @description Earned, group money in, borrowed and moved */
             statementsAddUpTo: number;
+        };
+        NeedsYouItem: {
+            /** @enum {string} */
+            kind: "QUESTION" | "LOCKED_STATEMENT" | "NEW_ACCOUNT" | "SENDER_TO_WATCH";
+            /** @description For LOCKED_STATEMENT */
+            lockedStatement?: components["schemas"]["NeedsYouLockedStatement"];
+            /** @description For NEW_ACCOUNT */
+            newAccount?: components["schemas"]["NeedsYouNewAccount"];
+            /** @description For QUESTION */
+            question?: components["schemas"]["QuestionResponse"];
+            /** @description For SENDER_TO_WATCH */
+            senderToWatch?: components["schemas"]["NeedsYouSender"];
+            /**
+             * Format: date-time
+             * @description When it was asked, arrived, was created or was found
+             */
+            since: string;
+        };
+        NeedsYouLockedStatement: {
+            filename: string;
+            /** @description Who sent it; null when it was uploaded */
+            sender?: components["schemas"]["NeedsYouSender"];
+            /** @description Whether its sender has a vault key. When true, that key did not open it */
+            senderHasKey: boolean;
+            /** @enum {string} */
+            sourceChannel: "UPLOAD" | "GMAIL";
+            /** Format: uuid */
+            statementId: string;
+        };
+        NeedsYouNewAccount: {
+            /** Format: uuid */
+            accountId: string;
+            /**
+             * @description How the statement it was made from came in; null when that statement was deleted
+             * @enum {string}
+             */
+            createdFrom?: "UPLOAD" | "GMAIL";
+            /** @description e.g. Cashia ••2210 */
+            displayName: string;
+        };
+        NeedsYouResponse: {
+            /** @description At most five, the newest first */
+            items: components["schemas"]["NeedsYouItem"][];
+            /**
+             * Format: int32
+             * @description How many there are, also those not in items
+             */
+            total: number;
+        };
+        NeedsYouSender: {
+            email: string;
+            /** @description Its name, or its address when it has none */
+            name: string;
+            /** Format: uuid */
+            senderId: string;
         };
         NextLoanPayment: {
             amount: number;
@@ -7020,6 +7098,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiResponseLoan"];
+                };
+            };
+            /** @description No access token, or it is invalid or expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    getNeedsYou: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseNeedsYouResponse"];
                 };
             };
             /** @description No access token, or it is invalid or expired. */

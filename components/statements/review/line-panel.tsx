@@ -165,7 +165,9 @@ function Line({
   const credit = line.direction === 'CREDIT';
   const currency = review.statement?.currency || 'KES';
   const account = review.account;
-  const question = line.question?.type === 'NOT_SURE_PAYMENT' ? line.question : undefined;
+  // Both are answered by saying what the line is.
+  const question =
+    line.question?.type === 'NOT_SURE_PAYMENT' || line.question?.type === 'MATCH_DROPPED' ? line.question : undefined;
   const asking = question?.status === 'OPEN';
   const member = line.question?.type === 'GROUP_MEMBER' ? line.question : undefined;
   const why = line.labelledBy !== 'USER' && line.reason ? line.reason : `${KINDS[kind].label}: ${MEANS[kind]}`;

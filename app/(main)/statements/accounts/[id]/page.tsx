@@ -9,9 +9,16 @@ export const metadata: Metadata = {
   description: 'One account and its statements.',
 };
 
-export default async function AccountDetailPage({ params }: { params: Promise<{ id: string }> }) {
+interface AccountDetailPageProps {
+  params: Promise<{ id: string }>;
+  /** `rename` opens the name form, to check a new account's name. */
+  searchParams: Promise<{ rename?: string }>;
+}
+
+export default async function AccountDetailPage({ params, searchParams }: AccountDetailPageProps) {
   await requireFeature('meaning');
   const { id } = await params;
   if (!(await getAccount(id))) notFound();
-  return <AccountView accountId={id} />;
+  const { rename } = await searchParams;
+  return <AccountView accountId={id} rename={rename === '1'} />;
 }

@@ -9,6 +9,7 @@ import { GoalsCard } from './goals-card';
 import { Greeting } from './greeting';
 import { GroupsCard } from './groups-card';
 import { MoneyMap } from './money-map';
+import { NeedsYouCard } from './needs-you-card';
 
 const count = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
@@ -19,7 +20,7 @@ function subtitle(summary: MonthSummary) {
   return `Your ${name} across ${count(summary.accounts, 'account')}${other}.`;
 }
 
-/** The new Dashboard. `groups` is off until the groups screens are on. */
+/** The new Dashboard. `groups` is off until the statement and groups screens are on. */
 export async function DashboardOverview({ userName, groups }: { userName: string; groups: boolean }) {
   const summary = await getMonthSummary();
   const imported = summary.months.length > 0;
@@ -106,6 +107,9 @@ export async function DashboardOverview({ userName, groups }: { userName: string
         <GoalsCard />
         {groups && <GroupsCard month={summary.month} />}
       </div>
+
+      {/* Its questions and accounts are dealt with on the statement screens. */}
+      {groups && <NeedsYouCard />}
     </div>
   );
 }
