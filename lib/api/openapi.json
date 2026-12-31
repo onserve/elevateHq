@@ -254,6 +254,25 @@
         ],
         "type": "object"
       },
+      "AddGroupMemberRequest": {
+        "properties": {
+          "matchName": {
+            "description": "How they appear on statements, when that is not the name",
+            "maxLength": 255,
+            "minLength": 0,
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
       "AddSenderRequest": {
         "properties": {
           "integrationId": {
@@ -308,6 +327,18 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "AnswerMemberRequest": {
+        "properties": {
+          "member": {
+            "description": "true: Yes, a member. false: No, it is mine",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "member"
+        ],
         "type": "object"
       },
       "AnswerQuestionRequest": {
@@ -584,6 +615,36 @@
         },
         "type": "object"
       },
+      "ApiResponseGroup": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/Group"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ApiResponseGroupChanged": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/GroupChanged"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "ApiResponseIntegrationStatusDto": {
         "properties": {
           "code": {
@@ -622,6 +683,21 @@
           },
           "data": {
             "$ref": "#/components/schemas/LineCheckedResponse"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ApiResponseLineMatchedResponse": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/LineMatchedResponse"
           },
           "message": {
             "type": "string"
@@ -707,6 +783,24 @@
           "data": {
             "items": {
               "$ref": "#/components/schemas/GoalOption"
+            },
+            "type": "array"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ApiResponseListGroup": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/Group"
             },
             "type": "array"
           },
@@ -853,6 +947,21 @@
           },
           "data": {
             "$ref": "#/components/schemas/PaginatedResponseGoalListView"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ApiResponsePaginatedResponsePossibleTransferResponse": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PaginatedResponsePossibleTransferResponse"
           },
           "message": {
             "type": "string"
@@ -2113,6 +2222,344 @@
         ],
         "type": "object"
       },
+      "Group": {
+        "properties": {
+          "contributions": {
+            "items": {
+              "$ref": "#/components/schemas/GroupContribution"
+            },
+            "type": "array"
+          },
+          "dividendMonth": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "hasDividends": {
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "importedLines": {
+            "description": "How many imported lines have their label from the group's rules. Send it back to change them too when the group is deleted",
+            "format": "int64",
+            "type": "integer"
+          },
+          "importedLinesToChange": {
+            "description": "How many imported lines the group's rules would change. They stay as they are until the user confirms this number: POST /groups/{id}/apply. 0 when there is nothing to confirm",
+            "format": "int64",
+            "type": "integer"
+          },
+          "keptIn": {
+            "$ref": "#/components/schemas/GroupKeptIn"
+          },
+          "lendingRate": {
+            "type": "number"
+          },
+          "lends": {
+            "type": "boolean"
+          },
+          "members": {
+            "description": "The members the app knows by name, for a group the user is treasurer of",
+            "items": {
+              "$ref": "#/components/schemas/GroupMember"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "paidTo": {
+            "enum": [
+              "MY_MPESA",
+              "GROUP_PAYBILL",
+              "GROUP_BANK",
+              "ANOTHER_MEMBER"
+            ],
+            "type": "string"
+          },
+          "paidToRef": {
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "MEMBER",
+              "TREASURER"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "contributions",
+          "hasDividends",
+          "id",
+          "importedLines",
+          "importedLinesToChange",
+          "lends",
+          "members",
+          "name",
+          "paidTo",
+          "role"
+        ],
+        "type": "object"
+      },
+      "GroupChanged": {
+        "properties": {
+          "group": {
+            "$ref": "#/components/schemas/Group"
+          },
+          "importedLines": {
+            "description": "How many imported lines all the group's rules would change, those of earlier changes included: the same as group.importedLinesToChange. They stay as they are until the user confirms this number: POST /groups/{id}/apply",
+            "format": "int64",
+            "type": "integer"
+          },
+          "linesLabelled": {
+            "description": "How many lines the changed rules labelled, on all statements",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "group",
+          "importedLines",
+          "linesLabelled"
+        ],
+        "type": "object"
+      },
+      "GroupContribution": {
+        "properties": {
+          "amount": {
+            "type": "number"
+          },
+          "currentTurn": {
+            "description": "ROTATING: whose turn it is now; null before the start and after everyone had theirs",
+            "format": "int32",
+            "type": "integer"
+          },
+          "frequency": {
+            "enum": [
+              "DAILY",
+              "WEEKLY",
+              "MONTHLY",
+              "QUARTERLY"
+            ],
+            "type": "string"
+          },
+          "fromTheOthers": {
+            "description": "What the other members pay together: expected each time by the treasurer, or paid to whose turn it is",
+            "type": "number"
+          },
+          "lastTurnOn": {
+            "description": "ROTATING: when the last member's turn is",
+            "format": "date",
+            "type": "string"
+          },
+          "members": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "myTurn": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "myTurnOn": {
+            "description": "ROTATING: when the user's turn is",
+            "format": "date",
+            "type": "string"
+          },
+          "shareOutDate": {
+            "format": "date",
+            "type": "string"
+          },
+          "startDate": {
+            "format": "date",
+            "type": "string"
+          },
+          "style": {
+            "enum": [
+              "ROTATING",
+              "POT"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount",
+          "frequency",
+          "fromTheOthers",
+          "members",
+          "startDate",
+          "style"
+        ],
+        "type": "object"
+      },
+      "GroupContributionRequest": {
+        "properties": {
+          "amount": {
+            "exclusiveMinimum": 0,
+            "type": "number"
+          },
+          "frequency": {
+            "enum": [
+              "DAILY",
+              "WEEKLY",
+              "MONTHLY",
+              "QUARTERLY"
+            ],
+            "type": "string"
+          },
+          "members": {
+            "description": "How many members, the user included",
+            "format": "int32",
+            "maximum": 500,
+            "minimum": 2,
+            "type": "integer"
+          },
+          "myTurn": {
+            "description": "The user's number in the order. Required for ROTATING, ignored for POT",
+            "format": "int32",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "shareOutDate": {
+            "description": "When a POT is shared out. Ignored for ROTATING",
+            "format": "date",
+            "type": "string"
+          },
+          "startDate": {
+            "description": "When it started: turn 1",
+            "format": "date",
+            "type": "string"
+          },
+          "style": {
+            "enum": [
+              "ROTATING",
+              "POT"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount",
+          "frequency",
+          "members",
+          "startDate",
+          "style"
+        ],
+        "type": "object"
+      },
+      "GroupKeptIn": {
+        "properties": {
+          "accountId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "numberLast4": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "accountId",
+          "name"
+        ],
+        "type": "object"
+      },
+      "GroupMember": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "matchName": {
+            "description": "How they appear on statements",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "matchName",
+          "name"
+        ],
+        "type": "object"
+      },
+      "GroupRequest": {
+        "properties": {
+          "contributions": {
+            "items": {
+              "$ref": "#/components/schemas/GroupContributionRequest"
+            },
+            "maxItems": 10,
+            "minItems": 0,
+            "type": "array"
+          },
+          "dividendMonth": {
+            "description": "1 to 12. Required when the group pays dividends, ignored otherwise",
+            "format": "int32",
+            "maximum": 12,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "hasDividends": {
+            "type": "boolean"
+          },
+          "keptInAccountId": {
+            "description": "The user's account the money is kept in; null when it is not in one of them",
+            "format": "uuid",
+            "type": "string"
+          },
+          "lendingRate": {
+            "description": "Interest in %. Required when the group lends, ignored otherwise",
+            "maximum": 100,
+            "minimum": 0,
+            "type": "number"
+          },
+          "lends": {
+            "description": "Members can borrow from the group",
+            "type": "boolean"
+          },
+          "name": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string"
+          },
+          "paidTo": {
+            "enum": [
+              "MY_MPESA",
+              "GROUP_PAYBILL",
+              "GROUP_BANK",
+              "ANOTHER_MEMBER"
+            ],
+            "type": "string"
+          },
+          "paidToRef": {
+            "description": "Where exactly, as statements print it: the pay bill and account for GROUP_PAYBILL (522533 ODOCKS), the account number for GROUP_BANK, with the pay bill before it if known, or the name for ANOTHER_MEMBER. Without it fewer payments are recognised. Ignored for MY_MPESA.",
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "MEMBER",
+              "TREASURER"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "contributions",
+          "name",
+          "paidTo",
+          "role"
+        ],
+        "type": "object"
+      },
       "IntegrationStatusDto": {
         "properties": {
           "email": {
@@ -2297,6 +2744,17 @@
           "expectedCount",
           "state"
         ],
+        "type": "object"
+      },
+      "LineMatchedResponse": {
+        "properties": {
+          "line": {
+            "$ref": "#/components/schemas/StatementLineResponse"
+          },
+          "review": {
+            "$ref": "#/components/schemas/StatementReviewResponse"
+          }
+        },
         "type": "object"
       },
       "LineSelection": {
@@ -2687,6 +3145,52 @@
         ],
         "type": "object"
       },
+      "PaginatedResponsePossibleTransferResponse": {
+        "properties": {
+          "content": {
+            "items": {
+              "$ref": "#/components/schemas/PossibleTransferResponse"
+            },
+            "type": "array"
+          },
+          "empty": {
+            "type": "boolean"
+          },
+          "first": {
+            "type": "boolean"
+          },
+          "last": {
+            "type": "boolean"
+          },
+          "number": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "size": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "totalElements": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "totalPages": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "content",
+          "empty",
+          "first",
+          "last",
+          "number",
+          "size",
+          "totalElements",
+          "totalPages"
+        ],
+        "type": "object"
+      },
       "PaginatedResponseProjectFilterView": {
         "properties": {
           "content": {
@@ -2956,6 +3460,17 @@
         },
         "type": "object"
       },
+      "PossibleTransferResponse": {
+        "properties": {
+          "in": {
+            "$ref": "#/components/schemas/SameMoneyLine"
+          },
+          "out": {
+            "$ref": "#/components/schemas/SameMoneyLine"
+          }
+        },
+        "type": "object"
+      },
       "ProjectFilterView": {
         "properties": {
           "budget": {
@@ -3180,6 +3695,11 @@
             "description": "Why it is asked, in a sentence to show",
             "type": "string"
           },
+          "groupId": {
+            "description": "For GROUP_MEMBER: the group it asks about. Answer with /questions/{id}/answer-member",
+            "format": "uuid",
+            "type": "string"
+          },
           "id": {
             "format": "uuid",
             "type": "string"
@@ -3189,7 +3709,7 @@
             "type": "string"
           },
           "prompt": {
-            "description": "e.g. What are your payments to NAIVAS?",
+            "description": "e.g. What are your payments to NAIVAS? or Is M. Achieng in The Olals group?",
             "type": "string"
           },
           "statementId": {
@@ -3211,7 +3731,8 @@
               "ACCOUNT_NAME",
               "LOW_CONFIDENCE_LINE",
               "UNKNOWN_SENDER",
-              "NOT_SURE_PAYMENT"
+              "NOT_SURE_PAYMENT",
+              "MATCH_DROPPED"
             ],
             "type": "string"
           }
@@ -3434,6 +3955,72 @@
         ],
         "type": "object"
       },
+      "SameMoney": {
+        "properties": {
+          "matchedBy": {
+            "description": "Null when it is not matched",
+            "enum": [
+              "AUTO",
+              "USER"
+            ],
+            "type": "string"
+          },
+          "matchedWith": {
+            "$ref": "#/components/schemas/SameMoneyLine",
+            "description": "The other line it is matched with, and counted once; null when it is not matched"
+          },
+          "note": {
+            "description": "How it was matched, in a sentence to show; null when it is not matched",
+            "type": "string"
+          },
+          "possible": {
+            "description": "Lines that may be the same money, for the user to say. Empty once it is matched",
+            "items": {
+              "$ref": "#/components/schemas/SameMoneyLine"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "SameMoneyLine": {
+        "properties": {
+          "accountId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "accountName": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "direction": {
+            "description": "As on its statement. On a loan's statement borrowing is a CREDIT and repaying a DEBIT",
+            "enum": [
+              "DEBIT",
+              "CREDIT"
+            ],
+            "type": "string"
+          },
+          "lineId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "statementId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "SelectTransactionsRequest": {
         "properties": {
           "selectedTransactions": {
@@ -3592,6 +4179,10 @@
           },
           "runningBalance": {
             "type": "number"
+          },
+          "sameMoney": {
+            "$ref": "#/components/schemas/SameMoney",
+            "description": "Null when no other statement has a line that can be the same money"
           },
           "state": {
             "enum": [
@@ -6619,6 +7210,444 @@
         ]
       }
     },
+    "/api/v1/groups": {
+      "get": {
+        "description": "The oldest first.",
+        "operationId": "getGroups",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListGroup"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
+          }
+        },
+        "tags": [
+          "groups"
+        ]
+      },
+      "post": {
+        "description": "Its description becomes rules, which label the lines to review on every statement. Imported lines wait for POST /groups/{id}/apply.",
+        "operationId": "createGroup",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GroupRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseGroupChanged"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
+          }
+        },
+        "tags": [
+          "groups"
+        ]
+      }
+    },
+    "/api/v1/groups/{groupId}": {
+      "delete": {
+        "description": "Deletes the group and its rules. No transaction is part of it any more. Lines to review that its rules labelled go back to Not sure yet, or to what another rule says; its imported lines do so only when importedLines gives their number, which the user confirmed (409 when it is no longer so).",
+        "operationId": "deleteGroup",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "groupId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "importedLines",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
+          }
+        },
+        "tags": [
+          "groups"
+        ]
+      },
+      "get": {
+        "operationId": "getGroup",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "groupId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseGroup"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
+          }
+        },
+        "tags": [
+          "groups"
+        ]
+      },
+      "put": {
+        "description": "Replaces the description; members stay. Its rules follow: lines to review change at once, imported lines wait for POST /groups/{id}/apply. A rule the user removed stays away unless its part of the description changed.",
+        "operationId": "updateGroup",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "groupId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GroupRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseGroupChanged"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
+          }
+        },
+        "tags": [
+          "groups"
+        ]
+      }
+    },
+    "/api/v1/groups/{groupId}/apply": {
+      "post": {
+        "description": "Changes the imported lines that the group's rules are about, once the user confirmed how many. 409 when the number is no longer importedLines.",
+        "operationId": "applyGroupToImportedLines",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "groupId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplyRuleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseGroupChanged"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
+          }
+        },
+        "tags": [
+          "groups"
+        ]
+      }
+    },
+    "/api/v1/groups/{groupId}/members": {
+      "post": {
+        "description": "Adds someone who pays into a group the user is treasurer of. Their payments become the group's money, also when a label or answer said otherwise. 409 when they are a member already.",
+        "operationId": "addGroupMember",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "groupId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddGroupMemberRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseGroupChanged"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
+          }
+        },
+        "tags": [
+          "groups"
+        ]
+      }
+    },
+    "/api/v1/groups/{groupId}/members/{memberId}": {
+      "delete": {
+        "description": "Their payments to review are no longer the group's money. Imported ones keep their label.",
+        "operationId": "removeGroupMember",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "groupId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "memberId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseGroupChanged"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
+          }
+        },
+        "tags": [
+          "groups"
+        ]
+      }
+    },
     "/api/v1/part-of-options": {
       "get": {
         "operationId": "getPartOfOptions",
@@ -7058,7 +8087,7 @@
     },
     "/api/v1/questions": {
       "get": {
-        "description": "The open ones, the newest first.",
+        "description": "The open ones, the newest first. `NOT_SURE_PAYMENT` asks what the payments of a payee are. `MATCH_DROPPED` asks about an imported line that lost its match with another statement; its label stays until it is answered.",
         "operationId": "getOpenQuestions",
         "responses": {
           "200": {
@@ -7117,6 +8146,68 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/AnswerQuestionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseQuestionAnsweredResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
+          }
+        },
+        "tags": [
+          "questions"
+        ]
+      }
+    },
+    "/api/v1/questions/{questionId}/answer-member": {
+      "post": {
+        "description": "Answers a GROUP_MEMBER question. Yes makes the payer a member, and their payments the group's money. No makes the payment income, Other income. Either becomes a rule. 409 when it is no longer open.",
+        "operationId": "answerMemberQuestion",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "questionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswerMemberRequest"
               }
             }
           },
@@ -7912,6 +9003,144 @@
         ]
       }
     },
+    "/api/v1/statements/{statementId}/lines/{lineId}/same-money/{otherLineId}": {
+      "delete": {
+        "description": "The user says that they are not the same money, which undoes their match if there is one. What it said of the lines goes, imported or not. They are not matched with each other again, but one of them may be matched with another line at once. 400 with `code` `NOT_SAME_MONEY` when they don't fit.",
+        "operationId": "undoStatementLineMatch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "statementId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "lineId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "otherLineId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseLineMatchedResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
+          }
+        },
+        "tags": [
+          "statements"
+        ]
+      },
+      "put": {
+        "description": "The user says that the line and a line of another statement are the same money, so it counts once. Both are labelled so, imported or not, unless they are saved, loan or group money already. 400 with `code` `NOT_SAME_MONEY` when they don't fit: the same amount, at most a day apart, out of one account and into another. 409 when one of them is matched with another line.",
+        "operationId": "matchStatementLine",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "statementId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "lineId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "otherLineId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseLineMatchedResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
+          }
+        },
+        "tags": [
+          "statements"
+        ]
+      }
+    },
     "/api/v1/tasks": {
       "get": {
         "operationId": "getTasksPaginated",
@@ -8275,6 +9504,83 @@
         },
         "tags": [
           "token-usage"
+        ]
+      }
+    },
+    "/api/v1/transfers/possible": {
+      "get": {
+        "description": "Pairs of lines that may be the same money but were not matched, because more than one line fits or because one is imported or labelled as income or spending. The newest first, a page at a time; 400 when asked for another order. A line can be in several.",
+        "operationId": "getPossibleTransfers",
+        "parameters": [
+          {
+            "description": "Zero-based page index (0..N)",
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The size of the page to be returned",
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponsePaginatedResponsePossibleTransferResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
+          }
+        },
+        "tags": [
+          "transfers"
         ]
       }
     },
@@ -8819,6 +10125,9 @@
       "name": "google"
     },
     {
+      "name": "groups"
+    },
+    {
       "name": "part-of-options"
     },
     {
@@ -8838,6 +10147,9 @@
     },
     {
       "name": "token-usage"
+    },
+    {
+      "name": "transfers"
     },
     {
       "name": "users"
