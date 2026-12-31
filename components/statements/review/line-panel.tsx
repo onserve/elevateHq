@@ -173,22 +173,35 @@ function Line({
   // The line's own choice is listed even while the options are loading.
   const parts = line.partOf && !partOf.some((p) => p.id === line.partOf!.id) ? [...partOf, line.partOf] : partOf;
   const own = line.category;
-  // Only the categories of the line's kind fit it.
-  const cats = (own && !categories.some((c) => c.id === own.id) ? [...categories, own] : categories).filter((c) => c.kind === kind);
+  // Only the categories of the line's kind fit it. A Not sure line takes those of the way the money went.
+  const unsure = kind === 'NOT_SURE';
+  const categoryKind = unsure ? (credit ? 'INCOME' : 'SPENDING') : kind;
+  const cats = (own && !categories.some((c) => c.id === own.id) ? [...categories, own] : categories).filter((c) => c.kind === categoryKind);
+  const noCategory = line.kindFixed
+    ? 'A line of the loan itself is always Loan and has no category.'
+    : categoryKind !== 'INCOME' && categoryKind !== 'SPENDING'
+      ? `${KINDS[kind].label} has no categories. Only Income and Spending do.`
+      : undefined;
 
-  const pick = (next: LineKind) => {
+  const pick = (next: LineKind, categoryId = own?.kind === next ? own.id : undefined) => {
     // With a question open, the choice is its answer, so it becomes a rule.
     if (asking) {
       return run(() =>
         answerQuestion(question.id!, {
           kind: next,
-          categoryId: own?.kind === next ? own.id : undefined,
+          categoryId,
           partOfType: line.partOf?.type,
           partOfId: line.partOf?.id,
         }),
       );
     }
-    if (next !== line.kind) change({ kind: next });
+    if (next !== line.kind) change(categoryId && unsure ? { kind: next, category: { id: categoryId } } : { kind: next });
+  };
+
+  const pickCategory = (id: string) => {
+    if (!unsure) return change({ category: id ? { id } : {} });
+    // On a Not sure line the category says the kind too.
+    if (id) pick(categoryKind as LineKind, id);
   };
 
   return (
@@ -315,7 +328,8 @@ function Line({
             className="h-10 w-full rounded-lg border bg-background px-2 text-sm text-foreground"
             value={cats.find((c) => c.id === own?.id)?.id ?? ''}
             disabled={pending || line.kindFixed || cats.length === 0}
-            onChange={(event) => change({ category: event.target.value ? { id: event.target.value } : {} })}
+            aria-describedby={noCategory ? 'no-category' : undefined}
+            onChange={(event) => pickCategory(event.target.value)}
           >
             <option value="">No category</option>
             {CATEGORY_GROUPS.map(([type, name]) => {
@@ -330,6 +344,9 @@ function Line({
             })}
           </select>
         </label>
+        {noCategory && (
+          <p id="no-category" className="col-span-2 text-xs text-muted-foreground">{noCategory}</p>
+        )}
       </div>
 
       <LineLinks line={line} accountName={account?.displayName} />
