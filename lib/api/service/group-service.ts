@@ -1,6 +1,7 @@
 'use server';
 
-import { ApiError, serverApi } from '@/lib/api/server-api-client';
+import { attempt, type ActionResult } from '@/lib/api/action-result';
+import { serverApi } from '@/lib/api/server-api-client';
 import type { Schema } from '@/lib/api/types';
 
 /** `importedLinesToChange` is the number POST /groups/{id}/apply checks. */
@@ -23,28 +24,7 @@ export async function getGroupFigures(month?: string): Promise<GroupCards> {
   return response.data ?? { month: month ?? '', groups: [] };
 }
 
-/** "Request validation failed" says nothing: the fields say what is wrong. */
-function refusal(error: ApiError) {
-  const fields = (error.details as Schema<'ApiError'> | undefined)?.fieldErrors ?? [];
-  if (!fields.length) return error.message;
-  return fields.map((f) => `${f.field}: ${f.message}`).join('; ');
-}
-
-/** Returned, not thrown: a server action's thrown error loses its message. */
-export type GroupResult<T> = { ok: true; data: T } | { ok: false; status: number; message?: string };
-
-async function attempt<T>(request: () => Promise<{ data?: T }>): Promise<GroupResult<T>> {
-  try {
-    const response = await request();
-    return { ok: true, data: response.data as T };
-  } catch (error) {
-    if (error instanceof ApiError) {
-      // No message when the backend could not be reached: the screen uses its own words.
-      return { ok: false, status: error.status, message: error.status === 0 ? undefined : refusal(error) };
-    }
-    throw error;
-  }
-}
+export type GroupResult<T> = ActionResult<T>;
 
 // No retries: a second attempt after a slow first one would add the group twice.
 const ONCE = { retries: 0 };

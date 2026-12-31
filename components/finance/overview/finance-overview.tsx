@@ -102,7 +102,7 @@ export async function FinanceOverview({ month, groupsLink, children }: {
       <MoneyChart key={summary.month} series={breakdown.series} />
       <Breakdown summary={summary} income={breakdown.income} spending={breakdown.spending} />
       {children}
-      <Loans cards={loans} />
+      <Loans cards={loans} describeLink={groupsLink} />
     </>
   );
 }

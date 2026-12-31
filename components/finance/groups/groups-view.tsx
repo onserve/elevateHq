@@ -21,13 +21,9 @@ import { useApplyGroup, useDeleteGroup, useGroups, useSaveGroup } from '@/lib/qu
 import { GroupCard } from './group-card';
 import { GroupFormFields } from './group-form';
 import { CategoriesView } from './categories-view';
-import { blankGroup, toForm, toRequest, type GroupForm } from './group-model';
+import { blankGroup, toForm, toRequest, withNumber, type GroupForm } from './group-model';
 
 const lines = (n: number) => `${n} imported ${n === 1 ? 'line' : 'lines'}`;
-
-function withNumber(name: string, last4?: string) {
-  return last4 && !name.includes(last4) ? `${name} ••${last4}` : name;
-}
 
 export function GroupsView() {
   const groups = useGroups();

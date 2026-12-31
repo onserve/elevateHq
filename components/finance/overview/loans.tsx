@@ -1,3 +1,5 @@
+import Link from 'next/link';
+import { Button } from '@/components/ui/button';
 import type { LoanCard, LoanCards } from '@/lib/api/service/overview-service';
 import { amount, monthName, monthShort } from './format';
 
@@ -61,13 +63,22 @@ function cost({ month, costInMonth, costsNotKnown, loans }: LoanCards) {
   return `Borrowing cost you ${amount(costInMonth)} in ${name}${parts.length ? `: ${parts.join(', ')}` : ''}.${rest}`;
 }
 
-export function Loans({ cards }: { cards: LoanCards }) {
+export function Loans({ cards, describeLink = false }: { cards: LoanCards; describeLink?: boolean }) {
   // A paid off loan that a later one of the same lender replaced is history.
   const shown = cards.loans.filter((loan) => !(loan.status === 'PAID_OFF' && loan.followedByAnother));
   return (
     <section aria-label="Loans and credit" className="rounded-xl border bg-card px-6 py-5 shadow-sm">
-      <h2 className="text-lg font-bold">Loans and credit</h2>
-      <p className="text-[13px] text-muted-foreground">What you owe, and what borrowing cost you</p>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <h2 className="text-lg font-bold">Loans and credit</h2>
+          <p className="text-[13px] text-muted-foreground">What you owe, and what borrowing cost you</p>
+        </div>
+        {describeLink && (
+          <Button asChild variant="outline" size="sm">
+            <Link href="/finance/loans">Describe a loan</Link>
+          </Button>
+        )}
+      </div>
       {shown.length ? (
         <>
           <ul className="mt-4 flex flex-col gap-4">
