@@ -25,9 +25,9 @@ function statusPill(status: string | undefined): [string, StatusTone] {
   return ['Processed', 'success'];
 }
 
-export function StatementReview({ statementId }: { statementId: string }) {
+export function StatementReview({ statementId, lineId }: { statementId: string; lineId?: string }) {
   const { data: review, isPending, isError, refetch } = useStatementReview(statementId);
-  const [focus, setFocus] = useState<LinesFocus>({ state: 'TO_REVIEW', nonce: 0 });
+  const [focus, setFocus] = useState<LinesFocus>({ state: 'TO_REVIEW', lineId, nonce: 0 });
 
   if (isPending) return <LoadingState label="Loading the statement" />;
   // A failed background refetch keeps what was already loaded.

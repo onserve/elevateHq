@@ -18,7 +18,7 @@ import { FoundAcross } from './found-across';
 
 const CARD = 'rounded-xl border bg-card shadow-sm';
 
-export function AccountView({ accountId }: { accountId: string }) {
+export function AccountView({ accountId, rename }: { accountId: string; rename?: boolean }) {
   const { data: page, isPending, isError, refetch } = useAccount(accountId);
 
   if (isPending) return <LoadingState label="Loading the account" />;
@@ -53,7 +53,7 @@ export function AccountView({ accountId }: { accountId: string }) {
           { label: account.displayName ?? 'Account' },
         ]}
       />
-      <Header page={page} />
+      <Header page={page} rename={rename} />
       {next && waiting > 0 && (
         <div className="flex flex-wrap items-center gap-3 rounded-[10px] border border-amber-200 bg-amber-50 py-3 pr-3 pl-4 dark:border-amber-800 dark:bg-amber-950">
           <CircleHelp aria-hidden="true" className="size-[18px] text-amber-700 dark:text-amber-300" />
@@ -90,9 +90,9 @@ function monthSpan(from: string, to: string) {
   return `${format(from, years)} to ${format(to, years)}`;
 }
 
-function Header({ page }: { page: AccountPage }) {
+function Header({ page, rename = false }: { page: AccountPage; rename?: boolean }) {
   const account = page.account!;
-  const [renaming, setRenaming] = useState(false);
+  const [renaming, setRenaming] = useState(rename);
   const statements = account.statements ?? [];
   const Icon = ICONS[account.type ?? 'BANK'];
   const byGmail = (page.senders?.length ?? 0) > 0;

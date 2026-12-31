@@ -8,7 +8,8 @@ import DocumentDetailPage from './page';
 vi.mock('@/lib/api/service/feature-service', () => ({ getFeatures: vi.fn() }));
 vi.mock('@/lib/api/service/statement-service', () => ({ getStatementReview: vi.fn() }));
 
-const render = () => DocumentDetailPage({ params: Promise.resolve({ id: 's1' }) });
+const render = (line?: string) =>
+  DocumentDetailPage({ params: Promise.resolve({ id: 's1' }), searchParams: Promise.resolve({ line }) });
 const flag = (meaning: boolean) => vi.mocked(getFeatures).mockResolvedValue({ projects: false, tasks: false, meaning });
 
 describe('/statements/[id]', () => {
@@ -30,6 +31,12 @@ describe('/statements/[id]', () => {
 
     expect(page.type).toBe(StatementReview);
     expect(page.props).toEqual({ statementId: 's1' });
+  });
+
+  it('opens the line in the address', async () => {
+    flag(true);
+
+    expect((await render('l1')).props).toEqual({ statementId: 's1', lineId: 'l1' });
   });
 
   it('keeps the old page for a document that is not a statement', async () => {

@@ -1330,6 +1330,21 @@
         },
         "type": "object"
       },
+      "ApiResponseNeedsYouResponse": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/NeedsYouResponse"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "ApiResponsePaginatedResponseCredentialProfileDto": {
         "properties": {
           "code": {
@@ -4835,6 +4850,145 @@
           "moved",
           "spent",
           "statementsAddUpTo"
+        ],
+        "type": "object"
+      },
+      "NeedsYouItem": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "QUESTION",
+              "LOCKED_STATEMENT",
+              "NEW_ACCOUNT",
+              "SENDER_TO_WATCH"
+            ],
+            "type": "string"
+          },
+          "lockedStatement": {
+            "$ref": "#/components/schemas/NeedsYouLockedStatement",
+            "description": "For LOCKED_STATEMENT"
+          },
+          "newAccount": {
+            "$ref": "#/components/schemas/NeedsYouNewAccount",
+            "description": "For NEW_ACCOUNT"
+          },
+          "question": {
+            "$ref": "#/components/schemas/QuestionResponse",
+            "description": "For QUESTION"
+          },
+          "senderToWatch": {
+            "$ref": "#/components/schemas/NeedsYouSender",
+            "description": "For SENDER_TO_WATCH"
+          },
+          "since": {
+            "description": "When it was asked, arrived, was created or was found",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "since"
+        ],
+        "type": "object"
+      },
+      "NeedsYouLockedStatement": {
+        "properties": {
+          "filename": {
+            "type": "string"
+          },
+          "sender": {
+            "$ref": "#/components/schemas/NeedsYouSender",
+            "description": "Who sent it; null when it was uploaded"
+          },
+          "senderHasKey": {
+            "description": "Whether its sender has a vault key. When true, that key did not open it",
+            "type": "boolean"
+          },
+          "sourceChannel": {
+            "enum": [
+              "UPLOAD",
+              "GMAIL"
+            ],
+            "type": "string"
+          },
+          "statementId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "filename",
+          "senderHasKey",
+          "sourceChannel",
+          "statementId"
+        ],
+        "type": "object"
+      },
+      "NeedsYouNewAccount": {
+        "properties": {
+          "accountId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "createdFrom": {
+            "description": "How the statement it was made from came in; null when that statement was deleted",
+            "enum": [
+              "UPLOAD",
+              "GMAIL"
+            ],
+            "type": "string"
+          },
+          "displayName": {
+            "description": "e.g. Cashia ••2210",
+            "type": "string"
+          }
+        },
+        "required": [
+          "accountId",
+          "displayName"
+        ],
+        "type": "object"
+      },
+      "NeedsYouResponse": {
+        "properties": {
+          "items": {
+            "description": "At most five, the newest first",
+            "items": {
+              "$ref": "#/components/schemas/NeedsYouItem"
+            },
+            "type": "array"
+          },
+          "total": {
+            "description": "How many there are, also those not in items",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total"
+        ],
+        "type": "object"
+      },
+      "NeedsYouSender": {
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "name": {
+            "description": "Its name, or its address when it has none",
+            "type": "string"
+          },
+          "senderId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "name",
+          "senderId"
         ],
         "type": "object"
       },
@@ -10808,6 +10962,47 @@
         ]
       }
     },
+    "/api/v1/needs-you": {
+      "get": {
+        "description": "Open questions, statements waiting for a password, accounts whose name was never checked, and senders to watch. An item goes away once it is dealt with where it belongs; only questions can be dismissed.",
+        "operationId": "getNeedsYou",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseNeedsYouResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
+          }
+        },
+        "tags": [
+          "needs-you"
+        ]
+      }
+    },
     "/api/v1/part-of-options": {
       "get": {
         "operationId": "getPartOfOptions",
@@ -13292,6 +13487,9 @@
     },
     {
       "name": "loans"
+    },
+    {
+      "name": "needs-you"
     },
     {
       "name": "part-of-options"

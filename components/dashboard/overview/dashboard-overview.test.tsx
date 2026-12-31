@@ -64,9 +64,30 @@ const figures = {
   ],
 };
 
+const since = '2026-12-01T08:00:00';
+const needs = {
+  total: 7,
+  items: [
+    {
+      kind: 'QUESTION',
+      since,
+      question: { id: 'q1', prompt: 'Is M. Achieng in The Olals group?', statementId: 's1', lineId: 'l1' },
+    },
+    { kind: 'LOCKED_STATEMENT', since, lockedStatement: { statementId: 's2', filename: 'jan.pdf', senderHasKey: false } },
+    {
+      kind: 'LOCKED_STATEMENT',
+      since,
+      lockedStatement: { statementId: 's3', filename: 'feb.pdf', sender: { senderId: 'e0', name: 'KCB' } },
+    },
+    { kind: 'NEW_ACCOUNT', since, newAccount: { accountId: 'a1', displayName: 'Cashia ••2210', createdFrom: 'UPLOAD' } },
+    { kind: 'SENDER_TO_WATCH', since, senderToWatch: { senderId: 'e1', name: 'SHOFCO', email: 'x@shofco.org' } },
+  ],
+};
+
 function api(data: Partial<MonthSummary> = {}, content: object[] = [goal]) {
   server.use(
     http.get(apiUrl('/finance/summary'), () => apiOk({ ...summary, ...data })),
+    http.get(apiUrl('/needs-you'), () => apiOk(needs)),
     http.get(apiUrl('/finance/map'), () => apiOk(map)),
     http.get(apiUrl('/goals'), () => apiOk({ content })),
     http.get(apiUrl('/goals/g1'), () => apiOk({ ...goal, currentValue: 48000, unit: 'KES' })),
@@ -155,5 +176,44 @@ describe('New Dashboard', () => {
     api();
     server.use(http.get(apiUrl('/finance/summary'), () => apiError(400, 'bad month')));
     await expect(show()).rejects.toThrow();
+  });
+
+  it('lists what needs the user, each row opening where it is dealt with', async () => {
+    api();
+    await show();
+
+    const rows = card('Needs you').getAllByRole('link');
+    expect(rows.map((row) => [row.textContent, row.getAttribute('href')])).toEqual([
+      ['Is M. Achieng in The Olals group?', '/statements/s1?line=l1'],
+      ['jan.pdf is locked', '/statements'],
+      ['A locked statement arrived from KCB', '/statements'],
+      ['We created Cashia ••2210 from your upload. Check its name', '/statements/accounts/a1?rename=1'],
+      ['SHOFCO statements found in your inbox. Watch this sender?', '/settings/email'],
+    ]);
+    expect(card('Needs you').getByText('And 2 more.')).toBeInTheDocument();
+  });
+
+  it('says so when nothing needs the user', async () => {
+    api();
+    server.use(http.get(apiUrl('/needs-you'), () => apiOk({ total: 0, items: [] })));
+    await show();
+
+    expect(card('Needs you').getByText('Nothing needs you right now.')).toBeInTheDocument();
+  });
+
+  it('keeps the rest of the page when the list cannot be loaded', async () => {
+    api();
+    server.use(http.get(apiUrl('/needs-you'), () => apiError(400, 'Boom')));
+    await show();
+
+    expect(card('Needs you').getByText(/Couldn’t load this list/)).toBeInTheDocument();
+    expect(card('Goals').getByText('Emergency fund')).toBeInTheDocument();
+  });
+
+  it('leaves the list out while the statement screens are off', async () => {
+    api();
+    await show(false);
+
+    expect(screen.queryByRole('region', { name: 'Needs you' })).not.toBeInTheDocument();
   });
 });

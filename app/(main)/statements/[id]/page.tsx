@@ -6,6 +6,8 @@ import { getStatementReview } from '@/lib/api/service/statement-service';
 
 interface DocumentDetailPageProps {
   params: Promise<{ id: string }>;
+  /** `line` opens that line, for a question about it. */
+  searchParams: Promise<{ line?: string }>;
 }
 
 export const metadata: Metadata = {
@@ -13,11 +15,12 @@ export const metadata: Metadata = {
   description: 'Review extracted transactions and assign them to projects',
 };
 
-export default async function DocumentDetailPage({ params }: DocumentDetailPageProps) {
+export default async function DocumentDetailPage({ params, searchParams }: DocumentDetailPageProps) {
   const { id } = await params;
+  const { line } = await searchParams;
   const { meaning } = await getFeatures();
   // Other documents have no statement review: they keep the old page.
-  if (meaning && (await getStatementReview(id))) return <StatementReview statementId={id} />;
+  if (meaning && (await getStatementReview(id))) return <StatementReview statementId={id} lineId={line} />;
 
   return (
     <div className="min-h-full p-8">

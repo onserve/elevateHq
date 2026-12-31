@@ -12,7 +12,8 @@ vi.mock('next/navigation', () => ({
   },
 }));
 
-const render = () => AccountDetailPage({ params: Promise.resolve({ id: 'a1' }) });
+const render = (rename?: string) =>
+  AccountDetailPage({ params: Promise.resolve({ id: 'a1' }), searchParams: Promise.resolve({ rename }) });
 
 describe('/statements/accounts/[id]', () => {
   beforeEach(() => {
@@ -25,7 +26,11 @@ describe('/statements/accounts/[id]', () => {
 
     expect(requireFeature).toHaveBeenCalledWith('meaning');
     expect(page.type).toBe(AccountView);
-    expect(page.props).toEqual({ accountId: 'a1' });
+    expect(page.props).toEqual({ accountId: 'a1', rename: false });
+  });
+
+  it('opens the name form when asked to', async () => {
+    expect((await render('1')).props).toEqual({ accountId: 'a1', rename: true });
   });
 
   it('is not found with the flag off, without asking for the account', async () => {
