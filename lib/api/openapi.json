@@ -879,24 +879,6 @@
         },
         "type": "object"
       },
-      "ApiResponseListPossibleTransferResponse": {
-        "properties": {
-          "code": {
-            "format": "int32",
-            "type": "integer"
-          },
-          "data": {
-            "items": {
-              "$ref": "#/components/schemas/PossibleTransferResponse"
-            },
-            "type": "array"
-          },
-          "message": {
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
       "ApiResponseListQuestionResponse": {
         "properties": {
           "code": {
@@ -1046,6 +1028,21 @@
           },
           "data": {
             "$ref": "#/components/schemas/PaginatedResponseGoalListView"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ApiResponsePaginatedResponsePossibleTransferResponse": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PaginatedResponsePossibleTransferResponse"
           },
           "message": {
             "type": "string"
@@ -3587,6 +3584,52 @@
         ],
         "type": "object"
       },
+      "PaginatedResponsePossibleTransferResponse": {
+        "properties": {
+          "content": {
+            "items": {
+              "$ref": "#/components/schemas/PossibleTransferResponse"
+            },
+            "type": "array"
+          },
+          "empty": {
+            "type": "boolean"
+          },
+          "first": {
+            "type": "boolean"
+          },
+          "last": {
+            "type": "boolean"
+          },
+          "number": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "size": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "totalElements": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "totalPages": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "content",
+          "empty",
+          "first",
+          "last",
+          "number",
+          "size",
+          "totalElements",
+          "totalPages"
+        ],
+        "type": "object"
+      },
       "PaginatedResponseProjectFilterView": {
         "properties": {
           "content": {
@@ -4127,7 +4170,8 @@
               "ACCOUNT_NAME",
               "LOW_CONFIDENCE_LINE",
               "UNKNOWN_SENDER",
-              "NOT_SURE_PAYMENT"
+              "NOT_SURE_PAYMENT",
+              "MATCH_DROPPED"
             ],
             "type": "string"
           }
@@ -9086,7 +9130,7 @@
     },
     "/api/v1/questions": {
       "get": {
-        "description": "The open ones, the newest first.",
+        "description": "The open ones, the newest first. `NOT_SURE_PAYMENT` asks what the payments of a payee are. `MATCH_DROPPED` asks about an imported line that lost its match with another statement; its label stays until it is answered.",
         "operationId": "getOpenQuestions",
         "responses": {
           "200": {
@@ -10508,14 +10552,50 @@
     },
     "/api/v1/transfers/possible": {
       "get": {
-        "description": "Pairs of lines that may be the same money but were not matched, because more than one line fits or because one is imported or labelled as income or spending. The newest first. A line can be in several.",
+        "description": "Pairs of lines that may be the same money but were not matched, because more than one line fits or because one is imported or labelled as income or spending. The newest first, a page at a time; 400 when asked for another order. A line can be in several.",
         "operationId": "getPossibleTransfers",
+        "parameters": [
+          {
+            "description": "Zero-based page index (0..N)",
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The size of the page to be returned",
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiResponseListPossibleTransferResponse"
+                  "$ref": "#/components/schemas/ApiResponsePaginatedResponsePossibleTransferResponse"
                 }
               }
             },
