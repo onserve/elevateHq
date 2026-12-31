@@ -69,3 +69,12 @@ const FAILURES = {
 export function failureText(reason: keyof typeof FAILURES | undefined) {
   return reason ? FAILURES[reason] : null;
 }
+
+/** "November 2026", or "September 2026 – November 2026". Null before the dates are read. */
+export function periodTitle({ periodStart, periodEnd }: Statement): string | null {
+  const month = (iso: string) => format(iso, { month: 'long', year: 'numeric' });
+  const end = periodEnd ?? periodStart;
+  if (!end) return null;
+  const first = month(periodStart ?? end);
+  return first === month(end) ? first : `${first} – ${month(end)}`;
+}

@@ -12,6 +12,21 @@ export async function getAccounts(): Promise<ApiData<'getAccounts'>> {
   return response.data;
 }
 
+export type AccountPage = Schema<'AccountPageResponse'>;
+export type AccountType = NonNullable<Account['type']>;
+
+/** Null when there is no such account for this user. */
+export async function getAccount(id: string): Promise<AccountPage | null> {
+  try {
+    const response = await serverApi.get<AccountPage>(`/accounts/${encodeURIComponent(id)}`);
+    return response.data ?? null;
+  } catch (error) {
+    // A malformed id is a 400: there is no such account either way.
+    if (error instanceof ApiError && [400, 403, 404].includes(error.status)) return null;
+    throw error;
+  }
+}
+
 export async function getOtherDocuments(page: number, size: number): Promise<ApiData<'getAllDocuments'>> {
   const query = new URLSearchParams({
     documentClass: 'OTHER',
@@ -45,6 +60,11 @@ const ONCE = { retries: 0 };
 export async function renameAccount(id: string, displayName: string) {
   const body: Schema<'RenameAccountRequest'> = { displayName };
   return attempt(() => serverApi.patch(`/accounts/${encodeURIComponent(id)}`, body, ONCE));
+}
+
+export async function changeAccountType(id: string, type: AccountType, importedLines?: number) {
+  const body: Schema<'ChangeAccountTypeRequest'> = { type, importedLines };
+  return attempt(() => serverApi.put(`/accounts/${encodeURIComponent(id)}/type`, body, ONCE));
 }
 
 export async function reprocessDocument(id: string) {
