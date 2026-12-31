@@ -1,5 +1,6 @@
 'use client';
 
+import { timeAgo } from '@/lib/time-ago';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { AlertCircle, CircleCheck, Mail, Search } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
@@ -94,14 +95,6 @@ function senderStatus(
     return [`Read ${day}`, 'success'];
   }
   return next;
-}
-
-function timeAgo(iso: string) {
-  const minutes = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60_000));
-  const format = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
-  if (minutes < 60) return format.format(-minutes, 'minute');
-  if (minutes < 60 * 24) return format.format(-Math.round(minutes / 60), 'hour');
-  return format.format(-Math.round(minutes / (60 * 24)), 'day');
 }
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
