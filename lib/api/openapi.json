@@ -1,6 +1,133 @@
 {
   "components": {
     "schemas": {
+      "AccountChargedFor": {
+        "properties": {
+          "amount": {
+            "type": "number"
+          },
+          "what": {
+            "enum": [
+              "SENDING",
+              "PAY_BILL",
+              "BUY_GOODS",
+              "WITHDRAWAL",
+              "OTHER"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount",
+          "what"
+        ],
+        "type": "object"
+      },
+      "AccountCharges": {
+        "properties": {
+          "amount": {
+            "description": "Less charges that were paid back",
+            "type": "number"
+          },
+          "by": {
+            "description": "The most first",
+            "items": {
+              "$ref": "#/components/schemas/AccountChargedFor"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "amount",
+          "by"
+        ],
+        "type": "object"
+      },
+      "AccountFindings": {
+        "properties": {
+          "charges": {
+            "$ref": "#/components/schemas/AccountCharges",
+            "description": "What using the account cost; null when no charge was found"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "fromOwnAccounts": {
+            "$ref": "#/components/schemas/AccountFromOwnAccounts",
+            "description": "Money that came in from the user's other accounts, matched on both statements and counted once; null when there is none"
+          },
+          "linesToReview": {
+            "description": "Lines that are in none of this, because they are still to review",
+            "format": "int64",
+            "type": "integer"
+          },
+          "repeating": {
+            "description": "Payments out that repeat every month: at least three months in a row, up to the last statement",
+            "items": {
+              "$ref": "#/components/schemas/AccountRepeating"
+            },
+            "type": "array"
+          },
+          "since": {
+            "description": "The day of the first imported line; null when there is none",
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "currency",
+          "linesToReview",
+          "repeating"
+        ],
+        "type": "object"
+      },
+      "AccountFromAccount": {
+        "properties": {
+          "accountId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "numberLast4": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "accountId",
+          "amount",
+          "name"
+        ],
+        "type": "object"
+      },
+      "AccountFromOwnAccounts": {
+        "properties": {
+          "accounts": {
+            "description": "The most first",
+            "items": {
+              "$ref": "#/components/schemas/AccountFromAccount"
+            },
+            "type": "array"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "transfers": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "accounts",
+          "amount",
+          "transfers"
+        ],
+        "type": "object"
+      },
       "AccountGroupResponse": {
         "properties": {
           "accounts": {
@@ -87,6 +214,65 @@
             "type": "array"
           }
         },
+        "type": "object"
+      },
+      "AccountRepeating": {
+        "properties": {
+          "category": {
+            "type": "string"
+          },
+          "dayOfMonth": {
+            "description": "SAME_DAY: the usual day of the month",
+            "format": "int32",
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "INCOME",
+              "SPENDING",
+              "SAVED",
+              "LOAN",
+              "GROUP_MONEY",
+              "MOVED",
+              "NOT_SURE"
+            ],
+            "type": "string"
+          },
+          "lastAmount": {
+            "type": "number"
+          },
+          "lastOn": {
+            "format": "date",
+            "type": "string"
+          },
+          "partOf": {
+            "$ref": "#/components/schemas/PartOfResponse"
+          },
+          "payments": {
+            "description": "How many payments in a row",
+            "format": "int32",
+            "type": "integer"
+          },
+          "to": {
+            "description": "Who is paid, or the user's account it goes to",
+            "type": "string"
+          },
+          "when": {
+            "enum": [
+              "SAME_DAY",
+              "AFTER_COLLECTING"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "lastAmount",
+          "lastOn",
+          "payments",
+          "to",
+          "when"
+        ],
         "type": "object"
       },
       "AccountResponse": {
@@ -420,6 +606,21 @@
         },
         "type": "object"
       },
+      "ApiResponseAccountFindings": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/AccountFindings"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "ApiResponseAccountListResponse": {
         "properties": {
           "code": {
@@ -630,6 +831,21 @@
         },
         "type": "object"
       },
+      "ApiResponseGroupCards": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/GroupCards"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "ApiResponseGroupChanged": {
         "properties": {
           "code": {
@@ -638,6 +854,21 @@
           },
           "data": {
             "$ref": "#/components/schemas/GroupChanged"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ApiResponseGroupFigures": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/GroupFigures"
           },
           "message": {
             "type": "string"
@@ -2385,6 +2616,26 @@
         ],
         "type": "object"
       },
+      "GroupCards": {
+        "properties": {
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/GroupFigures"
+            },
+            "type": "array"
+          },
+          "month": {
+            "description": "The month they are about",
+            "example": "2026-11",
+            "type": "string"
+          }
+        },
+        "required": [
+          "groups",
+          "month"
+        ],
+        "type": "object"
+      },
       "GroupChanged": {
         "properties": {
           "group": {
@@ -2405,6 +2656,71 @@
           "group",
           "importedLines",
           "linesLabelled"
+        ],
+        "type": "object"
+      },
+      "GroupCollected": {
+        "properties": {
+          "amount": {
+            "type": "number"
+          },
+          "behind": {
+            "description": "Members who paid less than was due since the start, the most first. Nobody whose unclear payments could cover it",
+            "items": {
+              "$ref": "#/components/schemas/GroupMemberBehind"
+            },
+            "type": "array"
+          },
+          "behindOn": {
+            "description": "The day up to which statements tell who is behind; null when none does, and then nobody is named",
+            "format": "date",
+            "type": "string"
+          },
+          "contributions": {
+            "description": "In the order of the group's contributions",
+            "items": {
+              "$ref": "#/components/schemas/GroupCollectedContribution"
+            },
+            "type": "array"
+          },
+          "expected": {
+            "type": "number"
+          },
+          "membersNotNamed": {
+            "description": "How many members the app does not know by name, so it can't tell whether they are behind",
+            "format": "int32",
+            "type": "integer"
+          },
+          "unclear": {
+            "description": "Only for a group that lends: what was paid since the start that may be a contribution or a loan repaid, by member, the most first. It is not in the amounts collected",
+            "items": {
+              "$ref": "#/components/schemas/GroupMemberUnclear"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "amount",
+          "behind",
+          "contributions",
+          "expected",
+          "membersNotNamed",
+          "unclear"
+        ],
+        "type": "object"
+      },
+      "GroupCollectedContribution": {
+        "properties": {
+          "periods": {
+            "description": "The periods that begin in the month and have begun; when none begins in it, the one under way",
+            "items": {
+              "$ref": "#/components/schemas/GroupPeriod"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "periods"
         ],
         "type": "object"
       },
@@ -2530,6 +2846,95 @@
         ],
         "type": "object"
       },
+      "GroupDividends": {
+        "properties": {
+          "amount": {
+            "description": "All of the 31 days up to then",
+            "type": "number"
+          },
+          "on": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount",
+          "on"
+        ],
+        "type": "object"
+      },
+      "GroupFigures": {
+        "properties": {
+          "collected": {
+            "$ref": "#/components/schemas/GroupCollected",
+            "description": "What the members paid; null for a group the user is not treasurer of"
+          },
+          "groupId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "lastDividends": {
+            "$ref": "#/components/schemas/GroupDividends",
+            "description": "The last dividends by the end of the month; null when none were found"
+          },
+          "linesToReview": {
+            "description": "Payments of the group that are in no figure, because they are still to review",
+            "format": "int64",
+            "type": "integer"
+          },
+          "loans": {
+            "description": "What the user still owes the group now, whatever the month",
+            "items": {
+              "$ref": "#/components/schemas/GroupOpenLoan"
+            },
+            "type": "array"
+          },
+          "month": {
+            "description": "The month the figures are about",
+            "example": "2026-11",
+            "type": "string"
+          },
+          "myTurns": {
+            "description": "The user's turn in each ROTATING contribution, in the order of the group's contributions",
+            "items": {
+              "$ref": "#/components/schemas/GroupMyTurn"
+            },
+            "type": "array"
+          },
+          "paidOut": {
+            "description": "The group's money that left in the month for anywhere else",
+            "type": "number"
+          },
+          "pot": {
+            "$ref": "#/components/schemas/GroupPot",
+            "description": "What the pot held at the end of the month, for the treasurer; null when it is not known"
+          },
+          "putIn": {
+            "description": "What the user put in themselves in the month",
+            "type": "number"
+          },
+          "received": {
+            "description": "What the user got back in the month, not counting dividends and loans",
+            "type": "number"
+          },
+          "sentToKeptIn": {
+            "description": "Moved in the month to the account where the money is kept",
+            "type": "number"
+          }
+        },
+        "required": [
+          "groupId",
+          "linesToReview",
+          "loans",
+          "month",
+          "myTurns",
+          "paidOut",
+          "putIn",
+          "received",
+          "sentToKeptIn"
+        ],
+        "type": "object"
+      },
       "GroupKeptIn": {
         "properties": {
           "accountId": {
@@ -2567,6 +2972,163 @@
           "id",
           "matchName",
           "name"
+        ],
+        "type": "object"
+      },
+      "GroupMemberBehind": {
+        "properties": {
+          "amount": {
+            "type": "number"
+          },
+          "memberId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount",
+          "memberId",
+          "name"
+        ],
+        "type": "object"
+      },
+      "GroupMemberUnclear": {
+        "properties": {
+          "amount": {
+            "type": "number"
+          },
+          "memberId": {
+            "description": "Null for all who are not known as members, together",
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "description": "Null when memberId is",
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount"
+        ],
+        "type": "object"
+      },
+      "GroupMyTurn": {
+        "properties": {
+          "expected": {
+            "description": "What the other members pay together",
+            "type": "number"
+          },
+          "on": {
+            "format": "date",
+            "type": "string"
+          },
+          "received": {
+            "description": "What came in around the user's turn",
+            "type": "number"
+          },
+          "receivedOn": {
+            "description": "When the last of it came in; null when nothing did",
+            "format": "date",
+            "type": "string"
+          },
+          "turn": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "expected",
+          "on",
+          "received",
+          "turn"
+        ],
+        "type": "object"
+      },
+      "GroupOpenLoan": {
+        "properties": {
+          "dueOn": {
+            "format": "date",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "owed": {
+            "description": "Null when it is not known",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object"
+      },
+      "GroupPeriod": {
+        "properties": {
+          "collected": {
+            "type": "number"
+          },
+          "endsOn": {
+            "description": "The last day",
+            "format": "date",
+            "type": "string"
+          },
+          "expected": {
+            "type": "number"
+          },
+          "number": {
+            "description": "1 is the first since the start",
+            "format": "int64",
+            "type": "integer"
+          },
+          "onStatements": {
+            "description": "Whether an imported statement covers its first day. When not, little collected says nothing",
+            "type": "boolean"
+          },
+          "startsOn": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "collected",
+          "endsOn",
+          "expected",
+          "number",
+          "onStatements",
+          "startsOn"
+        ],
+        "type": "object"
+      },
+      "GroupPot": {
+        "properties": {
+          "amount": {
+            "type": "number"
+          },
+          "on": {
+            "format": "date",
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "ACCOUNT_BALANCE",
+              "PAYMENTS"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount",
+          "on",
+          "source"
         ],
         "type": "object"
       },
@@ -5231,6 +5793,58 @@
         ]
       }
     },
+    "/api/v1/accounts/{accountId}/findings": {
+      "get": {
+        "description": "Found across these statements: charges, money from the user's other accounts, and what repeats every month. Imported lines only.",
+        "operationId": "getAccountFindings",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "accountId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseAccountFindings"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
+          }
+        },
+        "tags": [
+          "accounts"
+        ]
+      }
+    },
     "/api/v1/accounts/{accountId}/type": {
       "put": {
         "description": "Changes the account's type, and that of an email sender whose statements are all on this account. Changing to or from LOAN also checks the statements again and starts over with what their lines mean: to LOAN every line becomes Loan and leaves the totals; from LOAN every line becomes Not sure yet and goes back to review. Either way its category and what it is part of go. So warn first when there are imported lines. 409 when their number is no longer importedLines, or when the user already has that account under the new type.",
@@ -7750,6 +8364,59 @@
         ]
       }
     },
+    "/api/v1/groups/figures": {
+      "get": {
+        "description": "What the payments of each group add up to, for the group cards. The oldest group first.",
+        "operationId": "getGroupFigures",
+        "parameters": [
+          {
+            "description": "The last finished month with imported lines when it is not sent",
+            "in": "query",
+            "name": "month",
+            "required": false,
+            "schema": {
+              "example": "2026-11",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseGroupCards"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
+          }
+        },
+        "tags": [
+          "groups"
+        ]
+      }
+    },
     "/api/v1/groups/{groupId}": {
       "delete": {
         "description": "Deletes the group and its rules. No transaction is part of it any more. Lines to review that its rules labelled go back to Not sure yet, or to what another rule says; its imported lines do so only when importedLines gives their number, which the user confirmed (409 when it is no longer so).",
@@ -7944,6 +8611,68 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiResponseGroupChanged"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
+          }
+        },
+        "tags": [
+          "groups"
+        ]
+      }
+    },
+    "/api/v1/groups/{groupId}/figures": {
+      "get": {
+        "description": "What the payments of one group add up to, for its card.",
+        "operationId": "getFiguresOfGroup",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "groupId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The last finished month with imported lines when it is not sent",
+            "in": "query",
+            "name": "month",
+            "required": false,
+            "schema": {
+              "example": "2026-11",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseGroupFigures"
                 }
               }
             },

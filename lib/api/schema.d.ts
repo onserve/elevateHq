@@ -36,6 +36,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/accounts/{accountId}/findings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Found across these statements: charges, money from the user's other accounts, and what repeats every month. Imported lines only. */
+        get: operations["getAccountFindings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/accounts/{accountId}/type": {
         parameters: {
             query?: never;
@@ -570,6 +587,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/groups/figures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description What the payments of each group add up to, for the group cards. The oldest group first. */
+        get: operations["getGroupFigures"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/groups/{groupId}": {
         parameters: {
             query?: never;
@@ -599,6 +633,23 @@ export interface paths {
         put?: never;
         /** @description Changes the imported lines that the group's rules are about, once the user confirmed how many. 409 when the number is no longer importedLines. */
         post: operations["applyGroupToImportedLines"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/groups/{groupId}/figures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description What the payments of one group add up to, for its card. */
+        get: operations["getFiguresOfGroup"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1260,6 +1311,50 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AccountChargedFor: {
+            amount: number;
+            /** @enum {string} */
+            what: "SENDING" | "PAY_BILL" | "BUY_GOODS" | "WITHDRAWAL" | "OTHER";
+        };
+        AccountCharges: {
+            /** @description Less charges that were paid back */
+            amount: number;
+            /** @description The most first */
+            by: components["schemas"]["AccountChargedFor"][];
+        };
+        AccountFindings: {
+            /** @description What using the account cost; null when no charge was found */
+            charges?: components["schemas"]["AccountCharges"];
+            currency: string;
+            /** @description Money that came in from the user's other accounts, matched on both statements and counted once; null when there is none */
+            fromOwnAccounts?: components["schemas"]["AccountFromOwnAccounts"];
+            /**
+             * Format: int64
+             * @description Lines that are in none of this, because they are still to review
+             */
+            linesToReview: number;
+            /** @description Payments out that repeat every month: at least three months in a row, up to the last statement */
+            repeating: components["schemas"]["AccountRepeating"][];
+            /**
+             * Format: date
+             * @description The day of the first imported line; null when there is none
+             */
+            since?: string;
+        };
+        AccountFromAccount: {
+            /** Format: uuid */
+            accountId: string;
+            amount: number;
+            name: string;
+            numberLast4?: string;
+        };
+        AccountFromOwnAccounts: {
+            /** @description The most first */
+            accounts: components["schemas"]["AccountFromAccount"][];
+            amount: number;
+            /** Format: int64 */
+            transfers: number;
+        };
         AccountGroupResponse: {
             accounts?: components["schemas"]["AccountResponse"][];
             /** @enum {string} */
@@ -1295,6 +1390,29 @@ export interface components {
             senders?: components["schemas"]["AccountSender"][];
             /** @description The vault keys that opened its statements or are set on those senders, the latest first. Deleted ones are left out. */
             vaultKeys?: components["schemas"]["AccountVaultKey"][];
+        };
+        AccountRepeating: {
+            category?: string;
+            /**
+             * Format: int32
+             * @description SAME_DAY: the usual day of the month
+             */
+            dayOfMonth?: number;
+            /** @enum {string} */
+            kind: "INCOME" | "SPENDING" | "SAVED" | "LOAN" | "GROUP_MONEY" | "MOVED" | "NOT_SURE";
+            lastAmount: number;
+            /** Format: date */
+            lastOn: string;
+            partOf?: components["schemas"]["PartOfResponse"];
+            /**
+             * Format: int32
+             * @description How many payments in a row
+             */
+            payments: number;
+            /** @description Who is paid, or the user's account it goes to */
+            to: string;
+            /** @enum {string} */
+            when: "SAME_DAY" | "AFTER_COLLECTING";
         };
         AccountResponse: {
             /**
@@ -1418,6 +1536,12 @@ export interface components {
             field?: string;
             message?: string;
         };
+        ApiResponseAccountFindings: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["AccountFindings"];
+            message?: string;
+        };
         ApiResponseAccountListResponse: {
             /** Format: int32 */
             code?: number;
@@ -1502,10 +1626,22 @@ export interface components {
             data?: components["schemas"]["Group"];
             message?: string;
         };
+        ApiResponseGroupCards: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["GroupCards"];
+            message?: string;
+        };
         ApiResponseGroupChanged: {
             /** Format: int32 */
             code?: number;
             data?: components["schemas"]["GroupChanged"];
+            message?: string;
+        };
+        ApiResponseGroupFigures: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["GroupFigures"];
             message?: string;
         };
         ApiResponseIncomeSource: {
@@ -2171,6 +2307,14 @@ export interface components {
             /** @enum {string} */
             role: "MEMBER" | "TREASURER";
         };
+        GroupCards: {
+            groups: components["schemas"]["GroupFigures"][];
+            /**
+             * @description The month they are about
+             * @example 2026-11
+             */
+            month: string;
+        };
         GroupChanged: {
             group: components["schemas"]["Group"];
             /**
@@ -2183,6 +2327,30 @@ export interface components {
              * @description How many lines the changed rules labelled, on all statements
              */
             linesLabelled: number;
+        };
+        GroupCollected: {
+            amount: number;
+            /** @description Members who paid less than was due since the start, the most first. Nobody whose unclear payments could cover it */
+            behind: components["schemas"]["GroupMemberBehind"][];
+            /**
+             * Format: date
+             * @description The day up to which statements tell who is behind; null when none does, and then nobody is named
+             */
+            behindOn?: string;
+            /** @description In the order of the group's contributions */
+            contributions: components["schemas"]["GroupCollectedContribution"][];
+            expected: number;
+            /**
+             * Format: int32
+             * @description How many members the app does not know by name, so it can't tell whether they are behind
+             */
+            membersNotNamed: number;
+            /** @description Only for a group that lends: what was paid since the start that may be a contribution or a loan repaid, by member, the most first. It is not in the amounts collected */
+            unclear: components["schemas"]["GroupMemberUnclear"][];
+        };
+        GroupCollectedContribution: {
+            /** @description The periods that begin in the month and have begun; when none begins in it, the one under way */
+            periods: components["schemas"]["GroupPeriod"][];
         };
         GroupContribution: {
             amount: number;
@@ -2243,6 +2411,44 @@ export interface components {
             /** @enum {string} */
             style: "ROTATING" | "POT";
         };
+        GroupDividends: {
+            /** @description All of the 31 days up to then */
+            amount: number;
+            /** Format: date */
+            on: string;
+        };
+        GroupFigures: {
+            /** @description What the members paid; null for a group the user is not treasurer of */
+            collected?: components["schemas"]["GroupCollected"];
+            /** Format: uuid */
+            groupId: string;
+            /** @description The last dividends by the end of the month; null when none were found */
+            lastDividends?: components["schemas"]["GroupDividends"];
+            /**
+             * Format: int64
+             * @description Payments of the group that are in no figure, because they are still to review
+             */
+            linesToReview: number;
+            /** @description What the user still owes the group now, whatever the month */
+            loans: components["schemas"]["GroupOpenLoan"][];
+            /**
+             * @description The month the figures are about
+             * @example 2026-11
+             */
+            month: string;
+            /** @description The user's turn in each ROTATING contribution, in the order of the group's contributions */
+            myTurns: components["schemas"]["GroupMyTurn"][];
+            /** @description The group's money that left in the month for anywhere else */
+            paidOut: number;
+            /** @description What the pot held at the end of the month, for the treasurer; null when it is not known */
+            pot?: components["schemas"]["GroupPot"];
+            /** @description What the user put in themselves in the month */
+            putIn: number;
+            /** @description What the user got back in the month, not counting dividends and loans */
+            received: number;
+            /** @description Moved in the month to the account where the money is kept */
+            sentToKeptIn: number;
+        };
         GroupKeptIn: {
             /** Format: uuid */
             accountId: string;
@@ -2255,6 +2461,71 @@ export interface components {
             /** @description How they appear on statements */
             matchName: string;
             name: string;
+        };
+        GroupMemberBehind: {
+            amount: number;
+            /** Format: uuid */
+            memberId: string;
+            name: string;
+        };
+        GroupMemberUnclear: {
+            amount: number;
+            /**
+             * Format: uuid
+             * @description Null for all who are not known as members, together
+             */
+            memberId?: string;
+            /** @description Null when memberId is */
+            name?: string;
+        };
+        GroupMyTurn: {
+            /** @description What the other members pay together */
+            expected: number;
+            /** Format: date */
+            on: string;
+            /** @description What came in around the user's turn */
+            received: number;
+            /**
+             * Format: date
+             * @description When the last of it came in; null when nothing did
+             */
+            receivedOn?: string;
+            /** Format: int32 */
+            turn: number;
+        };
+        GroupOpenLoan: {
+            /** Format: date */
+            dueOn?: string;
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @description Null when it is not known */
+            owed?: number;
+        };
+        GroupPeriod: {
+            collected: number;
+            /**
+             * Format: date
+             * @description The last day
+             */
+            endsOn: string;
+            expected: number;
+            /**
+             * Format: int64
+             * @description 1 is the first since the start
+             */
+            number: number;
+            /** @description Whether an imported statement covers its first day. When not, little collected says nothing */
+            onStatements: boolean;
+            /** Format: date */
+            startsOn: string;
+        };
+        GroupPot: {
+            amount: number;
+            /** Format: date */
+            on: string;
+            /** @enum {string} */
+            source: "ACCOUNT_BALANCE" | "PAYMENTS";
         };
         GroupRequest: {
             contributions: components["schemas"]["GroupContributionRequest"][];
@@ -3264,6 +3535,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiResponseAccountPageResponse"];
+                };
+            };
+            /** @description No access token, or it is invalid or expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    getAccountFindings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseAccountFindings"];
                 };
             };
             /** @description No access token, or it is invalid or expired. */
@@ -5204,6 +5515,47 @@ export interface operations {
             };
         };
     };
+    getGroupFigures: {
+        parameters: {
+            query?: {
+                /** @description The last finished month with imported lines when it is not sent */
+                month?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseGroupCards"];
+                };
+            };
+            /** @description No access token, or it is invalid or expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     getGroup: {
         parameters: {
             query?: never;
@@ -5350,6 +5702,49 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiResponseGroupChanged"];
+                };
+            };
+            /** @description No access token, or it is invalid or expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    getFiguresOfGroup: {
+        parameters: {
+            query?: {
+                /** @description The last finished month with imported lines when it is not sent */
+                month?: string;
+            };
+            header?: never;
+            path: {
+                groupId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseGroupFigures"];
                 };
             };
             /** @description No access token, or it is invalid or expired. */
