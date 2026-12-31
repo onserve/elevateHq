@@ -38,6 +38,57 @@
         },
         "type": "object"
       },
+      "AccountPageResponse": {
+        "properties": {
+          "account": {
+            "$ref": "#/components/schemas/AccountResponse"
+          },
+          "continuity": {
+            "$ref": "#/components/schemas/ContinuityResponse"
+          },
+          "importedLines": {
+            "description": "How many of them are given meaning, that is, imported",
+            "format": "int64",
+            "type": "integer"
+          },
+          "lines": {
+            "description": "All lines of the account's statements",
+            "format": "int64",
+            "type": "integer"
+          },
+          "linesToReview": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "money": {
+            "description": "For each of account.statements, in the same order (latest period first)",
+            "items": {
+              "$ref": "#/components/schemas/AccountStatementMoney"
+            },
+            "type": "array"
+          },
+          "nextToReview": {
+            "description": "The latest statement with lines to review; null when there is none",
+            "format": "uuid",
+            "type": "string"
+          },
+          "senders": {
+            "description": "The email senders its statements came from, the latest first; empty when all were uploaded",
+            "items": {
+              "$ref": "#/components/schemas/AccountSender"
+            },
+            "type": "array"
+          },
+          "vaultKeys": {
+            "description": "The vault keys that opened its statements or are set on those senders, the latest first. Deleted ones are left out.",
+            "items": {
+              "$ref": "#/components/schemas/AccountVaultKey"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "AccountResponse": {
         "properties": {
           "createdAt": {
@@ -64,11 +115,20 @@
             "type": "string"
           },
           "latestClosingBalance": {
+            "description": "Of a SACCO account whose statement has sections, the deposits; null when they are not clear",
             "type": "number"
           },
           "latestClosingDate": {
             "format": "date",
             "type": "string"
+          },
+          "latestLoanOwed": {
+            "description": "What was still owed on a SACCO account's loans on latestClosingDate, never below zero; null when there is none or it is not clear",
+            "type": "number"
+          },
+          "latestSharesBalance": {
+            "description": "A SACCO account's share capital on latestClosingDate; null when there is none or it is not clear",
+            "type": "number"
           },
           "nameConfirmedAt": {
             "format": "date-time",
@@ -93,6 +153,81 @@
               "SACCO",
               "LOAN"
             ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AccountSender": {
+        "properties": {
+          "displayName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AccountStatementMoney": {
+        "properties": {
+          "importedLines": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "lines": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "linesToReview": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "moneyIn": {
+            "description": "Imported money in, only kinds that have lines. With toReviewIn it makes totalIn",
+            "items": {
+              "$ref": "#/components/schemas/KindTotal"
+            },
+            "type": "array"
+          },
+          "moneyOut": {
+            "items": {
+              "$ref": "#/components/schemas/KindTotal"
+            },
+            "type": "array"
+          },
+          "statementId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "toReviewIn": {
+            "description": "Money in of the lines still to review, whatever their kind",
+            "type": "number"
+          },
+          "toReviewOut": {
+            "type": "number"
+          },
+          "totalIn": {
+            "description": "All money in, imported or not. No amount here counts the lines in the loan section of a SACCO statement",
+            "type": "number"
+          },
+          "totalOut": {
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "AccountVaultKey": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "label": {
             "type": "string"
           }
         },
@@ -175,6 +310,43 @@
         },
         "type": "object"
       },
+      "AnswerQuestionRequest": {
+        "properties": {
+          "categoryId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "INCOME",
+              "SPENDING",
+              "SAVED",
+              "LOAN",
+              "GROUP_MONEY",
+              "MOVED",
+              "NOT_SURE"
+            ],
+            "type": "string"
+          },
+          "partOfId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "partOfType": {
+            "enum": [
+              "GROUP",
+              "LOAN",
+              "WORK",
+              "GOAL"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
+      },
       "ApiError": {
         "properties": {
           "code": {
@@ -225,6 +397,21 @@
           },
           "data": {
             "$ref": "#/components/schemas/AccountListResponse"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ApiResponseAccountPageResponse": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/AccountPageResponse"
           },
           "message": {
             "type": "string"
@@ -412,6 +599,21 @@
         },
         "type": "object"
       },
+      "ApiResponseLearntRule": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/LearntRule"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "ApiResponseLineCheckedResponse": {
         "properties": {
           "code": {
@@ -523,6 +725,42 @@
           "data": {
             "items": {
               "$ref": "#/components/schemas/PartOfResponse"
+            },
+            "type": "array"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ApiResponseListQuestionResponse": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/QuestionResponse"
+            },
+            "type": "array"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ApiResponseListRuleResponse": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/RuleResponse"
             },
             "type": "array"
           },
@@ -705,6 +943,36 @@
           },
           "data": {
             "$ref": "#/components/schemas/ProjectResponse"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ApiResponseQuestionAnsweredResponse": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/QuestionAnsweredResponse"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ApiResponseQuestionResponse": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/QuestionResponse"
           },
           "message": {
             "type": "string"
@@ -919,6 +1187,39 @@
         ],
         "type": "object"
       },
+      "ApplyRuleRequest": {
+        "properties": {
+          "importedLines": {
+            "description": "How many imported lines the user was told would change (adr/0004)",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "importedLines"
+        ],
+        "type": "object"
+      },
+      "BalanceBreak": {
+        "properties": {
+          "closingBalance": {
+            "type": "number"
+          },
+          "nextOpeningBalance": {
+            "type": "number"
+          },
+          "nextStatementId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "statementId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "CategoryChoice": {
         "properties": {
           "id": {
@@ -949,6 +1250,29 @@
             "type": "boolean"
           }
         },
+        "type": "object"
+      },
+      "ChangeAccountTypeRequest": {
+        "properties": {
+          "importedLines": {
+            "description": "The account's importedLines the user was warned about. Needed only when changing to or from LOAN while there are any.",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": {
+            "enum": [
+              "FINTECH",
+              "BANK",
+              "SACCO",
+              "LOAN"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
         "type": "object"
       },
       "ChangeLinesRequest": {
@@ -988,6 +1312,46 @@
             "description": "The right amount. Not sent when the amount that was read is right",
             "exclusiveMinimum": 0,
             "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "ContinuityResponse": {
+        "properties": {
+          "balanceBreaks": {
+            "items": {
+              "$ref": "#/components/schemas/BalanceBreak"
+            },
+            "type": "array"
+          },
+          "balancesJoinUp": {
+            "description": "Whether each closing balance is the next opening one. False when one is not. Null when none is wrong but not all could be compared: a balance is not printed, or the periods have a gap or overlap.",
+            "type": "boolean"
+          },
+          "daysJoinUp": {
+            "description": "Whether no days are missing in between; null with fewer than two periods",
+            "type": "boolean"
+          },
+          "from": {
+            "description": "The first day of the earliest period; null when no statement has a period",
+            "format": "date",
+            "type": "string"
+          },
+          "missingDays": {
+            "items": {
+              "$ref": "#/components/schemas/MissingDays"
+            },
+            "type": "array"
+          },
+          "statementsWithoutPeriod": {
+            "description": "How many statements print no period, so they may cover days that seem missing",
+            "format": "int32",
+            "type": "integer"
+          },
+          "to": {
+            "description": "The last day of the latest period",
+            "format": "date",
+            "type": "string"
           }
         },
         "type": "object"
@@ -1813,6 +2177,35 @@
         },
         "type": "object"
       },
+      "LearntRule": {
+        "properties": {
+          "description": {
+            "description": "The payments it is about, e.g. Buy goods: NAIVAS",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "importedLines": {
+            "description": "How many imported lines it would change. They stay as they are until the user confirms this number: POST /rules/{id}/apply",
+            "format": "int64",
+            "type": "integer"
+          },
+          "linesLabelled": {
+            "description": "How many other lines to review it labelled, on all statements",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "description",
+          "id",
+          "importedLines",
+          "linesLabelled"
+        ],
+        "type": "object"
+      },
       "LineCheck": {
         "properties": {
           "amountAsRead": {
@@ -1960,6 +2353,13 @@
           },
           "review": {
             "$ref": "#/components/schemas/StatementReviewResponse"
+          },
+          "rules": {
+            "description": "The rules learnt from this change, one for each payee; empty when nothing was learnt",
+            "items": {
+              "$ref": "#/components/schemas/LearntRule"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -1968,6 +2368,23 @@
         "properties": {
           "integrationId": {
             "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "MissingDays": {
+        "properties": {
+          "days": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "from": {
+            "format": "date",
+            "type": "string"
+          },
+          "to": {
+            "format": "date",
             "type": "string"
           }
         },
@@ -2738,6 +3155,78 @@
         },
         "type": "object"
       },
+      "QuestionAnsweredResponse": {
+        "properties": {
+          "question": {
+            "$ref": "#/components/schemas/QuestionResponse"
+          },
+          "rule": {
+            "$ref": "#/components/schemas/LearntRule",
+            "description": "The rule made from the answer; null when nothing on the line says which others are like it"
+          }
+        },
+        "required": [
+          "question"
+        ],
+        "type": "object"
+      },
+      "QuestionResponse": {
+        "properties": {
+          "askedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "detail": {
+            "description": "Why it is asked, in a sentence to show",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "lineId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "prompt": {
+            "description": "e.g. What are your payments to NAIVAS?",
+            "type": "string"
+          },
+          "statementId": {
+            "description": "The statement the line is on",
+            "format": "uuid",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "OPEN",
+              "ANSWERED",
+              "DISMISSED"
+            ],
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "GROUP_MEMBER",
+              "ACCOUNT_NAME",
+              "LOW_CONFIDENCE_LINE",
+              "UNKNOWN_SENDER",
+              "NOT_SURE_PAYMENT"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "askedAt",
+          "id",
+          "lineId",
+          "prompt",
+          "statementId",
+          "status",
+          "type"
+        ],
+        "type": "object"
+      },
       "RagQueryRequest": {
         "properties": {
           "question": {
@@ -2873,6 +3362,76 @@
             "type": "integer"
           }
         },
+        "type": "object"
+      },
+      "RuleResponse": {
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/CategoryResponse"
+          },
+          "description": {
+            "description": "When a payment is, e.g. Pay bill 522533, account ODOCKS",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "importedLines": {
+            "description": "How many imported lines have their label from it",
+            "format": "int64",
+            "type": "integer"
+          },
+          "kind": {
+            "description": "It becomes",
+            "enum": [
+              "INCOME",
+              "SPENDING",
+              "SAVED",
+              "LOAN",
+              "GROUP_MONEY",
+              "MOVED",
+              "NOT_SURE"
+            ],
+            "type": "string"
+          },
+          "learntOn": {
+            "description": "When the user last labelled, answered or described it",
+            "format": "date",
+            "type": "string"
+          },
+          "linesToReview": {
+            "description": "How many lines to review have their label from it",
+            "format": "int64",
+            "type": "integer"
+          },
+          "origin": {
+            "description": "Where it came from: ANSWER to a question, LEARNT from a label, or a GROUP_DESCRIPTION",
+            "enum": [
+              "ANSWER",
+              "GROUP_DESCRIPTION",
+              "LEARNT",
+              "USER"
+            ],
+            "type": "string"
+          },
+          "originGroup": {
+            "description": "The group whose description made it",
+            "type": "string"
+          },
+          "partOf": {
+            "$ref": "#/components/schemas/PartOfResponse"
+          }
+        },
+        "required": [
+          "description",
+          "id",
+          "importedLines",
+          "kind",
+          "learntOn",
+          "linesToReview",
+          "origin"
+        ],
         "type": "object"
       },
       "SelectTransactionsRequest": {
@@ -3020,6 +3579,10 @@
             "$ref": "#/components/schemas/PartOfResponse",
             "description": "Null when it is part of nothing"
           },
+          "question": {
+            "$ref": "#/components/schemas/QuestionResponse",
+            "description": "Open, or answered and can be undone; null when nothing is asked about this line"
+          },
           "reason": {
             "description": "Why it has this kind, in a sentence to show",
             "type": "string"
@@ -3047,6 +3610,7 @@
       "StatementResponse": {
         "properties": {
           "closingBalance": {
+            "description": "Of a SACCO statement with sections, that of the deposits",
             "type": "number"
           },
           "confidenceScore": {
@@ -3097,7 +3661,12 @@
             "format": "int32",
             "type": "integer"
           },
+          "loanOwed": {
+            "description": "What is still owed on a SACCO statement's loans, never below zero; null when it has none or it is not clear",
+            "type": "number"
+          },
           "openingBalance": {
+            "description": "Of a SACCO statement with sections, that of the deposits",
             "type": "number"
           },
           "pagesRead": {
@@ -3136,6 +3705,10 @@
           "senderEmail": {
             "description": "That sender's email address",
             "type": "string"
+          },
+          "sharesBalance": {
+            "description": "The closing balance of a SACCO statement's share capital; null when it has none or it is not clear",
+            "type": "number"
           },
           "source": {
             "type": "string"
@@ -3209,6 +3782,7 @@
             "$ref": "#/components/schemas/ReviewTab"
           },
           "totalIn": {
+            "description": "Without the lines in the loan section of a SACCO statement, as are totalOut, moneyIn and moneyOut",
             "type": "number"
           },
           "totalOut": {
@@ -3534,6 +4108,119 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiResponseAccountListResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
+          }
+        },
+        "tags": [
+          "accounts"
+        ]
+      }
+    },
+    "/api/v1/accounts/{accountId}": {
+      "get": {
+        "operationId": "getAccount",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "accountId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseAccountPageResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
+          }
+        },
+        "tags": [
+          "accounts"
+        ]
+      }
+    },
+    "/api/v1/accounts/{accountId}/type": {
+      "put": {
+        "description": "Changes the account's type, and that of an email sender whose statements are all on this account. Changing to or from LOAN also checks the statements again and starts over with what their lines mean: to LOAN every line becomes Loan and leaves the totals; from LOAN every line becomes Not sure yet and goes back to review. Either way its category and what it is part of go. So warn first when there are imported lines. 409 when their number is no longer importedLines, or when the user already has that account under the new type.",
+        "operationId": "changeAccountType",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "accountId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeAccountTypeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseAccountPageResponse"
                 }
               }
             },
@@ -6369,6 +7056,369 @@
         ]
       }
     },
+    "/api/v1/questions": {
+      "get": {
+        "description": "The open ones, the newest first.",
+        "operationId": "getOpenQuestions",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListQuestionResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
+          }
+        },
+        "tags": [
+          "questions"
+        ]
+      }
+    },
+    "/api/v1/questions/{questionId}/answer": {
+      "post": {
+        "description": "Labels the line and makes a rule of the answer, which labels payments like it. 400 with `code` `CATEGORY_DOES_NOT_FIT` when the category is not for the kind. 409 when it is no longer open.",
+        "operationId": "answerQuestion",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "questionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswerQuestionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseQuestionAnsweredResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
+          }
+        },
+        "tags": [
+          "questions"
+        ]
+      }
+    },
+    "/api/v1/questions/{questionId}/dismiss": {
+      "post": {
+        "description": "The payee is not asked about again. 409 when it is no longer open.",
+        "operationId": "dismissQuestion",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "questionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseQuestionResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
+          }
+        },
+        "tags": [
+          "questions"
+        ]
+      }
+    },
+    "/api/v1/questions/{questionId}/undo": {
+      "post": {
+        "description": "Takes the answer back: its rule is removed and the question is open again. Imported lines that the rule labelled keep their label. 409 when it has no answer, or the line was changed or imported since.",
+        "operationId": "undoAnswer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "questionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseQuestionResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
+          }
+        },
+        "tags": [
+          "questions"
+        ]
+      }
+    },
+    "/api/v1/rules": {
+      "get": {
+        "operationId": "getRules",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListRuleResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
+          }
+        },
+        "tags": [
+          "rules"
+        ]
+      }
+    },
+    "/api/v1/rules/{ruleId}": {
+      "delete": {
+        "description": "Removes the rule. Its lines to review go back to Not sure yet, or to what another rule says. Its imported lines do so only when importedLines gives their number, which the user confirmed (409 when it is no longer so); without it they keep their label.",
+        "operationId": "removeRule",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ruleId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "importedLines",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
+          }
+        },
+        "tags": [
+          "rules"
+        ]
+      }
+    },
+    "/api/v1/rules/{ruleId}/apply": {
+      "post": {
+        "description": "Changes the imported lines that the rule is about, once the user confirmed how many. Lines the user labelled or answered about are left alone. 409 when the number is no longer importedLines.",
+        "operationId": "applyRuleToImportedLines",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ruleId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplyRuleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseLearntRule"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
+          }
+        },
+        "tags": [
+          "rules"
+        ]
+      }
+    },
     "/api/v1/statements/{statementId}": {
       "get": {
         "operationId": "getStatement",
@@ -6547,7 +7597,7 @@
         ]
       },
       "patch": {
-        "description": "Changes the kind, category or Part of. All selected lines are changed, or none. 400 with `code` `LOAN_LINE` when one is a line of a loan itself, which is always Loan without a category, or `CATEGORY_DOES_NOT_FIT` when the category is not for the line's kind. A category that no longer fits a new kind is removed. 409 when a filter no longer matches expectedCount lines.",
+        "description": "Changes the kind, category or Part of. All selected lines are changed, or none. 400 with `code` `LOAN_LINE` when one is a line of a loan itself, which is always Loan without a category, or `CATEGORY_DOES_NOT_FIT` when the category is not for the line's kind. A category that no longer fits a new kind is removed. A rule is learnt for each payee among them and labels the other lines to review on every statement; imported ones wait for the user to confirm. 409 when a filter no longer matches expectedCount lines.",
         "operationId": "changeStatementLines",
         "parameters": [
           {
@@ -7773,6 +8823,12 @@
     },
     {
       "name": "projects"
+    },
+    {
+      "name": "questions"
+    },
+    {
+      "name": "rules"
     },
     {
       "name": "statements"

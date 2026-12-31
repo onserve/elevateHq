@@ -1,7 +1,7 @@
 'use client';
 
 import { ArrowLeftRight, Check, CircleAlert, Trash2 } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { KindPill } from '@/components/shared/kind-pill';
 import { KINDS } from '@/components/shared/kinds';
@@ -18,6 +18,7 @@ import type {
 import { getStatementLines } from '@/lib/api/service/statement-service';
 import { useMoveLines, useStatementLines } from '@/lib/query/use-statement';
 import { cn } from '@/lib/utils';
+import { LinePanel } from './line-panel';
 
 const PAGE_SIZE = 50;
 
@@ -53,6 +54,27 @@ export function StatementLines({
   // Moves on when the list changes, so a slow answer doesn't select rows of the old one.
   const listed = useRef(0);
 
+  // The line in the side panel.
+  const [focusId, setFocusId] = useState(focus.lineId);
+
+  // "Check it": turn to the page the line is on.
+  useEffect(() => {
+    if (!focus.lineId) return;
+    let stopped = false;
+    const list = listed.current;
+    void (async () => {
+      for (let next = 0; ; next++) {
+        const found = await getStatementLines(statementId, { state: focus.state, page: next, size: PAGE_SIZE });
+        if (stopped || list !== listed.current) return;
+        if (found.content?.some((l) => l.id === focus.lineId)) return setPage(next);
+        if (found.last || !found.content?.length) return;
+      }
+    })().catch(() => {}); // The list shows its own error, and the panel still has the line.
+    return () => {
+      stopped = true;
+    };
+  }, [statementId, focus]);
+
   const lines = useStatementLines(statementId, { state, kind, page, size: PAGE_SIZE });
   const move = useMoveLines(statementId);
 
@@ -68,6 +90,13 @@ export function StatementLines({
   const pageCount = lines.data?.totalPages ?? 0;
   // The last lines of the last page moved away: go back to the page that is now last.
   if (!lines.isPlaceholderData && page > 0 && pageCount > 0 && page >= pageCount) setPage(pageCount - 1);
+
+  // Nothing picked yet: open the line that needs the user most, and stay on it.
+  if (!focusId && !lines.isPlaceholderData && content.length > 0) {
+    const first =
+      content.find((l) => (l.kind ?? 'NOT_SURE') === 'NOT_SURE') ?? content.find((l) => l.check?.needed && !l.check.confirmedAt);
+    setFocusId((first ?? content[0]).id);
+  }
 
   const isChecked = (line: StatementLine) =>
     'ids' in selected ? selected.ids.includes(line.id!) : !selected.direction || line.direction === selected.direction;
@@ -105,6 +134,7 @@ export function StatementLines({
     setKind(nextKind);
     setPage(0);
     setSelected(NONE);
+    setFocusId(undefined);
   };
 
   const submit = () => {
@@ -132,6 +162,7 @@ export function StatementLines({
     );
 
   return (
+    <>
     <section aria-label="Transactions" className="min-w-0 flex-[2_1_620px] overflow-hidden rounded-xl border bg-card shadow-sm">
       <div className="flex flex-col gap-3 border-b p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -180,7 +211,7 @@ export function StatementLines({
           </thead>
           <tbody>
             {content.map((line) => (
-              <Row key={line.id} line={line} checked={isChecked(line)} onToggle={() => void toggle(line)} disabled={expanding} focused={line.id === focus.lineId} />
+              <Row key={line.id} line={line} checked={isChecked(line)} onToggle={() => void toggle(line)} disabled={expanding} focused={line.id === focusId} onFocus={() => setFocusId(line.id)} />
             ))}
           </tbody>
         </table>
@@ -229,6 +260,8 @@ export function StatementLines({
         </div>
       )}
     </section>
+    <LinePanel statementId={statementId} review={review} lineId={focusId} listed={content.find((l) => l.id === focusId)} />
+    </>
   );
 }
 
@@ -238,8 +271,10 @@ function Row({
   onToggle,
   disabled,
   focused,
+  onFocus,
 }: {
   disabled: boolean;
+  onFocus: () => void;
   line: StatementLine;
   checked: boolean;
   onToggle: () => void;
@@ -259,7 +294,9 @@ function Row({
       </td>
       <td className="px-2 py-2.5 text-[13px] font-medium whitespace-nowrap">{line.date ? day.format(new Date(line.date)) : '—'}</td>
       <td className="px-2 py-2.5">
-        <span className="block text-sm font-semibold">{description}</span>
+        <button type="button" aria-pressed={focused} className="block text-left text-sm font-semibold hover:underline" onClick={onFocus}>
+          {description}
+        </button>
         {sub && (
           <span className={cn('flex items-center gap-1 text-xs', low ? 'text-amber-800 dark:text-amber-300' : 'text-muted-foreground')}>
             {low && <CircleAlert aria-hidden="true" className="size-3 shrink-0" />}

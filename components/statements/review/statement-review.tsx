@@ -80,7 +80,6 @@ export function StatementReview({ statementId }: { statementId: string }) {
       ) : (
         <>
           <Bars review={review} />
-          {/* The selected transaction's side panel (C10) goes beside the list. */}
           <div className="flex flex-wrap items-start gap-5">
             <StatementLines key={focus.nonce} statementId={statementId} review={review} focus={focus} />
           </div>

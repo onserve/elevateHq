@@ -80,6 +80,10 @@ function mock(data = review(), answer: () => Response = () => apiOk({ changed: 1
         empty: content.length === 0,
       });
     }),
+    // The side panel (line-panel.test.tsx).
+    http.get(apiUrl('/statements/s1/lines/:lineId'), ({ params }) => apiOk(lines.find((l) => l.id === params.lineId))),
+    http.get(apiUrl('/categories'), () => apiOk([])),
+    http.get(apiUrl('/part-of-options'), () => apiOk([])),
     http.post(apiUrl('/statements/s1/lines/*'), async ({ request }) => {
       posted.push({ path: new URL(request.url).pathname.split('/').pop()!, body: await request.json() });
       return answer();

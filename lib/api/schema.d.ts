@@ -20,6 +20,39 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/accounts/{accountId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getAccount"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounts/{accountId}/type": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Changes the account's type, and that of an email sender whose statements are all on this account. Changing to or from LOAN also checks the statements again and starts over with what their lines mean: to LOAN every line becomes Loan and leaves the totals; from LOAN every line becomes Not sure yet and goes back to review. Either way its category and what it is part of go. So warn first when there are imported lines. 409 when their number is no longer importedLines, or when the user already has that account under the new type. */
+        put: operations["changeAccountType"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/accounts/{id}": {
         parameters: {
             query?: never;
@@ -583,6 +616,124 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The open ones, the newest first. */
+        get: operations["getOpenQuestions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/questions/{questionId}/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Labels the line and makes a rule of the answer, which labels payments like it. 400 with `code` `CATEGORY_DOES_NOT_FIT` when the category is not for the kind. 409 when it is no longer open. */
+        post: operations["answerQuestion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/questions/{questionId}/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description The payee is not asked about again. 409 when it is no longer open. */
+        post: operations["dismissQuestion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/questions/{questionId}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Takes the answer back: its rule is removed and the question is open again. Imported lines that the rule labelled keep their label. 409 when it has no answer, or the line was changed or imported since. */
+        post: operations["undoAnswer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getRules"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rules/{ruleId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Removes the rule. Its lines to review go back to Not sure yet, or to what another rule says. Its imported lines do so only when importedLines gives their number, which the user confirmed (409 when it is no longer so); without it they keep their label. */
+        delete: operations["removeRule"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rules/{ruleId}/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Changes the imported lines that the rule is about, once the user confirmed how many. Lines the user labelled or answered about are left alone. 409 when the number is no longer importedLines. */
+        post: operations["applyRuleToImportedLines"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/statements/{statementId}": {
         parameters: {
             query?: never;
@@ -613,7 +764,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** @description Changes the kind, category or Part of. All selected lines are changed, or none. 400 with `code` `LOAN_LINE` when one is a line of a loan itself, which is always Loan without a category, or `CATEGORY_DOES_NOT_FIT` when the category is not for the line's kind. A category that no longer fits a new kind is removed. 409 when a filter no longer matches expectedCount lines. */
+        /** @description Changes the kind, category or Part of. All selected lines are changed, or none. 400 with `code` `LOAN_LINE` when one is a line of a loan itself, which is always Loan without a category, or `CATEGORY_DOES_NOT_FIT` when the category is not for the line's kind. A category that no longer fits a new kind is removed. A rule is learnt for each payee among them and labels the other lines to review on every statement; imported ones wait for the user to confirm. 409 when a filter no longer matches expectedCount lines. */
         patch: operations["changeStatementLines"];
         trace?: never;
     };
@@ -873,6 +1024,33 @@ export interface components {
             groups?: components["schemas"]["AccountGroupResponse"][];
             statementsWithoutAccount?: components["schemas"]["StatementResponse"][];
         };
+        AccountPageResponse: {
+            account?: components["schemas"]["AccountResponse"];
+            continuity?: components["schemas"]["ContinuityResponse"];
+            /**
+             * Format: int64
+             * @description How many of them are given meaning, that is, imported
+             */
+            importedLines?: number;
+            /**
+             * Format: int64
+             * @description All lines of the account's statements
+             */
+            lines?: number;
+            /** Format: int64 */
+            linesToReview?: number;
+            /** @description For each of account.statements, in the same order (latest period first) */
+            money?: components["schemas"]["AccountStatementMoney"][];
+            /**
+             * Format: uuid
+             * @description The latest statement with lines to review; null when there is none
+             */
+            nextToReview?: string;
+            /** @description The email senders its statements came from, the latest first; empty when all were uploaded */
+            senders?: components["schemas"]["AccountSender"][];
+            /** @description The vault keys that opened its statements or are set on those senders, the latest first. Deleted ones are left out. */
+            vaultKeys?: components["schemas"]["AccountVaultKey"][];
+        };
         AccountResponse: {
             /**
              * Format: date-time
@@ -889,9 +1067,14 @@ export interface components {
             /** Format: uuid */
             id?: string;
             institution?: string;
+            /** @description Of a SACCO account whose statement has sections, the deposits; null when they are not clear */
             latestClosingBalance?: number;
             /** Format: date */
             latestClosingDate?: string;
+            /** @description What was still owed on a SACCO account's loans on latestClosingDate, never below zero; null when there is none or it is not clear */
+            latestLoanOwed?: number;
+            /** @description A SACCO account's share capital on latestClosingDate; null when there is none or it is not clear */
+            latestSharesBalance?: number;
             /** Format: date-time */
             nameConfirmedAt?: string;
             nameOnStatement?: string;
@@ -899,6 +1082,36 @@ export interface components {
             statements?: components["schemas"]["StatementResponse"][];
             /** @enum {string} */
             type?: "FINTECH" | "BANK" | "SACCO" | "LOAN";
+        };
+        AccountSender: {
+            displayName?: string;
+            email?: string;
+            /** Format: uuid */
+            id?: string;
+        };
+        AccountStatementMoney: {
+            /** Format: int64 */
+            importedLines?: number;
+            /** Format: int64 */
+            lines?: number;
+            /** Format: int64 */
+            linesToReview?: number;
+            /** @description Imported money in, only kinds that have lines. With toReviewIn it makes totalIn */
+            moneyIn?: components["schemas"]["KindTotal"][];
+            moneyOut?: components["schemas"]["KindTotal"][];
+            /** Format: uuid */
+            statementId?: string;
+            /** @description Money in of the lines still to review, whatever their kind */
+            toReviewIn?: number;
+            toReviewOut?: number;
+            /** @description All money in, imported or not. No amount here counts the lines in the loan section of a SACCO statement */
+            totalIn?: number;
+            totalOut?: number;
+        };
+        AccountVaultKey: {
+            /** Format: uuid */
+            id?: string;
+            label?: string;
         };
         AddCategoryRequest: {
             /** @enum {string} */
@@ -926,6 +1139,16 @@ export interface components {
             /** Format: uuid */
             userId?: string;
         };
+        AnswerQuestionRequest: {
+            /** Format: uuid */
+            categoryId?: string;
+            /** @enum {string} */
+            kind: "INCOME" | "SPENDING" | "SAVED" | "LOAN" | "GROUP_MONEY" | "MOVED" | "NOT_SURE";
+            /** Format: uuid */
+            partOfId?: string;
+            /** @enum {string} */
+            partOfType?: "GROUP" | "LOAN" | "WORK" | "GOAL";
+        };
         ApiError: {
             code?: string;
             error?: string;
@@ -945,6 +1168,12 @@ export interface components {
             /** Format: int32 */
             code?: number;
             data?: components["schemas"]["AccountListResponse"];
+            message?: string;
+        };
+        ApiResponseAccountPageResponse: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["AccountPageResponse"];
             message?: string;
         };
         ApiResponseAccountResponse: {
@@ -1019,6 +1248,12 @@ export interface components {
             data?: components["schemas"]["IntegrationStatusDto"];
             message?: string;
         };
+        ApiResponseLearntRule: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["LearntRule"];
+            message?: string;
+        };
         ApiResponseLineCheckedResponse: {
             /** Format: int32 */
             code?: number;
@@ -1059,6 +1294,18 @@ export interface components {
             /** Format: int32 */
             code?: number;
             data?: components["schemas"]["PartOfResponse"][];
+            message?: string;
+        };
+        ApiResponseListQuestionResponse: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["QuestionResponse"][];
+            message?: string;
+        };
+        ApiResponseListRuleResponse: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["RuleResponse"][];
             message?: string;
         };
         ApiResponsePaginatedResponseCredentialProfileDto: {
@@ -1131,6 +1378,18 @@ export interface components {
             /** Format: int32 */
             code?: number;
             data?: components["schemas"]["ProjectResponse"];
+            message?: string;
+        };
+        ApiResponseQuestionAnsweredResponse: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["QuestionAnsweredResponse"];
+            message?: string;
+        };
+        ApiResponseQuestionResponse: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["QuestionResponse"];
             message?: string;
         };
         ApiResponseReleaseNoteResponse: {
@@ -1215,6 +1474,21 @@ export interface components {
             updatedAt?: string;
             updatedBy?: components["schemas"]["AppUser"];
         };
+        ApplyRuleRequest: {
+            /**
+             * Format: int64
+             * @description How many imported lines the user was told would change (adr/0004)
+             */
+            importedLines: number;
+        };
+        BalanceBreak: {
+            closingBalance?: number;
+            nextOpeningBalance?: number;
+            /** Format: uuid */
+            nextStatementId?: string;
+            /** Format: uuid */
+            statementId?: string;
+        };
         CategoryChoice: {
             /** Format: uuid */
             id?: string;
@@ -1228,6 +1502,15 @@ export interface components {
             /** @description From the list every user starts with */
             starter?: boolean;
         };
+        ChangeAccountTypeRequest: {
+            /**
+             * Format: int64
+             * @description The account's importedLines the user was warned about. Needed only when changing to or from LOAN while there are any.
+             */
+            importedLines?: number;
+            /** @enum {string} */
+            type: "FINTECH" | "BANK" | "SACCO" | "LOAN";
+        };
         ChangeLinesRequest: {
             /** @description Send it without an id for no category */
             category?: components["schemas"]["CategoryChoice"];
@@ -1240,6 +1523,29 @@ export interface components {
         CheckLineRequest: {
             /** @description The right amount. Not sent when the amount that was read is right */
             amount?: number;
+        };
+        ContinuityResponse: {
+            balanceBreaks?: components["schemas"]["BalanceBreak"][];
+            /** @description Whether each closing balance is the next opening one. False when one is not. Null when none is wrong but not all could be compared: a balance is not printed, or the periods have a gap or overlap. */
+            balancesJoinUp?: boolean;
+            /** @description Whether no days are missing in between; null with fewer than two periods */
+            daysJoinUp?: boolean;
+            /**
+             * Format: date
+             * @description The first day of the earliest period; null when no statement has a period
+             */
+            from?: string;
+            missingDays?: components["schemas"]["MissingDays"][];
+            /**
+             * Format: int32
+             * @description How many statements print no period, so they may cover days that seem missing
+             */
+            statementsWithoutPeriod?: number;
+            /**
+             * Format: date
+             * @description The last day of the latest period
+             */
+            to?: string;
         };
         CredentialProfileDto: {
             /** Format: date-time */
@@ -1543,6 +1849,22 @@ export interface components {
             /** Format: int64 */
             lines?: number;
         };
+        LearntRule: {
+            /** @description The payments it is about, e.g. Buy goods: NAIVAS */
+            description: string;
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: int64
+             * @description How many imported lines it would change. They stay as they are until the user confirms this number: POST /rules/{id}/apply
+             */
+            importedLines: number;
+            /**
+             * Format: int64
+             * @description How many other lines to review it labelled, on all statements
+             */
+            linesLabelled: number;
+        };
         LineCheck: {
             /** @description The amount as read, e.g. 1,4?0.00 */
             amountAsRead?: string;
@@ -1609,10 +1931,20 @@ export interface components {
              */
             changed?: number;
             review?: components["schemas"]["StatementReviewResponse"];
+            /** @description The rules learnt from this change, one for each payee; empty when nothing was learnt */
+            rules?: components["schemas"]["LearntRule"][];
         };
         LinkIntegrationRequest: {
             /** Format: uuid */
             integrationId?: string;
+        };
+        MissingDays: {
+            /** Format: int64 */
+            days?: number;
+            /** Format: date */
+            from?: string;
+            /** Format: date */
+            to?: string;
         };
         ModelBreakdownDto: {
             /** Format: int64 */
@@ -1854,6 +2186,32 @@ export interface components {
             /** Format: date-time */
             updatedAt?: string;
         };
+        QuestionAnsweredResponse: {
+            question: components["schemas"]["QuestionResponse"];
+            /** @description The rule made from the answer; null when nothing on the line says which others are like it */
+            rule?: components["schemas"]["LearntRule"];
+        };
+        QuestionResponse: {
+            /** Format: date-time */
+            askedAt: string;
+            /** @description Why it is asked, in a sentence to show */
+            detail?: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            lineId: string;
+            /** @description e.g. What are your payments to NAIVAS? */
+            prompt: string;
+            /**
+             * Format: uuid
+             * @description The statement the line is on
+             */
+            statementId: string;
+            /** @enum {string} */
+            status: "OPEN" | "ANSWERED" | "DISMISSED";
+            /** @enum {string} */
+            type: "GROUP_MEMBER" | "ACCOUNT_NAME" | "LOW_CONFIDENCE_LINE" | "UNKNOWN_SENDER" | "NOT_SURE_PAYMENT";
+        };
         RagQueryRequest: {
             question: string;
         };
@@ -1895,6 +2253,41 @@ export interface components {
             byKind?: components["schemas"]["KindCount"][];
             /** Format: int64 */
             lines?: number;
+        };
+        RuleResponse: {
+            category?: components["schemas"]["CategoryResponse"];
+            /** @description When a payment is, e.g. Pay bill 522533, account ODOCKS */
+            description: string;
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: int64
+             * @description How many imported lines have their label from it
+             */
+            importedLines: number;
+            /**
+             * @description It becomes
+             * @enum {string}
+             */
+            kind: "INCOME" | "SPENDING" | "SAVED" | "LOAN" | "GROUP_MONEY" | "MOVED" | "NOT_SURE";
+            /**
+             * Format: date
+             * @description When the user last labelled, answered or described it
+             */
+            learntOn: string;
+            /**
+             * Format: int64
+             * @description How many lines to review have their label from it
+             */
+            linesToReview: number;
+            /**
+             * @description Where it came from: ANSWER to a question, LEARNT from a label, or a GROUP_DESCRIPTION
+             * @enum {string}
+             */
+            origin: "ANSWER" | "GROUP_DESCRIPTION" | "LEARNT" | "USER";
+            /** @description The group whose description made it */
+            originGroup?: string;
+            partOf?: components["schemas"]["PartOfResponse"];
         };
         SelectTransactionsRequest: {
             selectedTransactions: components["schemas"]["SelectedTransaction"][];
@@ -1950,6 +2343,8 @@ export interface components {
             lineNo?: number;
             /** @description Null when it is part of nothing */
             partOf?: components["schemas"]["PartOfResponse"];
+            /** @description Open, or answered and can be undone; null when nothing is asked about this line */
+            question?: components["schemas"]["QuestionResponse"];
             /** @description Why it has this kind, in a sentence to show */
             reason?: string;
             reference?: string;
@@ -1960,6 +2355,7 @@ export interface components {
             time?: string;
         };
         StatementResponse: {
+            /** @description Of a SACCO statement with sections, that of the deposits */
             closingBalance?: number;
             /** Format: double */
             confidenceScore?: number;
@@ -1986,6 +2382,9 @@ export interface components {
              * @description How many of its lines are imported. Deleting it removes them from Finance, so warn with this number
              */
             importedTransactions?: number;
+            /** @description What is still owed on a SACCO statement's loans, never below zero; null when it has none or it is not clear */
+            loanOwed?: number;
+            /** @description Of a SACCO statement with sections, that of the deposits */
             openingBalance?: number;
             /**
              * Format: int32
@@ -2006,6 +2405,8 @@ export interface components {
             readingCheckStatus?: "NOT_RUN" | "PASSED" | "NEEDS_CHECK" | "FAILED";
             /** @description That sender's email address */
             senderEmail?: string;
+            /** @description The closing balance of a SACCO statement's share capital; null when it has none or it is not clear */
+            sharesBalance?: number;
             source?: string;
             /** @enum {string} */
             sourceChannel?: "UPLOAD" | "GMAIL";
@@ -2031,6 +2432,7 @@ export interface components {
             moneyOut?: components["schemas"]["KindTotal"][];
             statement?: components["schemas"]["StatementResponse"];
             toReview?: components["schemas"]["ReviewTab"];
+            /** @description Without the lines in the loan section of a SACCO statement, as are totalOut, moneyIn and moneyOut */
             totalIn?: number;
             totalOut?: number;
         };
@@ -2161,6 +2563,90 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiResponseAccountListResponse"];
+                };
+            };
+            /** @description No access token, or it is invalid or expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    getAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseAccountPageResponse"];
+                };
+            };
+            /** @description No access token, or it is invalid or expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    changeAccountType: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeAccountTypeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseAccountPageResponse"];
                 };
             };
             /** @description No access token, or it is invalid or expired. */
@@ -4248,6 +4734,290 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description No access token, or it is invalid or expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    getOpenQuestions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseListQuestionResponse"];
+                };
+            };
+            /** @description No access token, or it is invalid or expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    answerQuestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                questionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnswerQuestionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseQuestionAnsweredResponse"];
+                };
+            };
+            /** @description No access token, or it is invalid or expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    dismissQuestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                questionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseQuestionResponse"];
+                };
+            };
+            /** @description No access token, or it is invalid or expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    undoAnswer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                questionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseQuestionResponse"];
+                };
+            };
+            /** @description No access token, or it is invalid or expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    getRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseListRuleResponse"];
+                };
+            };
+            /** @description No access token, or it is invalid or expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    removeRule: {
+        parameters: {
+            query?: {
+                importedLines?: number;
+            };
+            header?: never;
+            path: {
+                ruleId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No access token, or it is invalid or expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    applyRuleToImportedLines: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ruleId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplyRuleRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseLearntRule"];
+                };
             };
             /** @description No access token, or it is invalid or expired. */
             401: {
