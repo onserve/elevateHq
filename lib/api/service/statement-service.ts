@@ -11,6 +11,13 @@ export type LineState = NonNullable<Schema<'LineFilter'>['state']>;
 export type LineKind = NonNullable<Schema<'LineFilter'>['kind']>;
 export type LineDirection = NonNullable<Schema<'LineFilter'>['direction']>;
 
+export type StatementQuestion = Schema<'QuestionResponse'>;
+export type LineCategory = Schema<'CategoryResponse'>;
+export type LinePartOf = Schema<'PartOfResponse'>;
+/** What to change on a line; what is left out stays as it is. */
+export type LineChange = Pick<Schema<'ChangeLinesRequest'>, 'kind' | 'category' | 'partOf'>;
+export type QuestionAnswer = Schema<'AnswerQuestionRequest'>;
+
 export interface LinesQuery {
   state: LineState;
   kind?: LineKind;
@@ -76,4 +83,61 @@ export async function moveLines(
     }
     throw error;
   }
+}
+
+/** Null when there is no such line on a statement of this user. */
+export async function getStatementLine(id: string, lineId: string): Promise<StatementLine | null> {
+  try {
+    const response = await serverApi.get<StatementLine>(`${path(id)}/lines/${encodeURIComponent(lineId)}`);
+    return response.data;
+  } catch (error) {
+    if (error instanceof ApiError && [400, 403, 404].includes(error.status)) return null;
+    throw error;
+  }
+}
+
+export async function getCategories(): Promise<LineCategory[]> {
+  return (await serverApi.get<LineCategory[]>('/categories')).data;
+}
+
+export async function getPartOfOptions(): Promise<LinePartOf[]> {
+  return (await serverApi.get<LinePartOf[]>('/part-of-options')).data;
+}
+
+export type WriteResult = { ok: true } | { ok: false; status: number; message?: string };
+
+/** Refusals are returned, not thrown: a server action loses the message of an error. */
+async function write(call: () => Promise<unknown>): Promise<WriteResult> {
+  try {
+    await call();
+    return { ok: true };
+  } catch (error) {
+    if (error instanceof ApiError) {
+      return { ok: false, status: error.status, message: error.status === 0 ? undefined : error.message };
+    }
+    throw error;
+  }
+}
+
+export async function changeLine(id: string, lineId: string, change: LineChange): Promise<WriteResult> {
+  return write(() =>
+    serverApi.patch(`${path(id)}/lines`, { selection: { lineIds: [lineId] }, ...change }, { retries: 0 }),
+  );
+}
+
+/** Confirms a line read with low confidence; with an amount, corrects it first. */
+export async function checkLine(id: string, lineId: string, amount?: number): Promise<WriteResult> {
+  return write(() =>
+    serverApi.post(`${path(id)}/lines/${encodeURIComponent(lineId)}/check`, { amount }, { retries: 0 }),
+  );
+}
+
+const question = (id: string) => `/questions/${encodeURIComponent(id)}`;
+
+export async function answerQuestion(questionId: string, answer: QuestionAnswer): Promise<WriteResult> {
+  return write(() => serverApi.post(`${question(questionId)}/answer`, answer, { retries: 0 }));
+}
+
+export async function closeQuestion(questionId: string, how: 'dismiss' | 'undo'): Promise<WriteResult> {
+  return write(() => serverApi.post(`${question(questionId)}/${how}`, {}, { retries: 0 }));
 }
