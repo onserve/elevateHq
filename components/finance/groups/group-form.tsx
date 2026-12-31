@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { copyContribution, MONTHS, type ContributionForm, type GroupForm, type PaidTo, type Role } from './group-model';
 
-const selectClass = 'h-10 w-full rounded-md border border-input bg-background px-2.5 text-sm';
+export const selectClass = 'h-10 w-full rounded-md border border-input bg-background px-2.5 text-sm';
 
 const REF: Partial<Record<PaidTo, { label: string; placeholder: string }>> = {
   GROUP_PAYBILL: { label: 'Pay bill and account (optional)', placeholder: 'e.g. 522533 ODOCKS' },
@@ -12,7 +12,7 @@ const REF: Partial<Record<PaidTo, { label: string; placeholder: string }>> = {
   ANOTHER_MEMBER: { label: 'Their name (optional)', placeholder: 'As statements print it' },
 };
 
-function Field({ label, children, className = '' }: { label: string; children: ReactNode; className?: string }) {
+export function Field({ label, children, className = '' }: { label: string; children: ReactNode; className?: string }) {
   return (
     <label className={`block min-w-0 ${className}`}>
       <span className="mb-1.5 block text-[13px] font-semibold">{label}</span>
@@ -21,7 +21,7 @@ function Field({ label, children, className = '' }: { label: string; children: R
   );
 }
 
-function Segments<T extends string>({
+export function Segments<T extends string>({
   label,
   value,
   options,
@@ -57,7 +57,7 @@ function Segments<T extends string>({
   );
 }
 
-function Check({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
+export function Check({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
   return (
     <label className="flex min-h-8 cursor-pointer items-center gap-2.5 text-sm font-semibold">
       <input

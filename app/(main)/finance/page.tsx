@@ -1,5 +1,6 @@
 import { getTransactions } from '@/lib/api/service/finance-service';
 import { FinanceGroups } from '@/components/finance/groups/finance-groups';
+import { FinanceLoans } from '@/components/finance/loans/finance-loans';
 import { FinanceOverview } from '@/components/finance/overview/finance-overview';
 import { getFeatures } from '@/lib/api/service/feature-service';
 import { TransactionList } from '@/components/finance/transaction-list';
@@ -61,6 +62,7 @@ export default async function FinancePage({
       </div>
 
       {meaning && <FinanceGroups />}
+      {meaning && <FinanceLoans />}
 
       {/* Hand off initial data to Client Component */}
       <TransactionList initialData={initialData} />

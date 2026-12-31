@@ -156,3 +156,8 @@ export function turnDate(startDate: string, frequency: Frequency, index: number)
   const last = new Date(Date.UTC(year, months + 1, 0)).getUTCDate();
   return new Date(Date.UTC(year, months, Math.min(day, last)));
 }
+
+/** An account's name with the end of its number, unless the name has it. */
+export function withNumber(name: string, last4?: string) {
+  return last4 && !name.includes(last4) ? `${name} ••${last4}` : name;
+}
