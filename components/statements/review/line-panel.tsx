@@ -197,7 +197,7 @@ function Line({
         <p className="mt-0.5 text-[13px] text-muted-foreground">
           {[
             line.date && day.format(new Date(line.date)),
-            account?.displayName && `${account.displayName}${account.numberLast4 ? ` ••${account.numberLast4}` : ''}`,
+            account?.displayName,
           ]
             .filter(Boolean)
             .join(' · ')}

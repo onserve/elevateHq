@@ -76,9 +76,9 @@ describe('AccountView', () => {
     expect(screen.getByText('86 of 96', { selector: 'dd' })).toBeInTheDocument();
     expect(screen.getByText('1, Sept to Nov')).toBeInTheDocument();
     expect(screen.getByText('Sept to Nov joins up, no missing days')).toBeInTheDocument();
-    expect(screen.getByText('November has 10 lines to review.')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Review November' })).toHaveAttribute('href', '/statements/nov');
-    expect(screen.getByRole('link', { name: 'Review November 2026' })).toHaveAttribute('href', '/statements/nov');
+    expect(screen.getByText('November 2026 has 10 lines to review.')).toBeInTheDocument();
+    const reviews = screen.getAllByRole('link', { name: 'Review November 2026' });
+    expect(reviews.map((link) => link.getAttribute('href'))).toEqual(['/statements/nov', '/statements/nov']);
     const about = screen.getByRole('region', { name: 'About this account' });
     expect(within(about).getByText('Gmail, from M-Pesa statements')).toBeInTheDocument();
     expect(within(about).getByText('M-Pesa (ID number), from your vault')).toBeInTheDocument();
@@ -112,6 +112,51 @@ describe('AccountView', () => {
     expect(screen.getByText('The balances don’t join up between November 2026 and a statement')).toBeInTheDocument();
   });
 
+  it.each([
+    ['2025-09-01', '2026-11-30', 'Sept 2025 to Nov 2026'],
+    ['2025-11-01', '2026-11-30', 'Nov 2025 to Nov 2026'],
+  ])('shows the years of a span from %s to %s', async (from, to, span) => {
+    mock(page({ continuity: { from, to, daysJoinUp: true } }));
+    show();
+
+    expect(await screen.findByText(`${span} joins up, no missing days`)).toBeInTheDocument();
+  });
+
+  it('keeps the loaded account when a refetch fails', async () => {
+    mock(page());
+    const { queryClient } = show();
+    await screen.findByRole('heading', { level: 1 });
+    server.use(http.get(apiUrl('/accounts/a1'), () => HttpResponse.error()));
+
+    await queryClient.refetchQueries({ queryKey: ['documents', 'account', 'a1'] });
+
+    await waitFor(() => expect(queryClient.getQueryState(['documents', 'account', 'a1'])?.status).toBe('error'), {
+      timeout: 15_000,
+    });
+    expect(screen.getByRole('heading', { level: 1, name: 'M-Pesa ••7712' })).toBeInTheDocument();
+    expect(screen.queryByText('The account could not be loaded.')).not.toBeInTheDocument();
+  });
+
+  it('warns that labels reset when lines are only waiting for review', async () => {
+    mock(page({ importedLines: 0, linesToReview: 1 }));
+    let body: unknown;
+    server.use(
+      http.put(apiUrl('/accounts/a1/type'), async ({ request }) => {
+        body = await request.json();
+        return apiOk(page());
+      }),
+    );
+    const { user } = show();
+
+    await user.click(await screen.findByRole('button', { name: 'Change type' }));
+    const dialog = screen.getByRole('dialog');
+    await user.click(within(dialog).getByRole('radio', { name: 'Loan apps' }));
+    expect(dialog).toHaveTextContent('This account has 1 line to review. Every line becomes Loan: labels are reset');
+    await user.click(within(dialog).getByRole('button', { name: 'Change type' }));
+
+    await waitFor(() => expect(body).toEqual({ type: 'LOAN' }));
+  });
+
   it.each([404, 403])('says an account was not found (%i)', async (status) => {
     server.use(http.get(apiUrl('/accounts/a1'), () => apiError(status, 'Account not found')));
     show();
@@ -143,7 +188,7 @@ describe('AccountView', () => {
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByRole('button', { name: 'Change type' })).toBeDisabled();
     await user.click(within(dialog).getByRole('radio', { name: 'Loan apps' }));
-    expect(dialog).toHaveTextContent('This account has 86 imported lines. Every line becomes Loan');
+    expect(dialog).toHaveTextContent('This account has 86 imported lines and 10 lines to review. Every line becomes Loan');
     await user.click(within(dialog).getByRole('button', { name: 'Change type' }));
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());

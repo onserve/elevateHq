@@ -30,7 +30,8 @@ export function StatementReview({ statementId }: { statementId: string }) {
   const [focus, setFocus] = useState<LinesFocus>({ state: 'TO_REVIEW', nonce: 0 });
 
   if (isPending) return <LoadingState label="Loading the statement" />;
-  if (isError || !review?.statement) {
+  // A failed background refetch keeps what was already loaded.
+  if (!review?.statement) {
     return (
       <div className="flex flex-col items-start gap-3 p-8">
         <p role="alert">{isError ? 'The statement could not be loaded.' : 'This statement was not found.'}</p>
@@ -45,9 +46,8 @@ export function StatementReview({ statementId }: { statementId: string }) {
   }
 
   const { statement, account } = review;
-  const accountName = account?.displayName
-    ? `${account.displayName}${account.numberLast4 ? ` ••${account.numberLast4}` : ''}`
-    : null;
+  // The display name already ends in the last four digits.
+  const accountName = account?.displayName || null;
   const period = periodTitle(statement);
   const title = [accountName ?? statement.filename ?? 'Statement', period].filter(Boolean).join(' · ');
 

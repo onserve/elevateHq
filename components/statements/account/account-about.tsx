@@ -80,14 +80,21 @@ function ChangeType({ page, onClose }: { page: AccountPage; onClose: () => void 
   const imported = page.importedLines ?? 0;
   const changed = !!type && type !== account.type;
   const loan = changed && (type === 'LOAN' || account.type === 'LOAN');
-  const warn = loan && imported > 0;
-  const lines = imported === 1 ? '1 imported line' : `${imported} imported lines`;
+  const waiting = page.linesToReview ?? 0;
+  const warn = loan && (imported > 0 || waiting > 0);
+  const count = (n: number, what: string) => `${n} ${n === 1 ? 'line' : 'lines'} ${what}`;
+  const lines = [
+    imported > 0 && (imported === 1 ? '1 imported line' : `${imported} imported lines`),
+    waiting > 0 && count(waiting, 'to review'),
+  ]
+    .filter(Boolean)
+    .join(' and ');
 
   function save() {
     if (!account.id || !type) return;
     setError(null);
     mutate(
-      { id: account.id, type, importedLines: warn ? imported : undefined },
+      { id: account.id, type, importedLines: loan && imported > 0 ? imported : undefined },
       {
         onSuccess: (result) =>
           result.ok ? onClose() : setError(result.message ?? 'The type could not be changed.'),
@@ -124,8 +131,8 @@ function ChangeType({ page, onClose }: { page: AccountPage; onClose: () => void 
         {warn && (
           <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200">
             {type === 'LOAN'
-              ? `This account has ${lines}. Every line becomes Loan: categories and Part of are removed, and they leave your totals. Changing back does not restore them.`
-              : `This account has ${lines}. Every line becomes Not sure yet, without Part of, and goes back to review. Changing back does not restore them.`}
+              ? `This account has ${lines}. Every line becomes Loan: labels are reset, categories and Part of are removed, and they leave your totals. Changing back does not restore them.`
+              : `This account has ${lines}. Every label is reset: each line becomes Not sure yet, without Part of, and imported ones go back to review. Changing back does not restore them.`}
           </p>
         )}
         {error && (

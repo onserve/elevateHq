@@ -22,7 +22,8 @@ export function AccountView({ accountId }: { accountId: string }) {
 
   if (isPending) return <LoadingState label="Loading the account" />;
   const account = page?.account;
-  if (isError || !page || !account) {
+  // A failed background refetch keeps what was already loaded.
+  if (!page || !account) {
     return (
       <div className="flex flex-col items-start gap-3 p-8">
         <p role="alert">{isError ? 'The account could not be loaded.' : 'This account was not found.'}</p>
@@ -39,9 +40,7 @@ export function AccountView({ accountId }: { accountId: string }) {
   const statements = account.statements ?? [];
   const next = statements.find((s) => s.id === page.nextToReview);
   const nextMoney = page.money?.find((m) => m.statementId === page.nextToReview);
-  const nextName = next
-    ? (periodTitle(next)?.replace(/ \d{4}$/, '') ?? next.filename ?? 'One statement')
-    : null;
+  const nextName = next ? (periodTitle(next) ?? next.filename ?? 'One statement') : null;
   const waiting = nextMoney?.linesToReview ?? 0;
 
   return (
@@ -79,6 +78,17 @@ export function AccountView({ accountId }: { accountId: string }) {
   );
 }
 
+/** "Sept to Nov", or with both years when they differ. */
+function monthSpan(from: string, to: string) {
+  const format = (iso: string, year: boolean) =>
+    new Intl.DateTimeFormat('en-GB', { month: 'short', year: year ? 'numeric' : undefined, timeZone: 'UTC' }).format(
+      new Date(iso),
+    );
+  if (from.slice(0, 7) === to.slice(0, 7)) return format(to, false);
+  const years = from.slice(0, 4) !== to.slice(0, 4);
+  return `${format(from, years)} to ${format(to, years)}`;
+}
+
 function Header({ page }: { page: AccountPage }) {
   const account = page.account!;
   const [renaming, setRenaming] = useState(false);
@@ -92,9 +102,7 @@ function Header({ page }: { page: AccountPage }) {
     .sort()[0];
   const balance = balanceText(account);
   const { from, to } = page.continuity ?? {};
-  const month = (iso: string) =>
-    new Intl.DateTimeFormat('en-GB', { month: 'short', timeZone: 'UTC' }).format(new Date(iso));
-  const span = from && to ? (month(from) === month(to) ? month(to) : `${month(from)} to ${month(to)}`) : null;
+  const span = from && to ? monthSpan(from, to) : null;
   const tiles = [
     balance && [
       account.latestClosingDate ? `Balance on ${dayMonth(account.latestClosingDate)}` : 'Balance',

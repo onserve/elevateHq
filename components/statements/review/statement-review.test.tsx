@@ -34,7 +34,7 @@ const review = (extra: Partial<Review> = {}): Review => ({
       { check: 'CONFIDENCE', ok: false, detail: 'Lines to check: 4.' },
     ],
   },
-  account: { id: 'a1', type: 'FINTECH', displayName: 'M-Pesa', numberLast4: '7712' },
+  account: { id: 'a1', type: 'FINTECH', displayName: 'M-Pesa ••7712', numberLast4: '7712' },
   totalIn: 8000,
   totalOut: 18000,
   moneyIn: [{ kind: 'LOAN', amount: 8000, lines: 1 }],
@@ -116,6 +116,22 @@ describe('Statement page', () => {
     expect(screen.getByText('Read with low confidence')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'To review (120)' })).toHaveAttribute('aria-pressed', 'true');
 
+  });
+
+  it('keeps the loaded statement when a refetch fails', async () => {
+    mock();
+    const { queryClient } = show();
+    await screen.findByRole('heading', { name: 'M-Pesa ••7712 · November 2026' });
+    server.use(http.get(apiUrl('/statements/s1'), () => HttpResponse.error()));
+
+    await queryClient.refetchQueries({ queryKey: ['documents', 'statement', 's1'], exact: true });
+
+    await waitFor(
+      () => expect(queryClient.getQueryState(['documents', 'statement', 's1'])?.status).toBe('error'),
+      { timeout: 15_000 },
+    );
+    expect(screen.getByRole('heading', { name: 'M-Pesa ••7712 · November 2026' })).toBeInTheDocument();
+    expect(screen.queryByText('The statement could not be loaded.')).not.toBeInTheDocument();
   });
 
   it('imports the ticked lines by id', async () => {
