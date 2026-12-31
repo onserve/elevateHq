@@ -710,7 +710,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description The open ones, the newest first. */
+        /** @description The open ones, the newest first. `NOT_SURE_PAYMENT` asks what the payments of a payee are. `MATCH_DROPPED` asks about an imported line that lost its match with another statement; its label stays until it is answered. */
         get: operations["getOpenQuestions"];
         put?: never;
         post?: never;
@@ -1028,7 +1028,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Pairs of lines that may be the same money but were not matched, because more than one line fits or because one is imported or labelled as income or spending. The newest first. A line can be in several. */
+        /** @description Pairs of lines that may be the same money but were not matched, because more than one line fits or because one is imported or labelled as income or spending. The newest first, a page at a time; 400 when asked for another order. A line can be in several. */
         get: operations["getPossibleTransfers"];
         put?: never;
         post?: never;
@@ -1468,12 +1468,6 @@ export interface components {
             data?: components["schemas"]["PartOfResponse"][];
             message?: string;
         };
-        ApiResponseListPossibleTransferResponse: {
-            /** Format: int32 */
-            code?: number;
-            data?: components["schemas"]["PossibleTransferResponse"][];
-            message?: string;
-        };
         ApiResponseListQuestionResponse: {
             /** Format: int32 */
             code?: number;
@@ -1520,6 +1514,12 @@ export interface components {
             /** Format: int32 */
             code?: number;
             data?: components["schemas"]["PaginatedResponseGoalListView"];
+            message?: string;
+        };
+        ApiResponsePaginatedResponsePossibleTransferResponse: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["PaginatedResponsePossibleTransferResponse"];
             message?: string;
         };
         ApiResponsePaginatedResponseProjectFilterView: {
@@ -2018,6 +2018,11 @@ export interface components {
              * @description How many imported lines have their label from the group's rules. Send it back to change them too when the group is deleted
              */
             importedLines: number;
+            /**
+             * Format: int64
+             * @description How many imported lines the group's rules would change. They stay as they are until the user confirms this number: POST /groups/{id}/apply. 0 when there is nothing to confirm
+             */
+            importedLinesToChange: number;
             keptIn?: components["schemas"]["GroupKeptIn"];
             lendingRate?: number;
             lends: boolean;
@@ -2034,7 +2039,7 @@ export interface components {
             group: components["schemas"]["Group"];
             /**
              * Format: int64
-             * @description How many imported lines they would change. They stay as they are until the user confirms this number: POST /groups/{id}/apply
+             * @description How many imported lines all the group's rules would change, those of earlier changes included: the same as group.importedLinesToChange. They stay as they are until the user confirms this number: POST /groups/{id}/apply
              */
             importedLines: number;
             /**
@@ -2354,6 +2359,20 @@ export interface components {
             /** Format: int32 */
             totalPages: number;
         };
+        PaginatedResponsePossibleTransferResponse: {
+            content: components["schemas"]["PossibleTransferResponse"][];
+            empty: boolean;
+            first: boolean;
+            last: boolean;
+            /** Format: int32 */
+            number: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalElements: number;
+            /** Format: int32 */
+            totalPages: number;
+        };
         PaginatedResponseProjectFilterView: {
             content: components["schemas"]["ProjectFilterView"][];
             empty: boolean;
@@ -2535,7 +2554,7 @@ export interface components {
             /** @enum {string} */
             status: "OPEN" | "ANSWERED" | "DISMISSED";
             /** @enum {string} */
-            type: "GROUP_MEMBER" | "ACCOUNT_NAME" | "LOW_CONFIDENCE_LINE" | "UNKNOWN_SENDER" | "NOT_SURE_PAYMENT";
+            type: "GROUP_MEMBER" | "ACCOUNT_NAME" | "LOW_CONFIDENCE_LINE" | "UNKNOWN_SENDER" | "NOT_SURE_PAYMENT" | "MATCH_DROPPED";
         };
         RagQueryRequest: {
             question: string;
@@ -6462,7 +6481,14 @@ export interface operations {
     };
     getPossibleTransfers: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Zero-based page index (0..N) */
+                page?: number;
+                /** @description The size of the page to be returned */
+                size?: number;
+                /** @description Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported. */
+                sort?: string[];
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -6475,7 +6501,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiResponseListPossibleTransferResponse"];
+                    "application/json": components["schemas"]["ApiResponsePaginatedResponsePossibleTransferResponse"];
                 };
             };
             /** @description No access token, or it is invalid or expired. */
