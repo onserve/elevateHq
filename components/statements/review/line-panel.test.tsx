@@ -242,13 +242,55 @@ describe('Statement side panel', () => {
   });
 
   it.each([
-    ['no category fits', { ...rent, kind: 'SAVED' as const, category: undefined }],
-    ['the kind is fixed', { ...rent, kindFixed: true }],
-  ])('disables the category when %s', async (_, line) => {
+    ['the kind has none', { ...rent, kind: 'SAVED' as const, category: undefined }, 'Saved has no categories. Only Income and Spending do.'],
+    ['the kind is fixed', { ...rent, kindFixed: true }, 'A line of the loan itself is always Loan and has no category.'],
+  ])('disables the category and says why when %s', async (_, line, hint) => {
     mock({ lines: [line] });
     show();
     const aside = await panel('Pay bill: Rent');
-    await waitFor(() => expect(aside.getByRole('combobox', { name: 'Category' })).toBeDisabled());
+    const select = aside.getByRole('combobox', { name: 'Category' });
+    await waitFor(() => expect(select).toBeDisabled());
+    expect(select).toHaveAccessibleDescription(hint);
+  });
+
+  it.each([
+    ['money out', 'DEBIT' as const, 'SPENDING', 'c2', 'Groceries', 'Salary'],
+    ['money in', 'CREDIT' as const, 'INCOME', 'c3', 'Salary', 'Groceries'],
+  ])('sets kind and category together on a Not sure line, %s', async (_, direction, kind, id, offered, hidden) => {
+    mock({ lines: [{ ...unknown, direction, question: undefined }] });
+    const { user } = show();
+    const aside = await panel('Sent to J. Doe');
+    await aside.findByRole('option', { name: offered });
+    expect(aside.queryByRole('option', { name: hidden })).not.toBeInTheDocument();
+    await user.selectOptions(aside.getByRole('combobox', { name: 'Category' }), id);
+    await waitFor(() =>
+      expect(sent).toEqual([
+        { path: 'PATCH /statements/s1/lines', body: { selection: { lineIds: ['l3'] }, kind, category: { id } } },
+      ]),
+    );
+  });
+
+  it('answers an open question with the category picked', async () => {
+    mock({ lines: [unknown] });
+    const { user } = show();
+    const aside = await panel('Sent to J. Doe');
+    await aside.findByRole('option', { name: 'Groceries' });
+    await user.selectOptions(aside.getByRole('combobox', { name: 'Category' }), 'c2');
+    await waitFor(() =>
+      expect(sent).toEqual([{ path: 'POST /questions/q1/answer', body: { kind: 'SPENDING', categoryId: 'c2' } }]),
+    );
+  });
+
+  it('says why a category picked on a Not sure line was refused', async () => {
+    mock({
+      lines: [unknown],
+      answer: () => HttpResponse.json({ code: 404, message: 'Category not found' }, { status: 404 }),
+    });
+    const { user } = show();
+    const aside = await panel('Sent to J. Doe');
+    await aside.findByRole('option', { name: 'Groceries' });
+    await user.selectOptions(aside.getByRole('combobox', { name: 'Category' }), 'c2');
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Category not found'));
   });
 
   it('fixes a line that was already checked', async () => {
