@@ -10,7 +10,7 @@ export class UploadError extends Error {
   }
 }
 
-export type UploadProblem = 'password-required' | 'password-incorrect' | 'unreadable' | 'duplicate' | 'other';
+export type UploadProblem = 'password-required' | 'password-incorrect' | 'unreadable' | 'duplicate' | 'not-financial' | 'other';
 
 export function uploadProblem(error: unknown): UploadProblem {
   if (!(error instanceof Error)) return 'other';
@@ -20,6 +20,7 @@ export function uploadProblem(error: unknown): UploadProblem {
   if (code === 'PDF_PASSWORD_REQUIRED') return 'password-required';
   if (code === 'PDF_PASSWORD_INCORRECT') return 'password-incorrect';
   if (code === 'PDF_UNREADABLE') return 'unreadable';
+  if (code === 'NOT_FINANCIAL') return 'not-financial';
   // A backend without error codes says this for both a missing and a wrong password.
   if (error.message.includes('Invalid credentials. Try again')) return 'password-required';
   return 'other';

@@ -848,6 +848,13 @@
             "format": "double",
             "type": "number"
           },
+          "documentClass": {
+            "enum": [
+              "STATEMENT",
+              "OTHER"
+            ],
+            "type": "string"
+          },
           "embeddingStatus": {
             "enum": [
               "PENDING",
@@ -867,6 +874,17 @@
             "format": "uuid",
             "type": "string"
           },
+          "otherKind": {
+            "type": "string"
+          },
+          "pagesRead": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "pagesTotal": {
+            "format": "int32",
+            "type": "integer"
+          },
           "processingProgress": {
             "format": "int32",
             "type": "integer"
@@ -880,6 +898,13 @@
             "type": "integer"
           },
           "source": {
+            "type": "string"
+          },
+          "sourceChannel": {
+            "enum": [
+              "UPLOAD",
+              "GMAIL"
+            ],
             "type": "string"
           },
           "status": {
@@ -933,6 +958,9 @@
           },
           "title": {
             "type": "string"
+          },
+          "uploadAnyway": {
+            "type": "boolean"
           },
           "vaultProfileId": {
             "format": "uuid",
@@ -2595,6 +2623,26 @@
         },
         "type": "object"
       },
+      "UnlockDocumentRequest": {
+        "properties": {
+          "password": {
+            "type": "string"
+          },
+          "passwordLabel": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": "string"
+          },
+          "savePassword": {
+            "type": "boolean"
+          },
+          "vaultProfileId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "UnselectTransactionsRequest": {
         "properties": {
           "extractedTransactionIds": {
@@ -2896,6 +2944,18 @@
         "operationId": "getAllDocuments",
         "parameters": [
           {
+            "in": "query",
+            "name": "documentClass",
+            "required": false,
+            "schema": {
+              "enum": [
+                "STATEMENT",
+                "OTHER"
+              ],
+              "type": "string"
+            }
+          },
+          {
             "description": "Zero-based page index (0..N)",
             "in": "query",
             "name": "page",
@@ -3100,7 +3160,7 @@
                 }
               }
             },
-            "description": "The file or a field is not valid. `code` is `PDF_PASSWORD_REQUIRED` (locked, no password or vault key sent), `PDF_PASSWORD_INCORRECT` (the one sent did not open it) or `PDF_UNREADABLE` (damaged, or a kind of lock we don't support); absent for other invalid input, which may list `fieldErrors`."
+            "description": "The file or a field is not valid. `code` is `PDF_PASSWORD_REQUIRED` (locked, no password or vault key sent), `PDF_PASSWORD_INCORRECT` (the one sent did not open it), `PDF_UNREADABLE` (damaged, or a kind of lock we don't support) or `NOT_FINANCIAL` (not a financial document; send it again with uploadAnyway=true to keep it); absent for other invalid input, which may list `fieldErrors`."
           },
           "401": {
             "content": {
@@ -3367,6 +3427,98 @@
               }
             },
             "description": "No access token, or it is invalid or expired."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
+          }
+        },
+        "tags": [
+          "documents"
+        ]
+      }
+    },
+    "/api/v1/documents/{documentId}/unlock": {
+      "post": {
+        "description": "For a document in NEEDS_PASSWORD. Send password, or vaultProfileId for a saved one; the document is then read in the background. The typed password is saved to the vault only with savePassword=true. An error changes nothing, except that a file that turns out not to be a financial document is removed (`NOT_FINANCIAL`).",
+        "operationId": "unlockDocument",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "documentId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnlockDocumentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseDocumentUploadResponse"
+                }
+              }
+            },
+            "description": "Accepted"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "`code` is `PDF_PASSWORD_REQUIRED` (nothing sent), `PDF_PASSWORD_INCORRECT` (the one sent did not open it), `PDF_UNREADABLE` (damaged, or a kind of lock we don't support) or `NOT_FINANCIAL` (opened, but not a financial document, so it was removed); absent for other invalid input, which may list `fieldErrors`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "The document or the vault key doesn't exist or isn't yours. No `code`."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "The document is not waiting for a password, for example already unlocked. No `code`."
           },
           "default": {
             "content": {
