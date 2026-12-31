@@ -191,7 +191,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description For a document in NEEDS_PASSWORD. Send password, or vaultProfileId for a saved one; the document is then read in the background. The typed password is saved to the vault only with savePassword=true. An error changes nothing. */
+        /** @description For a document in NEEDS_PASSWORD. Send password, or vaultProfileId for a saved one; the document is then read in the background. The typed password is saved to the vault only with savePassword=true. An error changes nothing, except that a file that turns out not to be a financial document is removed (`NOT_FINANCIAL`). */
         post: operations["unlockDocument"];
         delete?: never;
         options?: never;
@@ -708,7 +708,7 @@ export interface paths {
         delete: operations["deleteProfile"];
         options?: never;
         head?: never;
-        patch?: never;
+        patch: operations["renameProfile"];
         trace?: never;
     };
     "/api/v1/vault/{profileId}/senders": {
@@ -813,6 +813,12 @@ export interface components {
             /** Format: int32 */
             code?: number;
             data?: components["schemas"]["AccountResponse"];
+            message?: string;
+        };
+        ApiResponseCredentialProfileDto: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["CredentialProfileDto"];
             message?: string;
         };
         ApiResponseCredentialProfileSenderDto: {
@@ -1113,6 +1119,7 @@ export interface components {
             savePassword?: boolean;
             source?: string;
             title?: string;
+            uploadAnyway?: boolean;
             /** Format: uuid */
             vaultProfileId?: string;
         };
@@ -1552,6 +1559,9 @@ export interface components {
         };
         RenameAccountRequest: {
             displayName: string;
+        };
+        RenameCredentialRequest: {
+            label: string;
         };
         SelectTransactionsRequest: {
             selectedTransactions: components["schemas"]["SelectedTransaction"][];
@@ -2042,7 +2052,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiResponseDocumentUploadResponse"];
                 };
             };
-            /** @description The file or a field is not valid. `code` is `PDF_PASSWORD_REQUIRED` (locked, no password or vault key sent), `PDF_PASSWORD_INCORRECT` (the one sent did not open it) or `PDF_UNREADABLE` (damaged, or a kind of lock we don't support); absent for other invalid input, which may list `fieldErrors`. */
+            /** @description The file or a field is not valid. `code` is `PDF_PASSWORD_REQUIRED` (locked, no password or vault key sent), `PDF_PASSWORD_INCORRECT` (the one sent did not open it), `PDF_UNREADABLE` (damaged, or a kind of lock we don't support) or `NOT_FINANCIAL` (not a financial document; send it again with uploadAnyway=true to keep it); absent for other invalid input, which may list `fieldErrors`. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -2292,7 +2302,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiResponseDocumentUploadResponse"];
                 };
             };
-            /** @description `code` is `PDF_PASSWORD_REQUIRED` (nothing sent), `PDF_PASSWORD_INCORRECT` (the one sent did not open it) or `PDF_UNREADABLE` (damaged, or a kind of lock we don't support); absent for other invalid input, which may list `fieldErrors`. */
+            /** @description `code` is `PDF_PASSWORD_REQUIRED` (nothing sent), `PDF_PASSWORD_INCORRECT` (the one sent did not open it), `PDF_UNREADABLE` (damaged, or a kind of lock we don't support) or `NOT_FINANCIAL` (opened, but not a financial document, so it was removed); absent for other invalid input, which may list `fieldErrors`. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -4295,6 +4305,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiResponseVoid"];
+                };
+            };
+            /** @description No access token, or it is invalid or expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    renameProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RenameCredentialRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseCredentialProfileDto"];
                 };
             };
             /** @description No access token, or it is invalid or expired. */

@@ -267,4 +267,52 @@ describe('UploadStatement', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Choose a PDF file.');
     expect(screen.getByText('statement.pdf')).toBeInTheDocument();
   });
+
+  const REASON = "This doesn't look like a financial document.";
+  const anyway = () => screen.findByRole('button', { name: 'Upload anyway' });
+
+  it('shows why a file was refused and uploads it anyway', async () => {
+    answerUploads(refuse('NOT_FINANCIAL', REASON), apiOk({ documentId: 'd1' }));
+    const user = await submit('Other document');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(REASON);
+    expect(push).not.toHaveBeenCalled();
+    expect(sent[0].has('uploadAnyway')).toBe(false);
+    await user.click(await anyway());
+
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/statements'));
+    expect(sent[1].get('uploadAnyway')).toBe('true');
+    expect(sent[1].get('declaredType')).toBe('OTHER');
+  });
+
+  it('uploads a locked file anyway with the typed password and choice to save it', async () => {
+    answerUploads(refuse('PDF_PASSWORD_REQUIRED'), refuse('NOT_FINANCIAL', REASON), apiOk({ documentId: 'd1' }));
+    const user = await submit();
+
+    await user.type(await screen.findByLabelText('Statement password'), 'secret');
+    await user.click(screen.getByRole('checkbox'));
+    await user.click(unlockButton());
+    expect(await screen.findByRole('alert')).toHaveTextContent(REASON);
+    await user.click(await anyway());
+
+    await waitFor(() => expect(push).toHaveBeenCalled());
+    expect(sent[2].get('password')).toBe('secret');
+    expect(sent[2].get('savePassword')).toBe('false');
+    expect(sent[2].get('uploadAnyway')).toBe('true');
+  });
+
+  it('forgets the refusal when the file is changed', async () => {
+    answerUploads(refuse('NOT_FINANCIAL', REASON), apiOk({ documentId: 'd1' }));
+    const user = await submit();
+    await anyway();
+
+    await user.upload(screen.getByLabelText('PDF file'), new File(['%PDF'], 'other.pdf', { type: 'application/pdf' }));
+
+    expect(await screen.findByText('other.pdf')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Upload anyway' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Upload' }));
+    await waitFor(() => expect(push).toHaveBeenCalled());
+    expect(sent[1].has('uploadAnyway')).toBe(false);
+  });
 });

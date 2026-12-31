@@ -226,6 +226,21 @@
         },
         "type": "object"
       },
+      "ApiResponseCredentialProfileDto": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/CredentialProfileDto"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "ApiResponseCredentialProfileSenderDto": {
         "properties": {
           "code": {
@@ -979,6 +994,9 @@
           },
           "title": {
             "type": "string"
+          },
+          "uploadAnyway": {
+            "type": "boolean"
           },
           "vaultProfileId": {
             "format": "uuid",
@@ -2314,6 +2332,19 @@
         ],
         "type": "object"
       },
+      "RenameCredentialRequest": {
+        "properties": {
+          "label": {
+            "maxLength": 255,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "label"
+        ],
+        "type": "object"
+      },
       "SelectTransactionsRequest": {
         "properties": {
           "selectedTransactions": {
@@ -3197,7 +3228,7 @@
                 }
               }
             },
-            "description": "The file or a field is not valid. `code` is `PDF_PASSWORD_REQUIRED` (locked, no password or vault key sent), `PDF_PASSWORD_INCORRECT` (the one sent did not open it) or `PDF_UNREADABLE` (damaged, or a kind of lock we don't support); absent for other invalid input, which may list `fieldErrors`."
+            "description": "The file or a field is not valid. `code` is `PDF_PASSWORD_REQUIRED` (locked, no password or vault key sent), `PDF_PASSWORD_INCORRECT` (the one sent did not open it), `PDF_UNREADABLE` (damaged, or a kind of lock we don't support) or `NOT_FINANCIAL` (not a financial document; send it again with uploadAnyway=true to keep it); absent for other invalid input, which may list `fieldErrors`."
           },
           "401": {
             "content": {
@@ -3504,7 +3535,7 @@
     },
     "/api/v1/documents/{documentId}/unlock": {
       "post": {
-        "description": "For a document in NEEDS_PASSWORD. Send password, or vaultProfileId for a saved one; the document is then read in the background. The typed password is saved to the vault only with savePassword=true. An error changes nothing.",
+        "description": "For a document in NEEDS_PASSWORD. Send password, or vaultProfileId for a saved one; the document is then read in the background. The typed password is saved to the vault only with savePassword=true. An error changes nothing, except that a file that turns out not to be a financial document is removed (`NOT_FINANCIAL`).",
         "operationId": "unlockDocument",
         "parameters": [
           {
@@ -3546,7 +3577,7 @@
                 }
               }
             },
-            "description": "`code` is `PDF_PASSWORD_REQUIRED` (nothing sent), `PDF_PASSWORD_INCORRECT` (the one sent did not open it) or `PDF_UNREADABLE` (damaged, or a kind of lock we don't support); absent for other invalid input, which may list `fieldErrors`."
+            "description": "`code` is `PDF_PASSWORD_REQUIRED` (nothing sent), `PDF_PASSWORD_INCORRECT` (the one sent did not open it), `PDF_UNREADABLE` (damaged, or a kind of lock we don't support) or `NOT_FINANCIAL` (opened, but not a financial document, so it was removed); absent for other invalid input, which may list `fieldErrors`."
           },
           "401": {
             "content": {
@@ -6214,6 +6245,65 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiResponseVoid"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
+          }
+        },
+        "tags": [
+          "vault"
+        ]
+      },
+      "patch": {
+        "operationId": "renameProfile",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profileId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenameCredentialRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseCredentialProfileDto"
                 }
               }
             },
