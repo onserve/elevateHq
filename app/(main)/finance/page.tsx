@@ -1,4 +1,6 @@
 import { getTransactions } from '@/lib/api/service/finance-service';
+import { FinanceGroups } from '@/components/finance/groups/finance-groups';
+import { getFeatures } from '@/lib/api/service/feature-service';
 import { TransactionList } from '@/components/finance/transaction-list';
 import type { TransactionType } from '@/lib/api/service/finance-service';
 
@@ -34,6 +36,8 @@ export default async function FinancePage({
     endDate: params.endDate,
   });
 
+  const { meaning } = await getFeatures();
+
   return (
     <div className="min-h-full p-8">
       {/* Page Header */}
@@ -43,6 +47,8 @@ export default async function FinancePage({
           Track income, expenses, and monitor your cash flow
         </p>
       </div>
+
+      {meaning && <FinanceGroups />}
 
       {/* Hand off initial data to Client Component */}
       <TransactionList initialData={initialData} />

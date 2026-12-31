@@ -13,6 +13,16 @@ export async function getGroups(): Promise<Group[]> {
   return response.data ?? [];
 }
 
+export type GroupFigures = Schema<'GroupFigures'>;
+export type GroupCards = Schema<'GroupCards'>;
+
+/** `month` is "2026-11". Left out, the backend picks the month shown first (ADR 0012). */
+export async function getGroupFigures(month?: string): Promise<GroupCards> {
+  const query = month ? `?month=${encodeURIComponent(month)}` : '';
+  const response = await serverApi.get<GroupCards>(`/groups/figures${query}`);
+  return response.data ?? { month: month ?? '', groups: [] };
+}
+
 /** "Request validation failed" says nothing: the fields say what is wrong. */
 function refusal(error: ApiError) {
   const fields = (error.details as Schema<'ApiError'> | undefined)?.fieldErrors ?? [];
@@ -39,6 +49,16 @@ async function attempt<T>(request: () => Promise<{ data?: T }>): Promise<GroupRe
 // No retries: a second attempt after a slow first one would add the group twice.
 const ONCE = { retries: 0 };
 const path = (id: string) => `/groups/${encodeURIComponent(id)}`;
+
+export async function getGroup(id: string): Promise<Group> {
+  const response = await serverApi.get<Group>(path(id));
+  return response.data;
+}
+
+export async function getGroupFiguresFor(id: string, month: string): Promise<Schema<'GroupFigures'>> {
+  const response = await serverApi.get<Schema<'GroupFigures'>>(`${path(id)}/figures?month=${encodeURIComponent(month)}`);
+  return response.data;
+}
 
 export async function createGroup(body: GroupRequest) {
   return attempt(() => serverApi.post<GroupChanged>('/groups', body, ONCE));

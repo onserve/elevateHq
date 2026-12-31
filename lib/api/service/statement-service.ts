@@ -141,6 +141,13 @@ export async function checkLine(id: string, lineId: string, amount?: number): Pr
 
 const question = (id: string) => `/questions/${encodeURIComponent(id)}`;
 
+export async function answerMemberQuestion(questionId: string, member: boolean): Promise<WriteResult> {
+  return write(async () => {
+    const body: Schema<'AnswerMemberRequest'> = { member };
+    await serverApi.post(`${question(questionId)}/answer-member`, body, { retries: 0 });
+  });
+}
+
 export async function answerQuestion(questionId: string, answer: QuestionAnswer): Promise<WriteResult> {
   return write(async () => {
     const response = await serverApi.post<Schema<'QuestionAnsweredResponse'>>(

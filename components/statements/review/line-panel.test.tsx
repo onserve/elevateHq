@@ -74,6 +74,7 @@ function mock({
         ...review,
       }),
     ),
+    http.post(apiUrl('/questions/q9/answer-member'), record),
     http.get(apiUrl('/statements/s1/lines'), ({ request }) => {
       const number = Number(new URL(request.url).searchParams.get('page'));
       return apiOk({
@@ -322,5 +323,19 @@ describe('Statement side panel', () => {
     const { user } = show();
     await user.click(await screen.findByRole('button', { name: 'Check it' }));
     expect(await screen.findByText('This transaction is no longer there.')).toBeInTheDocument();
+  });
+});
+
+describe('a question about a group member', () => {
+  const asked: StatementLine = {
+    ...rent,
+    question: { id: 'q9', type: 'GROUP_MEMBER', status: 'OPEN', prompt: 'Is M. Achieng in The Olals group?' },
+  };
+
+  it('sends the answer', async () => {
+    mock({ lines: [asked] });
+    renderWithProviders(<StatementReview statementId="s1" />, { session: testSession() });
+    (await screen.findByRole('button', { name: 'No, it is mine' })).click();
+    await waitFor(() => expect(sent).toContainEqual({ path: 'POST /questions/q9/answer-member', body: { member: false } }));
   });
 });

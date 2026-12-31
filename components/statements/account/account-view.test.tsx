@@ -63,6 +63,7 @@ const page = (extra: Partial<AccountPage> = {}): AccountPage => ({
 
 function mock(data: AccountPage) {
   server.use(http.get(apiUrl('/accounts/a1'), () => apiOk(data)));
+  server.use(http.get(apiUrl('/accounts/a1/findings'), () => apiOk({ repeating: [] })));
 }
 
 const show = () => renderWithProviders(<AccountView accountId="a1" />, { session: testSession() });
