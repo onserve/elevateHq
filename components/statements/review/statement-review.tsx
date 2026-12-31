@@ -12,20 +12,10 @@ import type { StatementReview as Review } from '@/lib/api/service/statement-serv
 import { isReading } from '@/lib/query/use-accounts';
 import { useStatementReview } from '@/lib/query/use-statement';
 import { cn } from '@/lib/utils';
-import { dayMonth, failureText, readingText, TYPE_LABELS } from '../format';
+import { dayMonth, failureText, periodTitle, readingText, TYPE_LABELS } from '../format';
 import { StatementLines, type LinesFocus } from './statement-lines';
 
 const CARD = 'rounded-xl border bg-card shadow-sm';
-
-/** "November 2026", or "September 2026 – November 2026". */
-function periodTitle({ periodStart, periodEnd }: NonNullable<Review['statement']>) {
-  const month = (iso: string) =>
-    new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(iso));
-  const end = periodEnd ?? periodStart;
-  if (!end) return null;
-  const first = month(periodStart ?? end);
-  return first === month(end) ? first : `${first} – ${month(end)}`;
-}
 
 function statusPill(status: string | undefined): [string, StatusTone] {
   if (isReading(status)) return ['Reading', 'info'];
@@ -40,7 +30,8 @@ export function StatementReview({ statementId }: { statementId: string }) {
   const [focus, setFocus] = useState<LinesFocus>({ state: 'TO_REVIEW', nonce: 0 });
 
   if (isPending) return <LoadingState label="Loading the statement" />;
-  if (isError || !review?.statement) {
+  // A failed background refetch keeps what was already loaded.
+  if (!review?.statement) {
     return (
       <div className="flex flex-col items-start gap-3 p-8">
         <p role="alert">{isError ? 'The statement could not be loaded.' : 'This statement was not found.'}</p>
@@ -55,9 +46,8 @@ export function StatementReview({ statementId }: { statementId: string }) {
   }
 
   const { statement, account } = review;
-  const accountName = account?.displayName
-    ? `${account.displayName}${account.numberLast4 ? ` ••${account.numberLast4}` : ''}`
-    : null;
+  // The display name already ends in the last four digits.
+  const accountName = account?.displayName || null;
   const period = periodTitle(statement);
   const title = [accountName ?? statement.filename ?? 'Statement', period].filter(Boolean).join(' · ');
 
@@ -67,8 +57,9 @@ export function StatementReview({ statementId }: { statementId: string }) {
         items={[
           { label: 'Statements', href: '/statements', icon: ArrowLeft },
           ...(account?.type ? [{ label: TYPE_LABELS[account.type] }] : []),
-          // The account page (C11) does not exist yet, so this is not a link.
-          ...(accountName ? [{ label: accountName }] : []),
+          ...(accountName
+            ? [{ label: accountName, href: account?.id ? `/statements/accounts/${account.id}` : undefined }]
+            : []),
           { label: period ?? statement.filename ?? 'Statement' },
         ]}
       />

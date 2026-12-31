@@ -3,6 +3,7 @@ import { http } from 'msw/http';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Statement } from '@/lib/api/service/account-service';
 import type { PathParams, ResponseBody } from '@/lib/api/types';
+import { FeaturesProvider } from '@/components/providers/features-provider';
 import { apiUrl } from '@/test/api';
 import { apiError, apiOk, type MockBody } from '@/test/msw/responses';
 import { server } from '@/test/msw/server';
@@ -48,9 +49,30 @@ function mock(accounts: Accounts, documents: Documents['content'] = []) {
   );
 }
 
-const show = () => renderWithProviders(<StatementsView />, { session: testSession() });
+const show = (meaning = false) =>
+  renderWithProviders(
+    <FeaturesProvider features={{ projects: false, tasks: false, meaning }}>
+      <StatementsView />
+    </FeaturesProvider>,
+    { session: testSession() },
+  );
 
 describe('StatementsView', () => {
+  it('offers to open an account only with the meaning flag on', async () => {
+    server.use(http.get(apiUrl('/google/status'), () => apiOk({ status: 'CONNECTED' })));
+    mock({ groups: [{ type: 'BANK', accounts: [{ id: 'b', displayName: 'Salary', statements: [statement({})] }] }] });
+    const off = show();
+    await screen.findByRole('heading', { name: 'Salary' });
+    expect(screen.queryByRole('link', { name: 'Open account Salary' })).not.toBeInTheDocument();
+    off.unmount();
+
+    show(true);
+    expect(await screen.findByRole('link', { name: 'Open account Salary' })).toHaveAttribute(
+      'href',
+      '/statements/accounts/b',
+    );
+  });
+
   beforeEach(() => {
     server.use(
       http.get(apiUrl('/google/status'), () => apiOk({ status: 'CONNECTED' })),

@@ -1,12 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import {
+  changeAccountType,
   deleteDocument,
+  getAccount,
   getAccounts,
   getOtherDocuments,
   renameAccount,
   reprocessDocument,
   unlockDocument,
+  type AccountType,
   type ActionResult,
 } from '@/lib/api/service/account-service';
 import type { Schema } from '@/lib/api/types';
@@ -32,6 +35,22 @@ export function useAccounts() {
       return statements.some((s) => isReading(s.status)) ? POLL_MS : false;
     },
   });
+}
+
+export function useAccount(id: string) {
+  return useQuery({
+    queryKey: ['documents', 'account', id],
+    queryFn: () => getAccount(id),
+    refetchInterval: (query) =>
+      query.state.data?.account?.statements?.some((s) => isReading(s.status)) ? POLL_MS : false,
+  });
+}
+
+export function useChangeAccountType() {
+  return useStatementAction(
+    ({ id, type, importedLines }: { id: string; type: AccountType; importedLines?: number }) =>
+      changeAccountType(id, type, importedLines),
+  );
 }
 
 export function useOtherDocuments(page: number, size: number) {

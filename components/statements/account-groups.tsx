@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import type { Account, Statement } from '@/lib/api/service/account-service';
 import type { Schema } from '@/lib/api/types';
+import { useFeatures } from '@/components/providers/features-provider';
 import { isReading, useRenameAccount } from '@/lib/query/use-accounts';
 import { cn } from '@/lib/utils';
 import {
@@ -23,7 +24,7 @@ import { FailedStatementActions } from './statement-actions';
 type Group = Schema<'AccountGroupResponse'>;
 
 const TYPES = ['FINTECH', 'BANK', 'SACCO', 'LOAN'] as const;
-const ICONS = { FINTECH: Smartphone, BANK: Landmark, SACCO: PiggyBank, LOAN: Building2 };
+export const ICONS = { FINTECH: Smartphone, BANK: Landmark, SACCO: PiggyBank, LOAN: Building2 };
 
 export function isNewAccount(account: Account) {
   return !!account.createdFromDocumentId && !account.nameConfirmedAt;
@@ -79,6 +80,7 @@ function AccountCard({
   renaming: boolean;
   onRenaming: Renaming['onRenaming'];
 }) {
+  const { meaning } = useFeatures();
   // The API sends the latest first; the board reads left to right in time.
   const statements = [...(account.statements ?? [])].reverse();
   const latest = account.statements?.[0];
@@ -141,11 +143,21 @@ function AccountCard({
           </span>
         </p>
       ))}
+
+      {meaning && account.id && (
+        <Link
+          href={`/statements/accounts/${account.id}`}
+          className="self-start text-sm font-medium text-primary underline-offset-4 hover:underline"
+          aria-label={`Open account ${account.displayName}`}
+        >
+          Open account
+        </Link>
+      )}
     </article>
   );
 }
 
-function RenameForm({ account, onDone }: { account: Account; onDone: () => void }) {
+export function RenameForm({ account, onDone }: { account: Account; onDone: () => void }) {
   const [name, setName] = useState(account.displayName ?? '');
   const [error, setError] = useState<string | null>(null);
   const { mutate, isPending } = useRenameAccount();

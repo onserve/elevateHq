@@ -68,7 +68,7 @@ function mock({
     http.get(apiUrl('/statements/s1'), () =>
       apiOk({
         statement: { id: 's1', filename: 'nov.pdf', status: 'COMPLETED' },
-        account: { id: 'a1', type: 'FINTECH', displayName: 'M-Pesa', numberLast4: '7712' },
+        account: { id: 'a1', type: 'FINTECH', displayName: 'M-Pesa ••7712', numberLast4: '7712' },
         toReview: { lines: all.length, byKind: [] },
         imported: { lines: 0, byKind: [] },
         ...review,
