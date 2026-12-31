@@ -3,11 +3,8 @@
 import { ApiError, serverApi } from '@/lib/api/server-api-client';
 import type { Schema } from '@/lib/api/types';
 
-/**
- * `importedLinesToChange`: how many imported lines the group's rules would change now, the
- * number POST /groups/{id}/apply checks. Declared here until the backend's description has it.
- */
-export type Group = Schema<'Group'> & { importedLinesToChange?: number };
+/** `importedLinesToChange` is the number POST /groups/{id}/apply checks. */
+export type Group = Schema<'Group'>;
 export type GroupRequest = Schema<'GroupRequest'>;
 export type GroupChanged = Schema<'GroupChanged'>;
 

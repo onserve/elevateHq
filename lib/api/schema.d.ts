@@ -36,6 +36,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/accounts/{accountId}/findings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Found across these statements: charges, money from the user's other accounts, and what repeats every month. Imported lines only. */
+        get: operations["getAccountFindings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/accounts/{accountId}/type": {
         parameters: {
             query?: never;
@@ -570,6 +587,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/groups/figures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description What the payments of each group add up to, for the group cards. The oldest group first. */
+        get: operations["getGroupFigures"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/groups/{groupId}": {
         parameters: {
             query?: never;
@@ -605,6 +639,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/groups/{groupId}/figures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description What the payments of one group add up to, for its card. */
+        get: operations["getFiguresOfGroup"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/groups/{groupId}/members": {
         parameters: {
             query?: never;
@@ -634,6 +685,112 @@ export interface paths {
         post?: never;
         /** @description Their payments to review are no longer the group's money. Imported ones keep their label. */
         delete: operations["removeGroupMember"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/income-sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Employment first, then side gigs, then businesses, each by name. */
+        get: operations["getIncomeSources"];
+        put?: never;
+        /** @description 409 when the user has work of this name. */
+        post: operations["createIncomeSource"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/income-sources/{sourceId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description 409 when the user has other work of this name. */
+        put: operations["updateIncomeSource"];
+        post?: never;
+        /** @description No transaction is part of it any more. They keep their kind and category, so no total changes. */
+        delete: operations["deleteIncomeSource"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/loans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The latest first. */
+        get: operations["getLoans"];
+        put?: never;
+        /** @description The lines on its lender's statements become part of it, with the same money on the user's other statements. With the amount and dates it also gets rules that recognise its payout, and its repayment when that is at once. Those label lines to review; imported lines wait for POST /loans/{id}/apply. */
+        post: operations["createLoan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/loans/{loanId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getLoan"];
+        /** @description Replaces the description; its rules and links follow, as when it is made. A rule the user removed stays away unless its part of the description changed. */
+        put: operations["updateLoan"];
+        post?: never;
+        /** @description Deletes the loan and its rules. No transaction or goal is part of it any more. Lines to review that its rules labelled go back to Not sure yet, or to what another rule says; its imported lines do so only when importedLines gives their number, which the user confirmed (409 when it is no longer so). */
+        delete: operations["deleteLoan"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/loans/{loanId}/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Changes the imported lines that the loan's rules are about, once the user confirmed how many. 409 when the number is no longer importedLines. */
+        post: operations["applyLoanToImportedLines"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/loans/{loanId}/payments/{lineId}/cost": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Says what part of a repayment was interest or a fee. No kind and no month's total changes. */
+        put: operations["setRepaymentCost"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1154,6 +1311,50 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AccountChargedFor: {
+            amount: number;
+            /** @enum {string} */
+            what: "SENDING" | "PAY_BILL" | "BUY_GOODS" | "WITHDRAWAL" | "OTHER";
+        };
+        AccountCharges: {
+            /** @description Less charges that were paid back */
+            amount: number;
+            /** @description The most first */
+            by: components["schemas"]["AccountChargedFor"][];
+        };
+        AccountFindings: {
+            /** @description What using the account cost; null when no charge was found */
+            charges?: components["schemas"]["AccountCharges"];
+            currency: string;
+            /** @description Money that came in from the user's other accounts, matched on both statements and counted once; null when there is none */
+            fromOwnAccounts?: components["schemas"]["AccountFromOwnAccounts"];
+            /**
+             * Format: int64
+             * @description Lines that are in none of this, because they are still to review
+             */
+            linesToReview: number;
+            /** @description Payments out that repeat every month: at least three months in a row, up to the last statement */
+            repeating: components["schemas"]["AccountRepeating"][];
+            /**
+             * Format: date
+             * @description The day of the first imported line; null when there is none
+             */
+            since?: string;
+        };
+        AccountFromAccount: {
+            /** Format: uuid */
+            accountId: string;
+            amount: number;
+            name: string;
+            numberLast4?: string;
+        };
+        AccountFromOwnAccounts: {
+            /** @description The most first */
+            accounts: components["schemas"]["AccountFromAccount"][];
+            amount: number;
+            /** Format: int64 */
+            transfers: number;
+        };
         AccountGroupResponse: {
             accounts?: components["schemas"]["AccountResponse"][];
             /** @enum {string} */
@@ -1189,6 +1390,29 @@ export interface components {
             senders?: components["schemas"]["AccountSender"][];
             /** @description The vault keys that opened its statements or are set on those senders, the latest first. Deleted ones are left out. */
             vaultKeys?: components["schemas"]["AccountVaultKey"][];
+        };
+        AccountRepeating: {
+            category?: string;
+            /**
+             * Format: int32
+             * @description SAME_DAY: the usual day of the month
+             */
+            dayOfMonth?: number;
+            /** @enum {string} */
+            kind: "INCOME" | "SPENDING" | "SAVED" | "LOAN" | "GROUP_MONEY" | "MOVED" | "NOT_SURE";
+            lastAmount: number;
+            /** Format: date */
+            lastOn: string;
+            partOf?: components["schemas"]["PartOfResponse"];
+            /**
+             * Format: int32
+             * @description How many payments in a row
+             */
+            payments: number;
+            /** @description Who is paid, or the user's account it goes to */
+            to: string;
+            /** @enum {string} */
+            when: "SAME_DAY" | "AFTER_COLLECTING";
         };
         AccountResponse: {
             /**
@@ -1312,6 +1536,12 @@ export interface components {
             field?: string;
             message?: string;
         };
+        ApiResponseAccountFindings: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["AccountFindings"];
+            message?: string;
+        };
         ApiResponseAccountListResponse: {
             /** Format: int32 */
             code?: number;
@@ -1396,10 +1626,28 @@ export interface components {
             data?: components["schemas"]["Group"];
             message?: string;
         };
+        ApiResponseGroupCards: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["GroupCards"];
+            message?: string;
+        };
         ApiResponseGroupChanged: {
             /** Format: int32 */
             code?: number;
             data?: components["schemas"]["GroupChanged"];
+            message?: string;
+        };
+        ApiResponseGroupFigures: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["GroupFigures"];
+            message?: string;
+        };
+        ApiResponseIncomeSource: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["IncomeSource"];
             message?: string;
         };
         ApiResponseIntegrationStatusDto: {
@@ -1462,6 +1710,18 @@ export interface components {
             data?: components["schemas"]["Group"][];
             message?: string;
         };
+        ApiResponseListIncomeSource: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["IncomeSource"][];
+            message?: string;
+        };
+        ApiResponseListLoan: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["Loan"][];
+            message?: string;
+        };
         ApiResponseListPartOfResponse: {
             /** Format: int32 */
             code?: number;
@@ -1478,6 +1738,18 @@ export interface components {
             /** Format: int32 */
             code?: number;
             data?: components["schemas"]["RuleResponse"][];
+            message?: string;
+        };
+        ApiResponseLoan: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["Loan"];
+            message?: string;
+        };
+        ApiResponseLoanChanged: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["LoanChanged"];
             message?: string;
         };
         ApiResponsePaginatedResponseCredentialProfileDto: {
@@ -2035,6 +2307,14 @@ export interface components {
             /** @enum {string} */
             role: "MEMBER" | "TREASURER";
         };
+        GroupCards: {
+            groups: components["schemas"]["GroupFigures"][];
+            /**
+             * @description The month they are about
+             * @example 2026-11
+             */
+            month: string;
+        };
         GroupChanged: {
             group: components["schemas"]["Group"];
             /**
@@ -2047,6 +2327,30 @@ export interface components {
              * @description How many lines the changed rules labelled, on all statements
              */
             linesLabelled: number;
+        };
+        GroupCollected: {
+            amount: number;
+            /** @description Members who paid less than was due since the start, the most first. Nobody whose unclear payments could cover it */
+            behind: components["schemas"]["GroupMemberBehind"][];
+            /**
+             * Format: date
+             * @description The day up to which statements tell who is behind; null when none does, and then nobody is named
+             */
+            behindOn?: string;
+            /** @description In the order of the group's contributions */
+            contributions: components["schemas"]["GroupCollectedContribution"][];
+            expected: number;
+            /**
+             * Format: int32
+             * @description How many members the app does not know by name, so it can't tell whether they are behind
+             */
+            membersNotNamed: number;
+            /** @description Only for a group that lends: what was paid since the start that may be a contribution or a loan repaid, by member, the most first. It is not in the amounts collected */
+            unclear: components["schemas"]["GroupMemberUnclear"][];
+        };
+        GroupCollectedContribution: {
+            /** @description The periods that begin in the month and have begun; when none begins in it, the one under way */
+            periods: components["schemas"]["GroupPeriod"][];
         };
         GroupContribution: {
             amount: number;
@@ -2107,6 +2411,44 @@ export interface components {
             /** @enum {string} */
             style: "ROTATING" | "POT";
         };
+        GroupDividends: {
+            /** @description All of the 31 days up to then */
+            amount: number;
+            /** Format: date */
+            on: string;
+        };
+        GroupFigures: {
+            /** @description What the members paid; null for a group the user is not treasurer of */
+            collected?: components["schemas"]["GroupCollected"];
+            /** Format: uuid */
+            groupId: string;
+            /** @description The last dividends by the end of the month; null when none were found */
+            lastDividends?: components["schemas"]["GroupDividends"];
+            /**
+             * Format: int64
+             * @description Payments of the group that are in no figure, because they are still to review
+             */
+            linesToReview: number;
+            /** @description What the user still owes the group now, whatever the month */
+            loans: components["schemas"]["GroupOpenLoan"][];
+            /**
+             * @description The month the figures are about
+             * @example 2026-11
+             */
+            month: string;
+            /** @description The user's turn in each ROTATING contribution, in the order of the group's contributions */
+            myTurns: components["schemas"]["GroupMyTurn"][];
+            /** @description The group's money that left in the month for anywhere else */
+            paidOut: number;
+            /** @description What the pot held at the end of the month, for the treasurer; null when it is not known */
+            pot?: components["schemas"]["GroupPot"];
+            /** @description What the user put in themselves in the month */
+            putIn: number;
+            /** @description What the user got back in the month, not counting dividends and loans */
+            received: number;
+            /** @description Moved in the month to the account where the money is kept */
+            sentToKeptIn: number;
+        };
         GroupKeptIn: {
             /** Format: uuid */
             accountId: string;
@@ -2119,6 +2461,71 @@ export interface components {
             /** @description How they appear on statements */
             matchName: string;
             name: string;
+        };
+        GroupMemberBehind: {
+            amount: number;
+            /** Format: uuid */
+            memberId: string;
+            name: string;
+        };
+        GroupMemberUnclear: {
+            amount: number;
+            /**
+             * Format: uuid
+             * @description Null for all who are not known as members, together
+             */
+            memberId?: string;
+            /** @description Null when memberId is */
+            name?: string;
+        };
+        GroupMyTurn: {
+            /** @description What the other members pay together */
+            expected: number;
+            /** Format: date */
+            on: string;
+            /** @description What came in around the user's turn */
+            received: number;
+            /**
+             * Format: date
+             * @description When the last of it came in; null when nothing did
+             */
+            receivedOn?: string;
+            /** Format: int32 */
+            turn: number;
+        };
+        GroupOpenLoan: {
+            /** Format: date */
+            dueOn?: string;
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @description Null when it is not known */
+            owed?: number;
+        };
+        GroupPeriod: {
+            collected: number;
+            /**
+             * Format: date
+             * @description The last day
+             */
+            endsOn: string;
+            expected: number;
+            /**
+             * Format: int64
+             * @description 1 is the first since the start
+             */
+            number: number;
+            /** @description Whether an imported statement covers its first day. When not, little collected says nothing */
+            onStatements: boolean;
+            /** Format: date */
+            startsOn: string;
+        };
+        GroupPot: {
+            amount: number;
+            /** Format: date */
+            on: string;
+            /** @enum {string} */
+            source: "ACCOUNT_BALANCE" | "PAYMENTS";
         };
         GroupRequest: {
             contributions: components["schemas"]["GroupContributionRequest"][];
@@ -2144,6 +2551,23 @@ export interface components {
             paidToRef?: string;
             /** @enum {string} */
             role: "MEMBER" | "TREASURER";
+        };
+        IncomeSource: {
+            /** @description Spending marked against it, less what came back */
+            costs: number;
+            /** Format: uuid */
+            id: string;
+            income: number;
+            name: string;
+            /** @description Income less costs */
+            net: number;
+            /** @enum {string} */
+            type: "EMPLOYMENT" | "GIG" | "BUSINESS";
+        };
+        IncomeSourceRequest: {
+            name: string;
+            /** @enum {string} */
+            type: "EMPLOYMENT" | "GIG" | "BUSINESS";
         };
         IntegrationStatusDto: {
             email?: string;
@@ -2258,6 +2682,133 @@ export interface components {
         LinkIntegrationRequest: {
             /** Format: uuid */
             integrationId?: string;
+        };
+        Loan: {
+            /** @description The user's account at the lender */
+            account?: components["schemas"]["LoanAccount"];
+            /** @description What was paid out */
+            borrowed: number;
+            /** @description Interest and fees inside the repayments, as far as known */
+            cost: number;
+            creditLimit?: number;
+            /** Format: date */
+            disbursedOn?: string;
+            /** Format: date */
+            dueOn?: string;
+            feeAmount?: number;
+            /** @description The group that lent it */
+            group?: components["schemas"]["LoanGroup"];
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: int64
+             * @description How many imported lines have their label from the loan's rules: the number to confirm when deleting it with them
+             */
+            importedLines: number;
+            /**
+             * Format: int64
+             * @description How many imported lines the loan's rules would change. They stay as they are until the user confirms this number: POST /loans/{id}/apply
+             */
+            importedLinesToChange: number;
+            /** Format: int32 */
+            instalments?: number;
+            /** @description In % of the principal, for the whole loan */
+            interestRate?: number;
+            /** @enum {string} */
+            lenderType: "LOAN_APP" | "SACCO" | "GROUP" | "BANK" | "OTHER";
+            name: string;
+            /** @description What is still owed, by the lender's last imported line, else by the description; null when neither tells */
+            owed?: number;
+            /** @description Whether the user said that it is paid off */
+            paidOffByUser: boolean;
+            /** @description By date, those still to review too */
+            payments: components["schemas"]["LoanPayment"][];
+            principal?: number;
+            /** @description All repayments, the cost inside them included */
+            repaid: number;
+            /**
+             * @description PAID_OFF when the user said so, or nothing is owed after a repayment
+             * @enum {string}
+             */
+            status: "ACTIVE" | "PAID_OFF";
+        };
+        LoanAccount: {
+            /** Format: uuid */
+            accountId: string;
+            name: string;
+            numberLast4?: string;
+        };
+        LoanChanged: {
+            /**
+             * Format: int64
+             * @description How many lines the changed rules labelled, on all statements
+             */
+            linesLabelled: number;
+            loan: components["schemas"]["Loan"];
+        };
+        LoanGroup: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        LoanPayment: {
+            /** @description The account of that statement: where it was paid out, or repaid from */
+            accountName?: string;
+            amount: number;
+            /** @description Interest or fee inside a repayment; null when it is not known */
+            cost?: number;
+            /** @description Whether the user said what it cost */
+            costByUser: boolean;
+            /** @description Whether it is in the loan's figures: it, or the same money on the other statement, is imported */
+            counted: boolean;
+            /** Format: date */
+            date: string;
+            description?: string;
+            /** Format: uuid */
+            lineId: string;
+            /** Format: uuid */
+            statementId: string;
+            /** @enum {string} */
+            type: "PAYOUT" | "REPAYMENT" | "CHARGE" | "UNCLEAR";
+        };
+        LoanRequest: {
+            /**
+             * Format: uuid
+             * @description The user's account at the lender, whose statements show the loan. Null when there is none. Ignored for GROUP.
+             */
+            accountId?: string;
+            /** @description The most the lender lends the user now */
+            creditLimit?: number;
+            /**
+             * Format: date
+             * @description When it was paid out
+             */
+            disbursedOn?: string;
+            /**
+             * Format: date
+             * @description When it must be repaid in full. With the amount, a repayment at once is recognised
+             */
+            dueOn?: string;
+            feeAmount?: number;
+            /**
+             * Format: uuid
+             * @description The group that lent it. Required for GROUP, ignored otherwise
+             */
+            groupId?: string;
+            /**
+             * Format: int32
+             * @description In how many payments it is repaid; null or 1 for at once
+             */
+            instalments?: number;
+            /** @description Interest in % of the principal for the whole loan, not for a year. Leave it out when it is worked out on what is still owed. */
+            interestRate?: number;
+            /** @enum {string} */
+            lenderType: "LOAN_APP" | "SACCO" | "GROUP" | "BANK" | "OTHER";
+            name: string;
+            /** @description The user says that nothing is owed any more, whatever the statements show */
+            paidOff?: boolean;
+            /** @description What was borrowed. With disbursedOn, its payout is recognised */
+            principal?: number;
         };
         MissingDays: {
             /** Format: int64 */
@@ -2593,6 +3144,10 @@ export interface components {
         RenameCredentialRequest: {
             label: string;
         };
+        RepaymentCostRequest: {
+            /** @description Interest or fee inside the repayment, at most its amount. Null to have it worked out again */
+            cost?: number;
+        };
         ReviewTab: {
             byKind?: components["schemas"]["KindCount"][];
             /** Format: int64 */
@@ -2625,10 +3180,10 @@ export interface components {
              */
             linesToReview: number;
             /**
-             * @description Where it came from: ANSWER to a question, LEARNT from a label, or a GROUP_DESCRIPTION
+             * @description Where it came from: ANSWER to a question, LEARNT from a label, or a GROUP_DESCRIPTION or LOAN_DESCRIPTION
              * @enum {string}
              */
-            origin: "ANSWER" | "GROUP_DESCRIPTION" | "LEARNT" | "USER";
+            origin: "ANSWER" | "GROUP_DESCRIPTION" | "LEARNT" | "LOAN_DESCRIPTION" | "USER";
             /** @description The group whose description made it */
             originGroup?: string;
             partOf?: components["schemas"]["PartOfResponse"];
@@ -2980,6 +3535,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiResponseAccountPageResponse"];
+                };
+            };
+            /** @description No access token, or it is invalid or expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    getAccountFindings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseAccountFindings"];
                 };
             };
             /** @description No access token, or it is invalid or expired. */
@@ -4920,6 +5515,47 @@ export interface operations {
             };
         };
     };
+    getGroupFigures: {
+        parameters: {
+            query?: {
+                /** @description The last finished month with imported lines when it is not sent */
+                month?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseGroupCards"];
+                };
+            };
+            /** @description No access token, or it is invalid or expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     getGroup: {
         parameters: {
             query?: never;
@@ -5088,6 +5724,49 @@ export interface operations {
             };
         };
     };
+    getFiguresOfGroup: {
+        parameters: {
+            query?: {
+                /** @description The last finished month with imported lines when it is not sent */
+                month?: string;
+            };
+            header?: never;
+            path: {
+                groupId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseGroupFigures"];
+                };
+            };
+            /** @description No access token, or it is invalid or expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     addGroupMember: {
         parameters: {
             query?: never;
@@ -5151,6 +5830,464 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiResponseGroupChanged"];
+                };
+            };
+            /** @description No access token, or it is invalid or expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    getIncomeSources: {
+        parameters: {
+            query?: {
+                /** @description The month to count, all when it is not sent */
+                month?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseListIncomeSource"];
+                };
+            };
+            /** @description No access token, or it is invalid or expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    createIncomeSource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IncomeSourceRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseIncomeSource"];
+                };
+            };
+            /** @description No access token, or it is invalid or expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    updateIncomeSource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sourceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IncomeSourceRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseIncomeSource"];
+                };
+            };
+            /** @description No access token, or it is invalid or expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    deleteIncomeSource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sourceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No access token, or it is invalid or expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    getLoans: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseListLoan"];
+                };
+            };
+            /** @description No access token, or it is invalid or expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    createLoan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoanRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseLoanChanged"];
+                };
+            };
+            /** @description No access token, or it is invalid or expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    getLoan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                loanId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseLoan"];
+                };
+            };
+            /** @description No access token, or it is invalid or expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    updateLoan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                loanId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoanRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseLoanChanged"];
+                };
+            };
+            /** @description No access token, or it is invalid or expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    deleteLoan: {
+        parameters: {
+            query?: {
+                importedLines?: number;
+            };
+            header?: never;
+            path: {
+                loanId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No access token, or it is invalid or expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    applyLoanToImportedLines: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                loanId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplyRuleRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseLoanChanged"];
+                };
+            };
+            /** @description No access token, or it is invalid or expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    setRepaymentCost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                loanId: string;
+                lineId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RepaymentCostRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseLoan"];
                 };
             };
             /** @description No access token, or it is invalid or expired. */

@@ -52,6 +52,8 @@ export function useMoveLines(id: string) {
         queryClient.invalidateQueries({ queryKey: ['documents'] }),
         queryClient.invalidateQueries({ queryKey: ['finance'] }),
         queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
+        queryClient.invalidateQueries({ queryKey: ['rules'] }),
+        queryClient.invalidateQueries({ queryKey: ['income-sources'] }),
       ]),
   });
 }
@@ -84,6 +86,8 @@ export function useLineWrite() {
         queryClient.invalidateQueries({ queryKey: ['documents'] }),
         queryClient.invalidateQueries({ queryKey: ['finance'] }),
         queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
+        queryClient.invalidateQueries({ queryKey: ['rules'] }),
+        queryClient.invalidateQueries({ queryKey: ['income-sources'] }),
       ]),
   });
 }
