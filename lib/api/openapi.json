@@ -3995,6 +3995,11 @@
               "$ref": "#/components/schemas/LearntRule"
             },
             "type": "array"
+          },
+          "skipped": {
+            "description": "How many lines were not imported because another statement of the same account has already imported them. They stay to review. Always 0 for a change other than an import",
+            "format": "int64",
+            "type": "integer"
           }
         },
         "type": "object"
@@ -6618,6 +6623,11 @@
         "properties": {
           "message": {
             "type": "string"
+          },
+          "skipped": {
+            "description": "How many lines were not imported because another statement of the same account has already imported them",
+            "format": "int64",
+            "type": "integer"
           }
         },
         "type": "object"
@@ -11900,7 +11910,7 @@
     },
     "/api/v1/statements/{statementId}/lines/import": {
       "post": {
-        "description": "Imports the selected lines into Finance as they are labelled; ones already imported stay as they are. 409 when a filter no longer matches expectedCount lines.",
+        "description": "Imports the selected lines into Finance as they are labelled; ones already imported stay as they are. A line that another statement of the same account has already imported (same date, amount, direction and balance) stays to review and is counted in `skipped`. 409 when a filter no longer matches expectedCount lines.",
         "operationId": "importStatementLines",
         "parameters": [
           {

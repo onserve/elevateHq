@@ -1124,7 +1124,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Imports the selected lines into Finance as they are labelled; ones already imported stay as they are. 409 when a filter no longer matches expectedCount lines. */
+        /** @description Imports the selected lines into Finance as they are labelled; ones already imported stay as they are. A line that another statement of the same account has already imported (same date, amount, direction and balance) stays to review and is counted in `skipped`. 409 when a filter no longer matches expectedCount lines. */
         post: operations["importStatementLines"];
         delete?: never;
         options?: never;
@@ -2962,6 +2962,11 @@ export interface components {
             review?: components["schemas"]["StatementReviewResponse"];
             /** @description The rules learnt from this change, one for each payee; empty when nothing was learnt */
             rules?: components["schemas"]["LearntRule"][];
+            /**
+             * Format: int64
+             * @description How many lines were not imported because another statement of the same account has already imported them. They stay to review. Always 0 for a change other than an import
+             */
+            skipped?: number;
         };
         LinkIntegrationRequest: {
             /** Format: uuid */
@@ -3936,6 +3941,11 @@ export interface components {
         };
         TransactionSelectionResponse: {
             message?: string;
+            /**
+             * Format: int64
+             * @description How many lines were not imported because another statement of the same account has already imported them
+             */
+            skipped?: number;
         };
         UnlockDocumentRequest: {
             password?: string;

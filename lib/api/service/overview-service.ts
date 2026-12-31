@@ -44,3 +44,11 @@ export async function getFinanceLines(filters: { month?: string; kind?: string; 
   const response = await serverApi.get<LinePage>(`/finance?${params}`);
   return response.data as LinePage;
 }
+
+export type MoneyMapData = Schema<'MoneyMap'>;
+export type MoneyMapBand = Schema<'MoneyMapBand'>;
+
+export async function getMoneyMap(month?: string): Promise<MoneyMapData> {
+  const response = await serverApi.get<ApiData<'getMoneyMap'>>(`/finance/map${query(month)}`);
+  return response.data as MoneyMapData;
+}
