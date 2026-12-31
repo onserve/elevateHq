@@ -95,7 +95,7 @@ describe('Dashboard with Projects and Tasks parked', () => {
     const requests = await renderDashboard(features);
 
     expect(parkedRequests(requests)).toEqual([]);
-    expect(requests.sort()).toEqual(['GET /dashboard/stats', 'GET /documents?page=0&size=5']);
+    expect(requests.sort()).toEqual(['GET /dashboard/stats', 'GET /documents?page=0&size=5', 'GET /features']);
 
     // No Active Projects KPI or projects feed, no New Project button or quick action.
     expect(screen.queryByText('Active Projects')).not.toBeInTheDocument();

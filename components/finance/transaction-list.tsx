@@ -54,13 +54,11 @@ function formatCurrency(amount: number) {
 
 interface TransactionListProps {
   initialData: PaginatedResponse<Transaction>;
-  /** The old totals cards, in USD. Off where the page shows its own figures. */
-  totals?: boolean;
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
-export function TransactionList({ initialData, totals = true }: TransactionListProps) {
+export function TransactionList({ initialData }: TransactionListProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState<'ALL' | TransactionType>('ALL');
   const [page, setPage] = useState(0);
@@ -132,70 +130,68 @@ export function TransactionList({ initialData, totals = true }: TransactionListP
     <div className="space-y-8">
 
       {/* Summary Cards */}
-      {totals && (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          {/* Income */}
-          <div className="flex items-center gap-4 p-5 rounded-xl border border-border bg-card shadow-sm">
-            <div className="p-3 rounded-lg bg-emerald-100 dark:bg-emerald-500/10 flex-shrink-0">
-              <TrendingUp className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
-            </div>
-            <div>
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                Total Income
-              </p>
-              <p className="text-xl font-bold text-emerald-600 dark:text-emerald-400">
-                {formatCurrency(totalIncome)}
-              </p>
-            </div>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        {/* Income */}
+        <div className="flex items-center gap-4 p-5 rounded-xl border border-border bg-card shadow-sm">
+          <div className="p-3 rounded-lg bg-emerald-100 dark:bg-emerald-500/10 flex-shrink-0">
+            <TrendingUp className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
           </div>
-
-          {/* Expenses */}
-          <div className="flex items-center gap-4 p-5 rounded-xl border border-border bg-card shadow-sm">
-            <div className="p-3 rounded-lg bg-rose-100 dark:bg-rose-500/10 flex-shrink-0">
-              <TrendingDown className="h-5 w-5 text-rose-600 dark:text-rose-400" />
-            </div>
-            <div>
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                Total Expenses
-              </p>
-              <p className="text-xl font-bold text-rose-600 dark:text-rose-400">
-                {formatCurrency(totalExpenses)}
-              </p>
-            </div>
-          </div>
-
-          {/* Net */}
-          <div className="flex items-center gap-4 p-5 rounded-xl border border-border bg-card shadow-sm">
-            <div
-              className={`p-3 rounded-lg flex-shrink-0 ${
-                netCashFlow >= 0
-                  ? 'bg-blue-100 dark:bg-blue-500/10'
-                  : 'bg-amber-100 dark:bg-amber-500/10'
-              }`}
-            >
-              {netCashFlow >= 0 ? (
-                <DollarSign className="h-5 w-5 text-blue-600 dark:text-blue-400" />
-              ) : (
-                <Wallet className="h-5 w-5 text-amber-600 dark:text-amber-400" />
-              )}
-            </div>
-            <div>
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                Net Cash Flow
-              </p>
-              <p
-                className={`text-xl font-bold ${
-                  netCashFlow >= 0
-                    ? 'text-blue-600 dark:text-blue-400'
-                    : 'text-amber-600 dark:text-amber-400'
-                }`}
-              >
-                {formatCurrency(netCashFlow)}
-              </p>
-            </div>
+          <div>
+            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+              Total Income
+            </p>
+            <p className="text-xl font-bold text-emerald-600 dark:text-emerald-400">
+              {formatCurrency(totalIncome)}
+            </p>
           </div>
         </div>
-      )}
+
+        {/* Expenses */}
+        <div className="flex items-center gap-4 p-5 rounded-xl border border-border bg-card shadow-sm">
+          <div className="p-3 rounded-lg bg-rose-100 dark:bg-rose-500/10 flex-shrink-0">
+            <TrendingDown className="h-5 w-5 text-rose-600 dark:text-rose-400" />
+          </div>
+          <div>
+            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+              Total Expenses
+            </p>
+            <p className="text-xl font-bold text-rose-600 dark:text-rose-400">
+              {formatCurrency(totalExpenses)}
+            </p>
+          </div>
+        </div>
+
+        {/* Net */}
+        <div className="flex items-center gap-4 p-5 rounded-xl border border-border bg-card shadow-sm">
+          <div
+            className={`p-3 rounded-lg flex-shrink-0 ${
+              netCashFlow >= 0
+                ? 'bg-blue-100 dark:bg-blue-500/10'
+                : 'bg-amber-100 dark:bg-amber-500/10'
+            }`}
+          >
+            {netCashFlow >= 0 ? (
+              <DollarSign className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+            ) : (
+              <Wallet className="h-5 w-5 text-amber-600 dark:text-amber-400" />
+            )}
+          </div>
+          <div>
+            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+              Net Cash Flow
+            </p>
+            <p
+              className={`text-xl font-bold ${
+                netCashFlow >= 0
+                  ? 'text-blue-600 dark:text-blue-400'
+                  : 'text-amber-600 dark:text-amber-400'
+              }`}
+            >
+              {formatCurrency(netCashFlow)}
+            </p>
+          </div>
+        </div>
+      </div>
 
       {/* Toolbar */}
       <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center">

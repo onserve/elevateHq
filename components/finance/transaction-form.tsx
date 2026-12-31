@@ -64,11 +64,12 @@ interface TransactionFormProps {
   transactionData?: Transaction | null;
   onSuccess?: (transaction: Transaction) => void;
   onCancel?: () => void;
+  amountLabel?: string;
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
-export function TransactionForm({ transactionData, onSuccess, onCancel }: TransactionFormProps) {
+export function TransactionForm({ transactionData, onSuccess, onCancel, amountLabel = 'Amount ($)' }: TransactionFormProps) {
   const createMutation = useCreateTransaction();
   const updateMutation = useUpdateTransaction();
   // Projects are parked behind a flag: when it is off the project picker is hidden and its
@@ -180,7 +181,7 @@ export function TransactionForm({ transactionData, onSuccess, onCancel }: Transa
             name="amount"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Amount ($)</FormLabel>
+                <FormLabel>{amountLabel}</FormLabel>
                 <FormControl>
                   <Input type="number" min={0} step="0.01" placeholder="0.00" {...field} />
                 </FormControl>
