@@ -645,6 +645,21 @@
         },
         "type": "object"
       },
+      "ApiResponseIncomeSource": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/IncomeSource"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "ApiResponseIntegrationStatusDto": {
         "properties": {
           "code": {
@@ -810,6 +825,42 @@
         },
         "type": "object"
       },
+      "ApiResponseListIncomeSource": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/IncomeSource"
+            },
+            "type": "array"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ApiResponseListLoan": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/Loan"
+            },
+            "type": "array"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "ApiResponseListPartOfResponse": {
         "properties": {
           "code": {
@@ -875,6 +926,36 @@
               "$ref": "#/components/schemas/RuleResponse"
             },
             "type": "array"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ApiResponseLoan": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/Loan"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ApiResponseLoanChanged": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/LoanChanged"
           },
           "message": {
             "type": "string"
@@ -2249,6 +2330,11 @@
             "format": "int64",
             "type": "integer"
           },
+          "importedLinesToChange": {
+            "description": "How many imported lines the group's rules would change. They stay as they are until the user confirms this number: POST /groups/{id}/apply. 0 when there is nothing to confirm",
+            "format": "int64",
+            "type": "integer"
+          },
           "keptIn": {
             "$ref": "#/components/schemas/GroupKeptIn"
           },
@@ -2293,6 +2379,7 @@
           "hasDividends",
           "id",
           "importedLines",
+          "importedLinesToChange",
           "lends",
           "members",
           "name",
@@ -2307,7 +2394,7 @@
             "$ref": "#/components/schemas/Group"
           },
           "importedLines": {
-            "description": "How many imported lines they would change. They stay as they are until the user confirms this number: POST /groups/{id}/apply",
+            "description": "How many imported lines all the group's rules would change, those of earlier changes included: the same as group.importedLinesToChange. They stay as they are until the user confirms this number: POST /groups/{id}/apply",
             "format": "int64",
             "type": "integer"
           },
@@ -2554,6 +2641,67 @@
           "name",
           "paidTo",
           "role"
+        ],
+        "type": "object"
+      },
+      "IncomeSource": {
+        "properties": {
+          "costs": {
+            "description": "Spending marked against it, less what came back",
+            "type": "number"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "income": {
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "net": {
+            "description": "Income less costs",
+            "type": "number"
+          },
+          "type": {
+            "enum": [
+              "EMPLOYMENT",
+              "GIG",
+              "BUSINESS"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "costs",
+          "id",
+          "income",
+          "name",
+          "net",
+          "type"
+        ],
+        "type": "object"
+      },
+      "IncomeSourceRequest": {
+        "properties": {
+          "name": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "EMPLOYMENT",
+              "GIG",
+              "BUSINESS"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "type"
         ],
         "type": "object"
       },
@@ -2826,6 +2974,303 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "Loan": {
+        "properties": {
+          "account": {
+            "$ref": "#/components/schemas/LoanAccount",
+            "description": "The user's account at the lender"
+          },
+          "borrowed": {
+            "description": "What was paid out",
+            "type": "number"
+          },
+          "cost": {
+            "description": "Interest and fees inside the repayments, as far as known",
+            "type": "number"
+          },
+          "creditLimit": {
+            "type": "number"
+          },
+          "disbursedOn": {
+            "format": "date",
+            "type": "string"
+          },
+          "dueOn": {
+            "format": "date",
+            "type": "string"
+          },
+          "feeAmount": {
+            "type": "number"
+          },
+          "group": {
+            "$ref": "#/components/schemas/LoanGroup",
+            "description": "The group that lent it"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "importedLines": {
+            "description": "How many imported lines have their label from the loan's rules: the number to confirm when deleting it with them",
+            "format": "int64",
+            "type": "integer"
+          },
+          "importedLinesToChange": {
+            "description": "How many imported lines the loan's rules would change. They stay as they are until the user confirms this number: POST /loans/{id}/apply",
+            "format": "int64",
+            "type": "integer"
+          },
+          "instalments": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "interestRate": {
+            "description": "In % of the principal, for the whole loan",
+            "type": "number"
+          },
+          "lenderType": {
+            "enum": [
+              "LOAN_APP",
+              "SACCO",
+              "GROUP",
+              "BANK",
+              "OTHER"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "owed": {
+            "description": "What is still owed, by the lender's last imported line, else by the description; null when neither tells",
+            "type": "number"
+          },
+          "paidOffByUser": {
+            "description": "Whether the user said that it is paid off",
+            "type": "boolean"
+          },
+          "payments": {
+            "description": "By date, those still to review too",
+            "items": {
+              "$ref": "#/components/schemas/LoanPayment"
+            },
+            "type": "array"
+          },
+          "principal": {
+            "type": "number"
+          },
+          "repaid": {
+            "description": "All repayments, the cost inside them included",
+            "type": "number"
+          },
+          "status": {
+            "description": "PAID_OFF when the user said so, or nothing is owed after a repayment",
+            "enum": [
+              "ACTIVE",
+              "PAID_OFF"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "borrowed",
+          "cost",
+          "id",
+          "importedLines",
+          "importedLinesToChange",
+          "lenderType",
+          "name",
+          "paidOffByUser",
+          "payments",
+          "repaid",
+          "status"
+        ],
+        "type": "object"
+      },
+      "LoanAccount": {
+        "properties": {
+          "accountId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "numberLast4": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "accountId",
+          "name"
+        ],
+        "type": "object"
+      },
+      "LoanChanged": {
+        "properties": {
+          "linesLabelled": {
+            "description": "How many lines the changed rules labelled, on all statements",
+            "format": "int64",
+            "type": "integer"
+          },
+          "loan": {
+            "$ref": "#/components/schemas/Loan"
+          }
+        },
+        "required": [
+          "linesLabelled",
+          "loan"
+        ],
+        "type": "object"
+      },
+      "LoanGroup": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object"
+      },
+      "LoanPayment": {
+        "properties": {
+          "accountName": {
+            "description": "The account of that statement: where it was paid out, or repaid from",
+            "type": "string"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "cost": {
+            "description": "Interest or fee inside a repayment; null when it is not known",
+            "type": "number"
+          },
+          "costByUser": {
+            "description": "Whether the user said what it cost",
+            "type": "boolean"
+          },
+          "counted": {
+            "description": "Whether it is in the loan's figures: it, or the same money on the other statement, is imported",
+            "type": "boolean"
+          },
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "lineId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "statementId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "PAYOUT",
+              "REPAYMENT",
+              "CHARGE",
+              "UNCLEAR"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount",
+          "costByUser",
+          "counted",
+          "date",
+          "lineId",
+          "statementId",
+          "type"
+        ],
+        "type": "object"
+      },
+      "LoanRequest": {
+        "properties": {
+          "accountId": {
+            "description": "The user's account at the lender, whose statements show the loan. Null when there is none. Ignored for GROUP.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "creditLimit": {
+            "description": "The most the lender lends the user now",
+            "minimum": 0,
+            "type": "number"
+          },
+          "disbursedOn": {
+            "description": "When it was paid out",
+            "format": "date",
+            "type": "string"
+          },
+          "dueOn": {
+            "description": "When it must be repaid in full. With the amount, a repayment at once is recognised",
+            "format": "date",
+            "type": "string"
+          },
+          "feeAmount": {
+            "minimum": 0,
+            "type": "number"
+          },
+          "groupId": {
+            "description": "The group that lent it. Required for GROUP, ignored otherwise",
+            "format": "uuid",
+            "type": "string"
+          },
+          "instalments": {
+            "description": "In how many payments it is repaid; null or 1 for at once",
+            "format": "int32",
+            "maximum": 600,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "interestRate": {
+            "description": "Interest in % of the principal for the whole loan, not for a year. Leave it out when it is worked out on what is still owed.",
+            "maximum": 100,
+            "minimum": 0,
+            "type": "number"
+          },
+          "lenderType": {
+            "enum": [
+              "LOAN_APP",
+              "SACCO",
+              "GROUP",
+              "BANK",
+              "OTHER"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string"
+          },
+          "paidOff": {
+            "description": "The user says that nothing is owed any more, whatever the statements show",
+            "type": "boolean"
+          },
+          "principal": {
+            "description": "What was borrowed. With disbursedOn, its payout is recognised",
+            "exclusiveMinimum": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "lenderType",
+          "name"
+        ],
         "type": "object"
       },
       "MissingDays": {
@@ -3820,6 +4265,16 @@
         ],
         "type": "object"
       },
+      "RepaymentCostRequest": {
+        "properties": {
+          "cost": {
+            "description": "Interest or fee inside the repayment, at most its amount. Null to have it worked out again",
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
       "ReviewTab": {
         "properties": {
           "byKind": {
@@ -3877,11 +4332,12 @@
             "type": "integer"
           },
           "origin": {
-            "description": "Where it came from: ANSWER to a question, LEARNT from a label, or a GROUP_DESCRIPTION",
+            "description": "Where it came from: ANSWER to a question, LEARNT from a label, or a GROUP_DESCRIPTION or LOAN_DESCRIPTION",
             "enum": [
               "ANSWER",
               "GROUP_DESCRIPTION",
               "LEARNT",
+              "LOAN_DESCRIPTION",
               "USER"
             ],
             "type": "string"
@@ -7598,6 +8054,599 @@
         ]
       }
     },
+    "/api/v1/income-sources": {
+      "get": {
+        "description": "Employment first, then side gigs, then businesses, each by name.",
+        "operationId": "getIncomeSources",
+        "parameters": [
+          {
+            "description": "The month to count, all when it is not sent",
+            "in": "query",
+            "name": "month",
+            "required": false,
+            "schema": {
+              "example": "2026-11",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListIncomeSource"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
+          }
+        },
+        "tags": [
+          "income-sources"
+        ]
+      },
+      "post": {
+        "description": "409 when the user has work of this name.",
+        "operationId": "createIncomeSource",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IncomeSourceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseIncomeSource"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
+          }
+        },
+        "tags": [
+          "income-sources"
+        ]
+      }
+    },
+    "/api/v1/income-sources/{sourceId}": {
+      "delete": {
+        "description": "No transaction is part of it any more. They keep their kind and category, so no total changes.",
+        "operationId": "deleteIncomeSource",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sourceId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
+          }
+        },
+        "tags": [
+          "income-sources"
+        ]
+      },
+      "put": {
+        "description": "409 when the user has other work of this name.",
+        "operationId": "updateIncomeSource",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sourceId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IncomeSourceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseIncomeSource"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
+          }
+        },
+        "tags": [
+          "income-sources"
+        ]
+      }
+    },
+    "/api/v1/loans": {
+      "get": {
+        "description": "The latest first.",
+        "operationId": "getLoans",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListLoan"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
+          }
+        },
+        "tags": [
+          "loans"
+        ]
+      },
+      "post": {
+        "description": "The lines on its lender's statements become part of it, with the same money on the user's other statements. With the amount and dates it also gets rules that recognise its payout, and its repayment when that is at once. Those label lines to review; imported lines wait for POST /loans/{id}/apply.",
+        "operationId": "createLoan",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoanRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseLoanChanged"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
+          }
+        },
+        "tags": [
+          "loans"
+        ]
+      }
+    },
+    "/api/v1/loans/{loanId}": {
+      "delete": {
+        "description": "Deletes the loan and its rules. No transaction or goal is part of it any more. Lines to review that its rules labelled go back to Not sure yet, or to what another rule says; its imported lines do so only when importedLines gives their number, which the user confirmed (409 when it is no longer so).",
+        "operationId": "deleteLoan",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "loanId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "importedLines",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
+          }
+        },
+        "tags": [
+          "loans"
+        ]
+      },
+      "get": {
+        "operationId": "getLoan",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "loanId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseLoan"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
+          }
+        },
+        "tags": [
+          "loans"
+        ]
+      },
+      "put": {
+        "description": "Replaces the description; its rules and links follow, as when it is made. A rule the user removed stays away unless its part of the description changed.",
+        "operationId": "updateLoan",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "loanId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoanRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseLoanChanged"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
+          }
+        },
+        "tags": [
+          "loans"
+        ]
+      }
+    },
+    "/api/v1/loans/{loanId}/apply": {
+      "post": {
+        "description": "Changes the imported lines that the loan's rules are about, once the user confirmed how many. 409 when the number is no longer importedLines.",
+        "operationId": "applyLoanToImportedLines",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "loanId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplyRuleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseLoanChanged"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
+          }
+        },
+        "tags": [
+          "loans"
+        ]
+      }
+    },
+    "/api/v1/loans/{loanId}/payments/{lineId}/cost": {
+      "put": {
+        "description": "Says what part of a repayment was interest or a fee. No kind and no month's total changes.",
+        "operationId": "setRepaymentCost",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "loanId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "lineId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RepaymentCostRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseLoan"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No access token, or it is invalid or expired."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`."
+          }
+        },
+        "tags": [
+          "loans"
+        ]
+      }
+    },
     "/api/v1/part-of-options": {
       "get": {
         "operationId": "getPartOfOptions",
@@ -10040,6 +11089,12 @@
     },
     {
       "name": "groups"
+    },
+    {
+      "name": "income-sources"
+    },
+    {
+      "name": "loans"
     },
     {
       "name": "part-of-options"

@@ -29,6 +29,7 @@ const chama: Group = {
   hasDividends: false,
   members: [],
   importedLines: 0,
+  importedLinesToChange: 0,
 };
 
 function mock(groups: Group[]) {

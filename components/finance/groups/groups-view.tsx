@@ -20,6 +20,7 @@ import { useAccounts } from '@/lib/query/use-accounts';
 import { useApplyGroup, useDeleteGroup, useGroups, useSaveGroup } from '@/lib/query/use-groups';
 import { GroupCard } from './group-card';
 import { GroupFormFields } from './group-form';
+import { CategoriesView } from './categories-view';
 import { blankGroup, toForm, toRequest, type GroupForm } from './group-model';
 
 const lines = (n: number) => `${n} imported ${n === 1 ? 'line' : 'lines'}`;
@@ -42,6 +43,7 @@ export function GroupsView() {
   /** Imported lines a saved group's rules would change, waiting for the user's word. */
   const [confirm, setConfirm] = useState<{ id: string; importedLines: number }>();
   const [first] = useState(blankGroup);
+  const [tab, setTab] = useState<'groups' | 'categories'>('groups');
 
   const saved: Group[] = groups.data ?? [];
   const ids = [...saved.map((g) => g.id), ...added];
@@ -136,7 +138,31 @@ export function GroupsView() {
         </p>
       </div>
 
-      {groups.isPending ? (
+      <div role="tablist" aria-label="Groups and categories" className="flex gap-1 border-b">
+        {(
+          [
+            ['groups', 'Groups'],
+            ['categories', 'Categories and rules'],
+          ] as const
+        ).map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            aria-selected={tab === key}
+            onClick={() => setTab(key)}
+            className={`-mb-px min-h-10 border-b-2 px-3 text-sm font-semibold ${
+              tab === key ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground'
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'categories' ? (
+        <CategoriesView />
+      ) : groups.isPending ? (
         <p role="status" className="text-sm text-muted-foreground">
           Loading your groups…
         </p>
