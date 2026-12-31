@@ -89,9 +89,17 @@ export function useSubmitTransactions(documentId: string) {
   
   return useMutation({
     mutationFn: (request: SelectTransactionsRequest) => submitSelectedTransactions(documentId, request),
-    onSuccess: () => {
+    onSuccess: (result, { selectedTransactions }) => {
       queryClient.invalidateQueries({ queryKey: ['documents'] });
-      toast.success('Transactions imported successfully.');
+      const skipped = result.skipped ?? 0;
+      if (skipped === 0) {
+        toast.success('Transactions imported successfully.');
+        return;
+      }
+      // No count of what was imported: the response has none, and lines imported before aren't in `skipped`.
+      const reason = `${skipped} ${skipped === 1 ? 'line was' : 'lines were'} skipped: already imported from another statement.`;
+      if (skipped >= selectedTransactions.length) toast.info(`Nothing was imported. ${reason}`);
+      else toast.success(`Transactions imported. ${reason}`);
     },
     onError: (error: ApiError) => {
       toast.error(getErrorMessage(error, 'Failed to import transactions.'));
