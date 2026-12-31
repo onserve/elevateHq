@@ -23,6 +23,18 @@ export default async function FinancePage({
   // 1. Unwrap searchParams (Next.js 15 requirement)
   const params = await searchParams;
 
+  const { meaning, overview } = await getFeatures();
+
+  if (overview) {
+    return (
+      <div className="flex min-h-full flex-col gap-6 p-4 sm:p-8">
+        <FinanceOverview month={params.month} groupsLink={meaning === true}>
+          {meaning && <FinanceGroups className="mb-0" />}
+        </FinanceOverview>
+      </div>
+    );
+  }
+
   // 2. Parse pagination params
   const page = params.page ? parseInt(params.page) : 0;
   const size = params.size ? parseInt(params.size) : 50;
@@ -37,20 +49,6 @@ export default async function FinancePage({
     startDate: params.startDate,
     endDate: params.endDate,
   });
-
-  const { meaning, overview } = await getFeatures();
-
-  if (overview) {
-    return (
-      <div className="flex min-h-full flex-col gap-6 p-4 sm:p-8">
-        <FinanceOverview month={params.month} groupsLink={meaning === true} />
-        {meaning && <FinanceGroups />}
-        <div id="transactions">
-          <TransactionList initialData={initialData} totals={false} />
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="min-h-full p-8">

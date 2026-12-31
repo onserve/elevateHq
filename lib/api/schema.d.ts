@@ -396,6 +396,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/loans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The loan cards: what is owed and how it is going now, and what borrowing cost in the month. */
+        get: operations["getLoanCards"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/map": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Where a month's money came from and where it went. Both sides are equal, and group money is apart from the user's own. */
+        get: operations["getMoneyMap"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/finance/summary": {
         parameters: {
             query?: never;
@@ -1834,10 +1868,22 @@ export interface components {
             data?: components["schemas"]["Loan"];
             message?: string;
         };
+        ApiResponseLoanCards: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["LoanCards"];
+            message?: string;
+        };
         ApiResponseLoanChanged: {
             /** Format: int32 */
             code?: number;
             data?: components["schemas"]["LoanChanged"];
+            message?: string;
+        };
+        ApiResponseMoneyMap: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["MoneyMap"];
             message?: string;
         };
         ApiResponseMonthBreakdown: {
@@ -2976,6 +3022,57 @@ export interface components {
             name: string;
             numberLast4?: string;
         };
+        LoanCard: {
+            /** @description What the user said it was, else what was paid out; null when neither is known */
+            borrowed?: number;
+            /**
+             * Format: date
+             * @description When it was paid out, as the user said, else by its first payout
+             */
+            borrowedOn?: string;
+            /** @description Interest and fees inside the month's repayments, as far as known */
+            costInMonth: number;
+            /** Format: date */
+            dueOn?: string;
+            feeAmount?: number;
+            /** @description Whether the user described a later loan of this lender */
+            followedByAnother: boolean;
+            /** @description In % of the principal, for the whole loan */
+            interestRate?: number;
+            /** @enum {string} */
+            lenderType: "LOAN_APP" | "SACCO" | "GROUP" | "BANK" | "OTHER";
+            /** @description Null when the loan before of this lender had the same limit, or none is known */
+            limitChange?: components["schemas"]["LoanLimitChange"];
+            /** Format: uuid */
+            loanId: string;
+            name: string;
+            /** @description Null when it isn't known. Its day can have passed */
+            nextPayment?: components["schemas"]["NextLoanPayment"];
+            /** @description As on the loan itself; null when it isn't known */
+            owed?: number;
+            /** @description The latest payout found on one of the user's own statements */
+            paidOut?: components["schemas"]["LoanPaidOut"];
+            /** @enum {string} */
+            status: "ACTIVE" | "PAID_OFF";
+            /**
+             * Format: int32
+             * @description How many loans of this lender in a row, up to this one, were repaid by their due date. Those without a due date don't count
+             */
+            timesRepaidOnTime: number;
+        };
+        LoanCards: {
+            /** @description Interest and fees inside the month's repayments, of all loans */
+            costInMonth: number;
+            /**
+             * Format: int32
+             * @description How many repayments of the month have a cost that isn't known, so it is not in costInMonth
+             */
+            costsNotKnown: number;
+            /** @description The active ones first, then the latest described first */
+            loans: components["schemas"]["LoanCard"][];
+            /** @example 2026-11 */
+            month: string;
+        };
         LoanChanged: {
             /**
              * Format: int64
@@ -2988,6 +3085,17 @@ export interface components {
             /** Format: uuid */
             id: string;
             name: string;
+        };
+        LoanLimitChange: {
+            from: number;
+            to: number;
+        };
+        LoanPaidOut: {
+            /** @description Null when it isn't known whose statement it is */
+            accountName?: string;
+            amount: number;
+            /** Format: date */
+            on: string;
         };
         LoanPayment: {
             /** @description The account of that statement: where it was paid out, or repaid from */
@@ -3004,6 +3112,8 @@ export interface components {
             description?: string;
             /** Format: uuid */
             lineId: string;
+            /** @description Whether only the lender's statement shows it, so that the user's own account isn't known */
+            onLendersStatement: boolean;
             /** Format: uuid */
             statementId: string;
             /** @enum {string} */
@@ -3063,6 +3173,50 @@ export interface components {
             modelType?: "RAG_AGENT" | "EMBEDDING" | "EXTRACTION";
             /** Format: int64 */
             outputTokens?: number;
+        };
+        MoneyMap: {
+            /** @description Not on the map: borrowed, which is not income */
+            borrowed: number;
+            /** @description Money of groups, which is not the user's */
+            groupMoney: components["schemas"]["MoneyMapFlows"];
+            /** @example 2026-11 */
+            month: string;
+            /** @description Not on the map: between the user's own accounts */
+            moved: number;
+            /** @description The user's own money */
+            yours: components["schemas"]["MoneyMapFlows"];
+        };
+        MoneyMapBand: {
+            /** @description More than zero */
+            amount: number;
+            /** @description Such as Dividends, for income that is not from work */
+            category?: string;
+            /**
+             * Format: uuid
+             * @description For group money, and income from a group
+             */
+            groupId?: string;
+            /**
+             * Format: uuid
+             * @description For income from the user's work
+             */
+            incomeSourceId?: string;
+            /** @enum {string} */
+            incomeSourceType?: "EMPLOYMENT" | "GIG" | "BUSINESS";
+            /** @description For a group's pot: the account where the user said its money is kept */
+            keptIn?: string;
+            /** @enum {string} */
+            kind: "INCOME" | "SAVINGS_PAID_BACK" | "REFUNDS" | "FROM_BALANCE" | "SPENT" | "SAVED" | "LOAN_REPAYMENTS" | "STILL_IN_ACCOUNTS" | "GROUP_MEMBERS" | "GROUP_FROM_POT" | "GROUP_WENT_OUT" | "GROUP_TO_POT";
+            /** @description Of the income or the group. Null for the other kinds, and when it isn't known which group it is */
+            name?: string;
+        };
+        /** @description Both sides add up to the total */
+        MoneyMapFlows: {
+            /** @description In the order to show. Without bands that are zero */
+            from: components["schemas"]["MoneyMapBand"][];
+            /** @description In the order to show. Without bands that are zero */
+            to: components["schemas"]["MoneyMapBand"][];
+            total: number;
         };
         MoneyNotSure: {
             in: number;
@@ -3142,6 +3296,13 @@ export interface components {
             spent: number;
             /** @description Earned, group money in, borrowed and moved */
             statementsAddUpTo: number;
+        };
+        NextLoanPayment: {
+            amount: number;
+            /** @description Whether it is expected from the two repayments before, and not described by the user */
+            expected: boolean;
+            /** Format: date */
+            on: string;
         };
         OwedOnLoans: {
             amount: number;
@@ -5111,6 +5272,88 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiResponseAccountComparison"];
+                };
+            };
+            /** @description No access token, or it is invalid or expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    getLoanCards: {
+        parameters: {
+            query?: {
+                /** @description The last finished month with imported lines when it is not sent */
+                month?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseLoanCards"];
+                };
+            };
+            /** @description No access token, or it is invalid or expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    getMoneyMap: {
+        parameters: {
+            query?: {
+                /** @description The last finished month with imported lines when it is not sent */
+                month?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseMoneyMap"];
                 };
             };
             /** @description No access token, or it is invalid or expired. */

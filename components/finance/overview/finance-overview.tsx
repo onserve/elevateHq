@@ -1,10 +1,13 @@
 import { Users } from 'lucide-react';
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
-import { getMonthBreakdown, getMonthSummary } from '@/lib/api/service/overview-service';
+import { getLoanCards, getMonthBreakdown, getMonthSummary } from '@/lib/api/service/overview-service';
 import { cn } from '@/lib/utils';
+import { Breakdown } from './breakdown';
 import { Figures } from './figures';
 import { monthName } from './format';
+import { Loans } from './loans';
 import { MoneyChart } from './money-chart';
 
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -16,8 +19,12 @@ function neighbours(months: string[], chosen: string) {
   return all.slice(Math.max(0, at - 1), at + 2);
 }
 
-/** The top of the new Finance page: the month, its five figures and the six-month chart. */
-export async function FinanceOverview({ month, groupsLink }: { month?: string; groupsLink: boolean }) {
+/** The new Finance page: the month's figures, chart, income, spending and loans. `children` are the group cards. */
+export async function FinanceOverview({ month, groupsLink, children }: {
+  month?: string;
+  groupsLink: boolean;
+  children?: ReactNode;
+}) {
   // An address with something else in it opens the default month.
   const asked = month && MONTH.test(month) ? month : undefined;
   const summary = await getMonthSummary(asked);
@@ -35,13 +42,17 @@ export async function FinanceOverview({ month, groupsLink }: { month?: string; g
           <Button asChild>
             <Link href="/statements">Upload a statement</Link>
           </Button>
+          <Link href="/finance/transactions" className="text-sm font-medium underline">
+            All transactions
+          </Link>
         </section>
+        {children}
       </>
     );
   }
 
   // The same month as the summary, so both agree when the address had none.
-  const breakdown = await getMonthBreakdown(summary.month);
+  const [breakdown, loans] = await Promise.all([getMonthBreakdown(summary.month), getLoanCards(summary.month)]);
   const shown = neighbours(summary.months, summary.month);
   const otherYears = new Set(shown.map((m) => m.slice(0, 4))).size > 1;
   const name = monthName(summary.month);
@@ -75,7 +86,7 @@ export async function FinanceOverview({ month, groupsLink }: { month?: string; g
             ))}
           </nav>
           <Button asChild variant="outline">
-            <a href="#transactions">All transactions</a>
+            <Link href="/finance/transactions">All transactions</Link>
           </Button>
           {groupsLink && (
             <Button asChild variant="outline">
@@ -89,6 +100,9 @@ export async function FinanceOverview({ month, groupsLink }: { month?: string; g
       </div>
       <Figures summary={summary} income={breakdown.income} />
       <MoneyChart key={summary.month} series={breakdown.series} />
+      <Breakdown summary={summary} income={breakdown.income} spending={breakdown.spending} />
+      {children}
+      <Loans cards={loans} />
     </>
   );
 }

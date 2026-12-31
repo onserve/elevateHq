@@ -19,3 +19,28 @@ export async function getMonthBreakdown(month?: string): Promise<NonNullable<Api
   const response = await serverApi.get<ApiData<'getMonthBreakdown'>>(`/finance/breakdown${query(month)}`);
   return response.data as NonNullable<ApiData<'getMonthBreakdown'>>;
 }
+
+export type SpendingRow = Schema<'SpendingRow'>;
+export type LoanCards = Schema<'LoanCards'>;
+export type LoanCard = Schema<'LoanCard'>;
+export type FinanceLine = Schema<'FinanceListItem'>;
+
+export async function getLoanCards(month?: string): Promise<LoanCards> {
+  const response = await serverApi.get<ApiData<'getLoanCards'>>(`/finance/loans${query(month)}`);
+  return response.data as LoanCards;
+}
+
+export interface LinePage {
+  content: FinanceLine[];
+  totalPages: number;
+  totalElements: number;
+}
+
+/** Without a month or kind the backend lists income and spending, with those typed by hand. */
+export async function getFinanceLines(filters: { month?: string; kind?: string; page: number }): Promise<LinePage> {
+  const params = new URLSearchParams({ page: String(filters.page), size: '20', sort: 'txnDate,desc' });
+  if (filters.month) params.set('month', filters.month);
+  if (filters.kind) params.set('kind', filters.kind);
+  const response = await serverApi.get<LinePage>(`/finance?${params}`);
+  return response.data as LinePage;
+}
