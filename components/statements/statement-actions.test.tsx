@@ -361,3 +361,32 @@ describe('Statements actions', () => {
     expect(within(row).getByRole('button', { name: 'Delete' })).toBeInTheDocument();
   });
 });
+
+describe('Deleting a statement', () => {
+  it.each([
+    [0, 'The file is removed for good.'],
+    [1, 'The file is removed for good, and so is the 1 transaction imported from it into Finance. This cannot be undone.'],
+    [12, 'The file is removed for good, and so are the 12 transactions imported from it into Finance. This cannot be undone.'],
+  ])('warns about the imported lines (%i)', async (importedTransactions, warning) => {
+    mock({ current: account({ statements: [statement({ status: 'FAILED', importedTransactions, failureReason: 'NO_TEXT' })] }) });
+    const { user } = show();
+
+    expect(await screen.findByText('(no text could be read from it)')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+
+    expect(screen.getByRole('alertdialog')).toHaveTextContent(warning);
+  });
+});
+
+describe('A file that is not under an account', () => {
+  it.each([
+    ['NO_TEXT', 'no text could be read from it'],
+    ['FILE_MISSING', 'the file is missing'],
+  ] as const)('says why it was not read (%s)', async (failureReason, words) => {
+    mock({ current: { groups: [], statementsWithoutAccount: [statement({ status: 'FAILED', failureReason })] } });
+    show();
+
+    const section = await screen.findByRole('region', { name: 'Not filed under an account' });
+    expect(within(section).getByText(words)).toBeInTheDocument();
+  });
+});

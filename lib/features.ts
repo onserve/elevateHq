@@ -8,6 +8,8 @@
 export interface Features {
   projects: boolean;
   tasks: boolean;
+  /** The new statement, account and groups screens. Left out when off. */
+  meaning?: boolean;
 }
 
 export type FeatureName = keyof Features;
@@ -21,5 +23,6 @@ export function toFeatures(data: unknown): Features {
   return {
     projects: body.projects === true,
     tasks: body.tasks === true,
+    ...(body.meaning === true && { meaning: true }),
   };
 }

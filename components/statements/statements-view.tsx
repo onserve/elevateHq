@@ -14,7 +14,7 @@ import { isReading, useAccounts } from '@/lib/query/use-accounts';
 import { useGoogleStatus } from '@/lib/query/use-integration';
 import { timeAgo } from '@/lib/time-ago';
 import { AccountGroups, isNewAccount } from './account-groups';
-import { checkReason, dayMonth, needsCheck, readingText, TYPE_LABELS } from './format';
+import { checkReason, dayMonth, failureText, needsCheck, readingText, TYPE_LABELS } from './format';
 import { OtherDocuments } from './other-documents';
 import { DeleteStatement, FailedStatementActions, UnlockStatement } from './statement-actions';
 
@@ -212,6 +212,9 @@ function Accounts({
                       <StatusPill tone="danger">
                         {statement.status === 'FAILED' ? 'Couldn’t be read' : 'Not read, limit reached'}
                       </StatusPill>
+                      {statement.status === 'FAILED' && failureText(statement.failureReason) && (
+                        <span className="text-xs text-muted-foreground">{failureText(statement.failureReason)}</span>
+                      )}
                       <FailedStatementActions statement={statement} />
                     </span>
                   </>

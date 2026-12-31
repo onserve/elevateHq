@@ -62,7 +62,13 @@ function useStatementAction<Input>(action: (input: Input) => Promise<ActionResul
     onError: () => {
       if (failure) toast.error(failure);
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ['documents'] }),
+    // A delete also removes imported lines from Finance.
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['documents'] }),
+        queryClient.invalidateQueries({ queryKey: ['finance'] }),
+        queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
+      ]),
   });
 }
 

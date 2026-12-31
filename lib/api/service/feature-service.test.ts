@@ -1,6 +1,7 @@
 // @vitest-environment node
 // Server-only code, so the node environment: in jsdom (which has a window) Next.js picks the
 // browser version of unstable_rethrow, which does not rethrow a DynamicServerError.
+import { toFeatures } from '@/lib/features';
 import { delay } from 'msw';
 import { http, HttpResponse } from 'msw/http';
 import { DynamicServerError } from 'next/dist/client/components/hooks-server-context';
@@ -153,5 +154,15 @@ describe('requireFeature', () => {
     server.use(http.get(apiUrl('/features'), () => apiError(500, 'Database unavailable')));
 
     expect(await accessFallbackStatus(requireFeature('tasks'))).toBe(404);
+  });
+});
+
+describe('the meaning flag', () => {
+  it.each([
+    [true, true],
+    ['true', undefined],
+    [undefined, undefined],
+  ])('reads %s', (value, expected) => {
+    expect(toFeatures({ meaning: value }).meaning).toBe(expected);
   });
 });
