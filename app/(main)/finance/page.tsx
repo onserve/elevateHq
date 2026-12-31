@@ -46,7 +46,7 @@ export default async function FinancePage({
         <FinanceOverview month={params.month} groupsLink={meaning === true} />
         {meaning && <FinanceGroups />}
         <div id="transactions">
-          <TransactionList initialData={initialData} />
+          <TransactionList initialData={initialData} totals={false} />
         </div>
       </div>
     );

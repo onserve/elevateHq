@@ -94,7 +94,7 @@ describe('FinanceOverview', () => {
       '3-month average 41,500',
       'KES 18,000',
       'KES 38,300',
-      'On 2 loans',
+      'On 2 loans, as of now',
       'KES 184,000',
       'The Olals group’s, not yours',
     ]) {
@@ -131,6 +131,19 @@ describe('FinanceOverview', () => {
     expect(figures).toHaveTextContent('Left out: Dollar account (USD).');
     expect(figures).toHaveTextContent('Not known for Chama');
     expect(figures).toHaveTextContent('1 loan not known');
+  });
+
+  it.each([
+    [{ amount: 0, loans: 0, loansNotKnown: 2 }, 'Not known', '2 loans not known, as of now'],
+    [{ amount: 0, loans: 0, loansNotKnown: 0 }, '—', 'No loans recorded as owing now'],
+    [{ amount: 500, loans: 1, loansNotKnown: 1 }, 'KES 500', 'On 1 loan, 1 loan not known, as of now'],
+  ])('shows what is owed without inventing a zero: %o', async (owed, value, note) => {
+    api({ owed });
+    await show();
+
+    const [shown, noted] = within(screen.getByText('You owe').parentElement!).getAllByRole('definition');
+    expect(shown).toHaveTextContent(new RegExp(`^${value}$`));
+    expect(noted).toHaveTextContent(note);
   });
 
   it('adds what statements add up to on the button, in words too', async () => {

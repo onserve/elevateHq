@@ -17,11 +17,14 @@ function sources(rows: IncomeRow[]) {
   return words.length ? capital(listed([...new Set(words)])) : 'Nothing came in';
 }
 
-function owedNote({ loans, loansNotKnown }: MonthSummary['owed']) {
+/** What is owed today, whichever month is shown. A loan with no known amount is never counted as zero. */
+function owed({ amount: total, loans, loansNotKnown }: MonthSummary['owed']) {
+  const count = (n: number) => `${n} ${n === 1 ? 'loan' : 'loans'}`;
+  if (!loans && !loansNotKnown) return { value: '—', note: 'No loans recorded as owing now' };
   const notes = [];
-  if (loans) notes.push(`On ${loans} ${loans === 1 ? 'loan' : 'loans'}`);
-  if (loansNotKnown) notes.push(`${loansNotKnown} ${loansNotKnown === 1 ? 'loan' : 'loans'} not known`);
-  return notes.join(', ') || 'No active loans';
+  if (loans) notes.push(`On ${count(loans)}`);
+  if (loansNotKnown) notes.push(`${count(loansNotKnown)} not known`);
+  return { value: loans ? formatMoney(total) : 'Not known', note: `${notes.join(', ')}, as of now` };
 }
 
 function groupMoney({ amount: held, groups, groupsNotKnown }: MonthSummary['groupMoney']) {
@@ -35,6 +38,7 @@ function groupMoney({ amount: held, groups, groupsNotKnown }: MonthSummary['grou
 export function Figures({ summary, income }: { summary: MonthSummary; income: IncomeRow[] }) {
   const { averageSpent, borrowed, moved, linesToReview, notSure, leftOut, savingsPaidBack } = summary;
   const group = groupMoney(summary.groupMoney);
+  const debt = owed(summary.owed);
   const figures = [
     { label: 'Earned', value: formatMoney(summary.earned), note: sources(income), bar: 'bg-emerald-600' },
     {
@@ -49,7 +53,7 @@ export function Figures({ summary, income }: { summary: MonthSummary; income: In
       note: savingsPaidBack > 0 ? `${amount(savingsPaidBack)} of savings paid back` : 'Money you put aside',
       bar: 'bg-blue-600',
     },
-    { label: 'You owe', value: formatMoney(summary.owed.amount), note: owedNote(summary.owed), bar: 'bg-orange-600' },
+    { label: 'You owe', value: debt.value, note: debt.note, bar: 'bg-orange-600' },
     { label: 'Group money you look after', value: group.value, note: group.note, bar: 'bg-violet-600' },
   ];
 
