@@ -329,7 +329,15 @@ describe('Statement side panel', () => {
 describe('a question about a group member', () => {
   const asked: StatementLine = {
     ...rent,
-    question: { id: 'q9', type: 'GROUP_MEMBER', status: 'OPEN', prompt: 'Is M. Achieng in The Olals group?' },
+    question: {
+      id: 'q9',
+      type: 'GROUP_MEMBER',
+      status: 'OPEN',
+      prompt: 'Is M. Achieng in The Olals group?',
+      askedAt: '2026-12-02T08:00:00Z',
+      lineId: rent.id!,
+      statementId: 's1',
+    },
   };
 
   it('sends the answer', async () => {
@@ -337,5 +345,19 @@ describe('a question about a group member', () => {
     renderWithProviders(<StatementReview statementId="s1" />, { session: testSession() });
     (await screen.findByRole('button', { name: 'No, it is mine' })).click();
     await waitFor(() => expect(sent).toContainEqual({ path: 'POST /questions/q9/answer-member', body: { member: false } }));
+  });
+
+  it('asks about the imported lines the answer’s rule matches', async () => {
+    const success = vi.spyOn(toast, 'success');
+    mock({ lines: [asked] });
+    server.use(
+      http.post(apiUrl('/questions/q9/answer-member'), () =>
+        apiOk({ question: asked.question, rule: { id: 'r1', linesLabelled: 2, importedLines: 3 } }),
+      ),
+    );
+    const { user } = renderWithProviders(<StatementReview statementId="s1" />, { session: testSession() });
+    await user.click(await screen.findByRole('button', { name: 'Yes, a member' }));
+    expect(await screen.findByRole('alertdialog', { name: 'Also change 3 imported transactions?' })).toBeInTheDocument();
+    expect(success).toHaveBeenCalledWith('2 other lines to review labelled too.');
   });
 });

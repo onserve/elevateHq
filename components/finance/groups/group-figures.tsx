@@ -12,16 +12,21 @@ export const monthLong = (month: string) =>
 export interface Row {
   label: string;
   value: string;
+  /** A loan's figure is what is owed now, whatever the month. */
+  owedNow?: boolean;
 }
 
 /** The figures as label and value; also the group's steps in the side panel. Nothing is shown for a nil amount. */
 export function figureRows(figures: GroupFigures, treasurer: boolean, keptIn?: string): Row[] {
   const month = figures.month ? monthLong(figures.month) : 'the month';
   const rows: (Row | false | undefined)[] = [
+    // Nothing expected on any statement: "0 of 0" says nothing, but money that did arrive is shown.
     treasurer &&
-      !!figures.collected && {
+      !!(figures.collected?.expected || figures.collected?.amount) && {
         label: `Collected in ${month}`,
-        value: `${amount(figures.collected.amount)} of ${amount(figures.collected.expected)}`,
+        value: figures.collected.expected
+          ? `${amount(figures.collected.amount)} of ${amount(figures.collected.expected)}`
+          : amount(figures.collected.amount),
       },
     !!figures.putIn && { label: `You put in, ${month}`, value: amount(figures.putIn) },
     !!figures.received && { label: `You received, ${month}`, value: amount(figures.received) },
@@ -37,7 +42,8 @@ export function figureRows(figures: GroupFigures, treasurer: boolean, keptIn?: s
     },
     ...(figures.loans ?? []).map((loan) => ({
       label: `${loan.name}${loan.dueOn ? `, due ${day(loan.dueOn)}` : ''}`,
-      value: amount(loan.owed),
+      value: loan.owed == null ? 'Not known' : amount(loan.owed),
+      owedNow: true,
     })),
     ...(figures.myTurns ?? [])
       .filter((turn) => !!turn.receivedOn)
@@ -47,7 +53,7 @@ export function figureRows(figures: GroupFigures, treasurer: boolean, keptIn?: s
 }
 
 const names = (list: { name?: string; amount?: number }[]) =>
-  list.map((m) => `${m.name} ${amount(m.amount)}`).join(' · ');
+  list.map((m) => `${m.name ?? 'People not known as members'} ${amount(m.amount)}`).join(' · ');
 
 /** What the statements show for one group. */
 export function GroupSeen({
@@ -68,13 +74,16 @@ export function GroupSeen({
   const behind = collected?.behind ?? [];
   const unclear = collected?.unclear ?? [];
   const waiting = figures.linesToReview ?? 0;
+  const notNamed = collected?.membersNotNamed ?? 0;
+  // The last few periods an imported statement covers, or any money arrived in.
+  const charts = (treasurer ? (collected?.contributions ?? []) : []).map((contribution) =>
+    (contribution.periods ?? []).filter((p) => p.onStatements || p.collected).slice(-6),
+  );
+  const nothingSeen = !rows.length && !unclear.length && charts.every((periods) => !periods.length);
 
   return (
     <>
-      {treasurer &&
-        collected?.contributions?.map((contribution, i) => {
-          // The last few periods an imported statement covers, or any money arrived in.
-          const periods = (contribution.periods ?? []).filter((p) => p.onStatements || p.collected).slice(-6);
+      {charts.map((periods, i) => {
           if (!periods.length) return null;
           const per = PER[frequencies[i] ?? 'MONTHLY'];
           const expected = periods[periods.length - 1].expected ?? 0;
@@ -105,7 +114,7 @@ export function GroupSeen({
             </div>
           );
         })}
-      {treasurer && (behind.length > 0 || unclear.length > 0) && (
+      {treasurer && (behind.length > 0 || unclear.length > 0 || notNamed > 0) && (
         <div className="text-[13px]">
           {behind.length > 0 && (
             <p>
@@ -119,9 +128,15 @@ export function GroupSeen({
               {names(unclear)}
             </p>
           )}
+          {notNamed > 0 && (
+            <p>
+              {notNamed === 1 ? '1 member is' : `${notNamed} members are`} not known by name, so we can’t tell whether
+              they are behind.
+            </p>
+          )}
         </div>
       )}
-      {rows.length > 0 ? (
+      {rows.length > 0 && (
         <dl className="flex flex-col gap-1.5 rounded-lg bg-muted px-3.5 py-2.5 text-[13px]">
           {rows.map((row) => (
             <div key={row.label} className="flex justify-between gap-3">
@@ -130,7 +145,8 @@ export function GroupSeen({
             </div>
           ))}
         </dl>
-      ) : (
+      )}
+      {nothingSeen && (
         <p className="rounded-lg bg-muted px-3.5 py-2.5 text-[13px]">Payments found on your statements will show here.</p>
       )}
       {waiting > 0 && (

@@ -56,6 +56,48 @@ describe('FinanceGroups', () => {
     expect(card).toHaveTextContent('2 payments are still to review');
   });
 
+  const show = async (changed: object) => {
+    groups([olals]);
+    server.use(
+      http.get(apiUrl('/groups/figures'), () => apiOk({ month: '2026-11', groups: [{ ...figures, ...changed }] })),
+    );
+    render();
+    return screen.findByRole('article', { name: 'Group card' });
+  };
+
+  it('names those not known as members, and a loan whose amount is not known', async () => {
+    const card = await show({
+      collected: { ...figures.collected, unclear: [{ amount: 4000 }], membersNotNamed: 2 },
+      loans: [{ id: 'l1', name: 'Group loan' }],
+    });
+    await within(card).findByText('43,000 of 45,000');
+    expect(card).toHaveTextContent('Paid, but not counted as a contribution: People not known as members 4,000');
+    expect(card).toHaveTextContent('2 members are not known by name');
+    expect(card).toHaveTextContent('Group loanNot known');
+  });
+
+  const nothing = {
+    collected: { amount: 0, expected: 0, behind: [], unclear: [], contributions: [], membersNotNamed: 0 },
+    sentToKeptIn: 0,
+    pot: undefined,
+    linesToReview: 1,
+  };
+
+  it('does not show 0 of 0 when nothing is expected yet', async () => {
+    const card = await show(nothing);
+    await within(card).findByText('1 payment is still to review, so not in these figures.', { exact: false });
+    expect(card).not.toHaveTextContent('0 of 0');
+    expect(card).toHaveTextContent('Payments found on your statements will show here.');
+  });
+
+  it('does not say nothing was found when money arrived off statements', async () => {
+    const periods = [{ number: 1, startsOn: '2026-11-01', collected: 500, expected: 9000, onStatements: false }];
+    const card = await show({ ...nothing, collected: { ...nothing.collected, contributions: [{ periods }] } });
+    await within(card).findByRole('img', { name: /Collected each week: 1 Nov 500/ });
+    expect(card).not.toHaveTextContent('0 of 0');
+    expect(card).not.toHaveTextContent('will show here');
+  });
+
   it('keeps the cards when the figures cannot be loaded', async () => {
     groups([olals]);
     server.use(http.get(apiUrl('/groups/figures'), () => apiError(400, 'Bad month')));

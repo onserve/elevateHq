@@ -92,7 +92,7 @@ function GroupSteps({ id, month }: { id: string; month: string }) {
   return rows.length ? (
     <Steps
       title={`${group.data.name} in ${monthLong(month)}`}
-      steps={rows.map((row) => ({ key: row.label, what: row.label, value: row.value }))}
+      steps={rows.map((row) => ({ key: row.label, what: row.owedNow ? `${row.label}, owed now` : row.label, value: row.value }))}
     />
   ) : null;
 }
