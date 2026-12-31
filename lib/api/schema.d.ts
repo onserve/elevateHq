@@ -552,6 +552,93 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The oldest first. */
+        get: operations["getGroups"];
+        put?: never;
+        /** @description Its description becomes rules, which label the lines to review on every statement. Imported lines wait for POST /groups/{id}/apply. */
+        post: operations["createGroup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/groups/{groupId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getGroup"];
+        /** @description Replaces the description; members stay. Its rules follow: lines to review change at once, imported lines wait for POST /groups/{id}/apply. A rule the user removed stays away unless its part of the description changed. */
+        put: operations["updateGroup"];
+        post?: never;
+        /** @description Deletes the group and its rules. No transaction is part of it any more. Lines to review that its rules labelled go back to Not sure yet, or to what another rule says; its imported lines do so only when importedLines gives their number, which the user confirmed (409 when it is no longer so). */
+        delete: operations["deleteGroup"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/groups/{groupId}/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Changes the imported lines that the group's rules are about, once the user confirmed how many. 409 when the number is no longer importedLines. */
+        post: operations["applyGroupToImportedLines"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/groups/{groupId}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Adds someone who pays into a group the user is treasurer of. Their payments become the group's money, also when a label or answer said otherwise. 409 when they are a member already. */
+        post: operations["addGroupMember"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/groups/{groupId}/members/{memberId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Their payments to review are no longer the group's money. Imported ones keep their label. */
+        delete: operations["removeGroupMember"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/part-of-options": {
         parameters: {
             query?: never;
@@ -644,6 +731,23 @@ export interface paths {
         put?: never;
         /** @description Labels the line and makes a rule of the answer, which labels payments like it. 400 with `code` `CATEGORY_DOES_NOT_FIT` when the category is not for the kind. 409 when it is no longer open. */
         post: operations["answerQuestion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/questions/{questionId}/answer-member": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Answers a GROUP_MEMBER question. Yes makes the payer a member, and their payments the group's money. No makes the payment income, Other income. Either becomes a rule. 409 when it is no longer open. */
+        post: operations["answerMemberQuestion"];
         delete?: never;
         options?: never;
         head?: never;
@@ -835,6 +939,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/statements/{statementId}/lines/{lineId}/same-money/{otherLineId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description The user says that the line and a line of another statement are the same money, so it counts once. Both are labelled so, imported or not, unless they are saved, loan or group money already. 400 with `code` `NOT_SAME_MONEY` when they don't fit: the same amount, at most a day apart, out of one account and into another. 409 when one of them is matched with another line. */
+        put: operations["matchStatementLine"];
+        post?: never;
+        /** @description The user says that they are not the same money, which undoes their match if there is one. What it said of the lines goes, imported or not. They are not matched with each other again, but one of them may be matched with another line at once. 400 with `code` `NOT_SAME_MONEY` when they don't fit. */
+        delete: operations["undoStatementLineMatch"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tasks": {
         parameters: {
             query?: never;
@@ -891,6 +1013,23 @@ export interface paths {
             cookie?: never;
         };
         get: operations["getMyUsageSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/transfers/possible": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Pairs of lines that may be the same money but were not matched, because more than one line fits or because one is imported or labelled as income or spending. The newest first. A line can be in several. */
+        get: operations["getPossibleTransfers"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1118,6 +1257,11 @@ export interface components {
             kind: "INCOME" | "SPENDING";
             name: string;
         };
+        AddGroupMemberRequest: {
+            /** @description How they appear on statements, when that is not the name */
+            matchName?: string;
+            name: string;
+        };
         AddSenderRequest: {
             /** Format: uuid */
             integrationId?: string;
@@ -1138,6 +1282,10 @@ export interface components {
             totalTokensUsed?: number;
             /** Format: uuid */
             userId?: string;
+        };
+        AnswerMemberRequest: {
+            /** @description true: Yes, a member. false: No, it is mine */
+            member: boolean;
         };
         AnswerQuestionRequest: {
             /** Format: uuid */
@@ -1242,6 +1390,18 @@ export interface components {
             data?: components["schemas"]["GoalResponse"];
             message?: string;
         };
+        ApiResponseGroup: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["Group"];
+            message?: string;
+        };
+        ApiResponseGroupChanged: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["GroupChanged"];
+            message?: string;
+        };
         ApiResponseIntegrationStatusDto: {
             /** Format: int32 */
             code?: number;
@@ -1258,6 +1418,12 @@ export interface components {
             /** Format: int32 */
             code?: number;
             data?: components["schemas"]["LineCheckedResponse"];
+            message?: string;
+        };
+        ApiResponseLineMatchedResponse: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["LineMatchedResponse"];
             message?: string;
         };
         ApiResponseLinesChangedResponse: {
@@ -1290,10 +1456,22 @@ export interface components {
             data?: components["schemas"]["GoalOption"][];
             message?: string;
         };
+        ApiResponseListGroup: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["Group"][];
+            message?: string;
+        };
         ApiResponseListPartOfResponse: {
             /** Format: int32 */
             code?: number;
             data?: components["schemas"]["PartOfResponse"][];
+            message?: string;
+        };
+        ApiResponseListPossibleTransferResponse: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["PossibleTransferResponse"][];
             message?: string;
         };
         ApiResponseListQuestionResponse: {
@@ -1828,6 +2006,140 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
+        Group: {
+            contributions: components["schemas"]["GroupContribution"][];
+            /** Format: int32 */
+            dividendMonth?: number;
+            hasDividends: boolean;
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: int64
+             * @description How many imported lines have their label from the group's rules. Send it back to change them too when the group is deleted
+             */
+            importedLines: number;
+            keptIn?: components["schemas"]["GroupKeptIn"];
+            lendingRate?: number;
+            lends: boolean;
+            /** @description The members the app knows by name, for a group the user is treasurer of */
+            members: components["schemas"]["GroupMember"][];
+            name: string;
+            /** @enum {string} */
+            paidTo: "MY_MPESA" | "GROUP_PAYBILL" | "GROUP_BANK" | "ANOTHER_MEMBER";
+            paidToRef?: string;
+            /** @enum {string} */
+            role: "MEMBER" | "TREASURER";
+        };
+        GroupChanged: {
+            group: components["schemas"]["Group"];
+            /**
+             * Format: int64
+             * @description How many imported lines they would change. They stay as they are until the user confirms this number: POST /groups/{id}/apply
+             */
+            importedLines: number;
+            /**
+             * Format: int64
+             * @description How many lines the changed rules labelled, on all statements
+             */
+            linesLabelled: number;
+        };
+        GroupContribution: {
+            amount: number;
+            /**
+             * Format: int32
+             * @description ROTATING: whose turn it is now; null before the start and after everyone had theirs
+             */
+            currentTurn?: number;
+            /** @enum {string} */
+            frequency: "DAILY" | "WEEKLY" | "MONTHLY" | "QUARTERLY";
+            /** @description What the other members pay together: expected each time by the treasurer, or paid to whose turn it is */
+            fromTheOthers: number;
+            /**
+             * Format: date
+             * @description ROTATING: when the last member's turn is
+             */
+            lastTurnOn?: string;
+            /** Format: int32 */
+            members: number;
+            /** Format: int32 */
+            myTurn?: number;
+            /**
+             * Format: date
+             * @description ROTATING: when the user's turn is
+             */
+            myTurnOn?: string;
+            /** Format: date */
+            shareOutDate?: string;
+            /** Format: date */
+            startDate: string;
+            /** @enum {string} */
+            style: "ROTATING" | "POT";
+        };
+        GroupContributionRequest: {
+            amount: number;
+            /** @enum {string} */
+            frequency: "DAILY" | "WEEKLY" | "MONTHLY" | "QUARTERLY";
+            /**
+             * Format: int32
+             * @description How many members, the user included
+             */
+            members: number;
+            /**
+             * Format: int32
+             * @description The user's number in the order. Required for ROTATING, ignored for POT
+             */
+            myTurn?: number;
+            /**
+             * Format: date
+             * @description When a POT is shared out. Ignored for ROTATING
+             */
+            shareOutDate?: string;
+            /**
+             * Format: date
+             * @description When it started: turn 1
+             */
+            startDate: string;
+            /** @enum {string} */
+            style: "ROTATING" | "POT";
+        };
+        GroupKeptIn: {
+            /** Format: uuid */
+            accountId: string;
+            name: string;
+            numberLast4?: string;
+        };
+        GroupMember: {
+            /** Format: uuid */
+            id: string;
+            /** @description How they appear on statements */
+            matchName: string;
+            name: string;
+        };
+        GroupRequest: {
+            contributions: components["schemas"]["GroupContributionRequest"][];
+            /**
+             * Format: int32
+             * @description 1 to 12. Required when the group pays dividends, ignored otherwise
+             */
+            dividendMonth?: number;
+            hasDividends?: boolean;
+            /**
+             * Format: uuid
+             * @description The user's account the money is kept in; null when it is not in one of them
+             */
+            keptInAccountId?: string;
+            /** @description Interest in %. Required when the group lends, ignored otherwise */
+            lendingRate?: number;
+            /** @description Members can borrow from the group */
+            lends?: boolean;
+            name: string;
+            /** @enum {string} */
+            paidTo: "MY_MPESA" | "GROUP_PAYBILL" | "GROUP_BANK" | "ANOTHER_MEMBER";
+            /** @description Where exactly, as statements print it: the pay bill and account for GROUP_PAYBILL (522533 ODOCKS), the account number for GROUP_BANK, with the pay bill before it if known, or the name for ANOTHER_MEMBER. Without it fewer payments are recognised. Ignored for MY_MPESA. */
+            paidToRef?: string;
+            /** @enum {string} */
+            role: "MEMBER" | "TREASURER";
+        };
         IntegrationStatusDto: {
             email?: string;
             /** Format: uuid */
@@ -1909,6 +2221,10 @@ export interface components {
             kind?: "INCOME" | "SPENDING" | "SAVED" | "LOAN" | "GROUP_MONEY" | "MOVED" | "NOT_SURE";
             /** @enum {string} */
             state: "TO_REVIEW" | "IMPORTED";
+        };
+        LineMatchedResponse: {
+            line?: components["schemas"]["StatementLineResponse"];
+            review?: components["schemas"]["StatementReviewResponse"];
         };
         /** @description Send lineIds, or filter to take every line that matches it and not only those of one page */
         LineSelection: {
@@ -2121,6 +2437,10 @@ export interface components {
             /** @enum {string} */
             type?: "GROUP" | "LOAN" | "WORK" | "GOAL";
         };
+        PossibleTransferResponse: {
+            in?: components["schemas"]["SameMoneyLine"];
+            out?: components["schemas"]["SameMoneyLine"];
+        };
         ProjectFilterView: {
             budget?: number;
             /** Format: date-time */
@@ -2196,11 +2516,16 @@ export interface components {
             askedAt: string;
             /** @description Why it is asked, in a sentence to show */
             detail?: string;
+            /**
+             * Format: uuid
+             * @description For GROUP_MEMBER: the group it asks about. Answer with /questions/{id}/answer-member
+             */
+            groupId?: string;
             /** Format: uuid */
             id: string;
             /** Format: uuid */
             lineId: string;
-            /** @description e.g. What are your payments to NAIVAS? */
+            /** @description e.g. What are your payments to NAIVAS? or Is M. Achieng in The Olals group? */
             prompt: string;
             /**
              * Format: uuid
@@ -2289,6 +2614,37 @@ export interface components {
             originGroup?: string;
             partOf?: components["schemas"]["PartOfResponse"];
         };
+        SameMoney: {
+            /**
+             * @description Null when it is not matched
+             * @enum {string}
+             */
+            matchedBy?: "AUTO" | "USER";
+            /** @description The other line it is matched with, and counted once; null when it is not matched */
+            matchedWith?: components["schemas"]["SameMoneyLine"];
+            /** @description How it was matched, in a sentence to show; null when it is not matched */
+            note?: string;
+            /** @description Lines that may be the same money, for the user to say. Empty once it is matched */
+            possible?: components["schemas"]["SameMoneyLine"][];
+        };
+        SameMoneyLine: {
+            /** Format: uuid */
+            accountId?: string;
+            accountName?: string;
+            amount?: number;
+            /** Format: date */
+            date?: string;
+            description?: string;
+            /**
+             * @description As on its statement. On a loan's statement borrowing is a CREDIT and repaying a DEBIT
+             * @enum {string}
+             */
+            direction?: "DEBIT" | "CREDIT";
+            /** Format: uuid */
+            lineId?: string;
+            /** Format: uuid */
+            statementId?: string;
+        };
         SelectTransactionsRequest: {
             selectedTransactions: components["schemas"]["SelectedTransaction"][];
         };
@@ -2349,6 +2705,8 @@ export interface components {
             reason?: string;
             reference?: string;
             runningBalance?: number;
+            /** @description Null when no other statement has a line that can be the same money */
+            sameMoney?: components["schemas"]["SameMoney"];
             /** @enum {string} */
             state?: "TO_REVIEW" | "IMPORTED";
             /** Format: time-local */
@@ -4463,6 +4821,339 @@ export interface operations {
             };
         };
     };
+    getGroups: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseListGroup"];
+                };
+            };
+            /** @description No access token, or it is invalid or expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    createGroup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GroupRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseGroupChanged"];
+                };
+            };
+            /** @description No access token, or it is invalid or expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    getGroup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseGroup"];
+                };
+            };
+            /** @description No access token, or it is invalid or expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    updateGroup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GroupRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseGroupChanged"];
+                };
+            };
+            /** @description No access token, or it is invalid or expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    deleteGroup: {
+        parameters: {
+            query?: {
+                importedLines?: number;
+            };
+            header?: never;
+            path: {
+                groupId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No access token, or it is invalid or expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    applyGroupToImportedLines: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplyRuleRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseGroupChanged"];
+                };
+            };
+            /** @description No access token, or it is invalid or expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    addGroupMember: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddGroupMemberRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseGroupChanged"];
+                };
+            };
+            /** @description No access token, or it is invalid or expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    removeGroupMember: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+                memberId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseGroupChanged"];
+                };
+            };
+            /** @description No access token, or it is invalid or expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     getPartOfOptions: {
         parameters: {
             query?: never;
@@ -4805,6 +5496,50 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["AnswerQuestionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseQuestionAnsweredResponse"];
+                };
+            };
+            /** @description No access token, or it is invalid or expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    answerMemberQuestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                questionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnswerMemberRequest"];
             };
         };
         responses: {
@@ -5347,6 +6082,90 @@ export interface operations {
             };
         };
     };
+    matchStatementLine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                statementId: string;
+                lineId: string;
+                otherLineId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseLineMatchedResponse"];
+                };
+            };
+            /** @description No access token, or it is invalid or expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    undoStatementLineMatch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                statementId: string;
+                lineId: string;
+                otherLineId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseLineMatchedResponse"];
+                };
+            };
+            /** @description No access token, or it is invalid or expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     getTasksPaginated: {
         parameters: {
             query?: {
@@ -5619,6 +6438,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiResponseUserTokenSummaryDto"];
+                };
+            };
+            /** @description No access token, or it is invalid or expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Any other error (400, 404, 409, 500, ...). A 400 may list `fieldErrors`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    getPossibleTransfers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseListPossibleTransferResponse"];
                 };
             };
             /** @description No access token, or it is invalid or expired. */
