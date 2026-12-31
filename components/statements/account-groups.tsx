@@ -32,7 +32,15 @@ export function isNewAccount(account: Account) {
 
 type Renaming = { renaming: string | null; onRenaming: (id: string | null) => void };
 
-export function AccountGroups({ groups, renaming, onRenaming }: { groups: Group[] } & Renaming) {
+/** Left out while comparing is off. */
+type Compare = { ticked: string[]; onToggle: (id: string) => void };
+
+export function AccountGroups({
+  groups,
+  renaming,
+  onRenaming,
+  compare,
+}: { groups: Group[]; compare?: Compare } & Renaming) {
   return (
     <div className="grid gap-6 xl:grid-cols-2">
       {TYPES.map((type) => {
@@ -61,6 +69,7 @@ export function AccountGroups({ groups, renaming, onRenaming }: { groups: Group[
                   account={account}
                   renaming={!!account.id && renaming === account.id}
                   onRenaming={onRenaming}
+                  compare={compare}
                 />
               ))}
             </div>
@@ -75,10 +84,12 @@ function AccountCard({
   account,
   renaming,
   onRenaming,
+  compare,
 }: {
   account: Account;
   renaming: boolean;
   onRenaming: Renaming['onRenaming'];
+  compare?: Compare;
 }) {
   const { meaning } = useFeatures();
   // The API sends the latest first; the board reads left to right in time.
@@ -144,15 +155,29 @@ function AccountCard({
         </p>
       ))}
 
-      {meaning && account.id && (
-        <Link
-          href={`/statements/accounts/${account.id}`}
-          className="self-start text-sm font-medium text-primary underline-offset-4 hover:underline"
-          aria-label={`Open account ${account.displayName}`}
-        >
-          Open account
-        </Link>
-      )}
+      <div className="flex flex-wrap items-center justify-between gap-3 empty:hidden">
+        {compare && account.id && (
+          <label className="flex min-h-9 cursor-pointer items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              className="size-[18px] cursor-pointer accent-[#005d2d]"
+              aria-label={`Compare ${account.displayName}`}
+              checked={compare.ticked.includes(account.id)}
+              onChange={() => compare.onToggle(account.id!)}
+            />
+            Compare
+          </label>
+        )}
+        {meaning && account.id && (
+          <Link
+            href={`/statements/accounts/${account.id}`}
+            className="ml-auto text-sm font-medium text-primary underline-offset-4 hover:underline"
+            aria-label={`Open account ${account.displayName}`}
+          >
+            Open account
+          </Link>
+        )}
+      </div>
     </article>
   );
 }

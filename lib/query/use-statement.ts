@@ -38,8 +38,14 @@ export function useMoveLines(id: string) {
       moveLines(id, to, selection),
     onSuccess: (result, { to }) => {
       if (result.ok) {
-        const lines = `${result.changed} ${result.changed === 1 ? 'transaction' : 'transactions'}`;
-        toast.success(to === 'import' ? `${lines} imported into Finance.` : `${lines} moved back to review.`);
+        const count = (n: number) => `${n} ${n === 1 ? 'transaction' : 'transactions'}`;
+        const { changed, skipped } = result;
+        const were = skipped === 1 ? 'was' : 'were';
+        const elsewhere = 'already imported from another statement of this account';
+        if (to !== 'import') toast.success(`${count(changed)} moved back to review.`);
+        else if (!skipped) toast.success(`${count(changed)} imported into Finance.`);
+        else if (changed) toast.success(`${count(changed)} imported into Finance. ${skipped} ${were} skipped: ${elsewhere}.`);
+        else toast.info(`Nothing imported. ${count(skipped)} ${were} ${elsewhere}.`);
       } else if (result.status === 409) {
         toast.error('The lines changed since you selected them. Check the list and select again.');
       } else {

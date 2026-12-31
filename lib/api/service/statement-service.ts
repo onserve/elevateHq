@@ -52,7 +52,7 @@ export async function getStatementLines(id: string, query: LinesQuery): Promise<
   return response.data;
 }
 
-export type MoveResult = { ok: true; changed: number } | { ok: false; status: number; message?: string };
+export type MoveResult = { ok: true; changed: number; skipped: number } | { ok: false; status: number; message?: string };
 
 /** Imports the selected lines, or moves them back to review. Refusals are returned, not thrown. */
 export async function moveLines(
@@ -66,6 +66,7 @@ export async function moveLines(
     ? Array.from({ length: Math.ceil(ids.length / 1000) }, (_, i) => ({ lineIds: ids.slice(i * 1000, (i + 1) * 1000) }))
     : [selection];
   let changed = 0;
+  let skipped = 0;
   try {
     for (const batch of batches) {
       // No retries: a second attempt after a slow first one would report the wrong count.
@@ -75,8 +76,9 @@ export async function moveLines(
         { retries: 0 },
       );
       changed += response.data.changed ?? 0;
+      skipped += response.data.skipped ?? 0;
     }
-    return { ok: true, changed };
+    return { ok: true, changed, skipped };
   } catch (error) {
     if (error instanceof ApiError) {
       return { ok: false, status: error.status, message: error.status === 0 ? undefined : error.message };

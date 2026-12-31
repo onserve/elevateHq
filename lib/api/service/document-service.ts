@@ -100,7 +100,10 @@ export async function getExtractedTransactions(
   return response.data?.data || response.data;
 }
 
-export async function submitSelectedTransactions(documentId: string, request: SelectTransactionsRequest): Promise<void> {
+export async function submitSelectedTransactions(
+  documentId: string,
+  request: SelectTransactionsRequest,
+): Promise<Schema<'TransactionSelectionResponse'>> {
   const response = await serverApi.post<any>('/documents/transactions/select', request);
   revalidatePath('/statements');
   revalidatePath(`/statements/${documentId}`);

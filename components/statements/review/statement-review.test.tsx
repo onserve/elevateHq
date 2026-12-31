@@ -94,6 +94,20 @@ function mock(data = review(), answer: () => Response = () => apiOk({ changed: 1
 const show = () => renderWithProviders(<StatementReview statementId="s1" />, { session: testSession() });
 
 describe('Statement page', () => {
+  it.each([
+    ['success', 1, 2, '1 transaction imported into Finance. 2 were skipped: already imported from another statement of this account.'],
+    ['info', 0, 1, 'Nothing imported. 1 transaction was already imported from another statement of this account.'],
+  ] as const)('says how many lines were skipped (%s)', async (kind, changed, skipped, message) => {
+    const said = vi.spyOn(toast, kind);
+    mock(review(), () => apiOk({ changed, skipped }));
+    const { user } = show();
+
+    await user.click(await screen.findByRole('checkbox', { name: 'Select Pay bill: Rent' }));
+    await user.click(screen.getByRole('button', { name: 'Import Selected' }));
+
+    await waitFor(() => expect(said).toHaveBeenCalledWith(message));
+  });
+
   beforeEach(() => {
     vi.spyOn(toast, 'error').mockClear();
     vi.spyOn(toast, 'success').mockClear();
